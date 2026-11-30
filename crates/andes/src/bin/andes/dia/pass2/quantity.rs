@@ -193,6 +193,23 @@ pub(crate) fn ms1_quantity(mono: &[f32], m1: &[f32], window: Range<usize>) -> Op
     (s_mono > 0.0 && (s_mono + s_m1).is_finite()).then_some(s_mono + s_m1)
 }
 
+/// MS1 quantity over `window`, each of the monoisotopic and M+1 traces less its background as
+/// for the fragments ([`ion_areas`], `half` scans of half-width); `None` without monoisotopic
+/// signal above background there.
+pub(crate) fn ms1_quantity_above(
+    mono: &[f32],
+    m1: &[f32],
+    window: Range<usize>,
+    half: usize,
+) -> Option<f64> {
+    let valid = vec![true; mono.len().min(m1.len())];
+    let traces = [mono.to_vec(), m1.to_vec()];
+    let areas = ion_areas(&traces, &valid, window, half);
+    let a_mono = areas.first().copied().flatten().map_or(0.0, |(a, _)| a);
+    let a_m1 = areas.get(1).copied().flatten().map_or(0.0, |(a, _)| a);
+    (a_mono > 0.0 && (a_mono + a_m1).is_finite()).then_some(a_mono + a_m1)
+}
+
 /// Fragment quantity of a traced row with its window (module doc of `pass2`). The ions'
 /// correlations are those at the window found first; the areas are those of the window after
 /// [`recentred`].

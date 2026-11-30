@@ -38,7 +38,7 @@ mod quantity;
 use quantity::row_quantity;
 #[cfg(test)]
 use quantity::{fragment_quantity, fragment_sum, ion_areas, ion_correlations, recentred};
-pub(crate) use quantity::ms1_quantity;
+pub(crate) use quantity::{ms1_quantity, ms1_quantity_above};
 
 pub(crate) const TOP_IONS: usize = 12;
 const NOMINATE_MIN_LLR: f64 = -15.0;
@@ -883,6 +883,10 @@ fn ms1_row_quantity(ms1: &Ms1RunIndex, n: &Nominee, rt_lo_min: f64, rt_hi_min: f
     if s0 >= s1 {
         return None;
     }
+    let half = ((s1 - s0) / 2).max(1);
+    let apex = (s0 + s1 - 1) / 2;
+    let reach = QUANT_BACKGROUND_REACH_HALF_WIDTHS * half;
+    let (e0, e1) = (apex.saturating_sub(reach), (apex + reach + 1).min(len));
     let z = f64::from(n.charge.max(1));
     let at = |s: usize, mz: f64| -> f32 {
         let peaks = &ms1.scan(s).peaks;
@@ -894,9 +898,9 @@ fn ms1_row_quantity(ms1: &Ms1RunIndex, n: &Nominee, rt_lo_min: f64, rt_hi_min: f
             .map(|p| p.1)
             .fold(0.0, f32::max)
     };
-    let mono: Vec<f32> = (s0..s1).map(|s| at(s, n.prec_mz)).collect();
-    let m1: Vec<f32> = (s0..s1).map(|s| at(s, n.prec_mz + ISOTOPE / z)).collect();
-    ms1_quantity(&mono, &m1, 0..mono.len())
+    let mono: Vec<f32> = (e0..e1).map(|s| at(s, n.prec_mz)).collect();
+    let m1: Vec<f32> = (e0..e1).map(|s| at(s, n.prec_mz + ISOTOPE / z)).collect();
+    ms1_quantity_above(&mono, &m1, s0 - e0..s1 - e0, half)
 }
 
 /// MS1 columns at the fragment apex: (log intensity, isotopes seen, apex offset, trace corr).
