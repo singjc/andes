@@ -438,6 +438,22 @@ fn quantity_missing_without_signal() {
 }
 
 #[test]
+fn ms1_quantity_is_taken_above_its_background() {
+    let g = gauss(41, 20.0, 2.0);
+    let floor = 300f32;
+    let mono: Vec<f32> = g.iter().map(|v| v * 1e4 + floor).collect();
+    let m1: Vec<f32> = g.iter().map(|v| v * 5e3 + floor).collect();
+    let clean: Vec<f32> = g.iter().map(|v| v * 1e4).collect();
+    let clean1: Vec<f32> = g.iter().map(|v| v * 5e3).collect();
+    let q = ms1_quantity_above(&mono, &m1, 18..23, 2).unwrap();
+    let want = area(&clean, 18..23) + area(&clean1, 18..23);
+    assert!((q - want).abs() < 1e-3 * want, "{q} vs {want}: a constant floor is removed");
+    assert_eq!(ms1_quantity_above(&[floor; 41], &[floor; 41], 18..23, 2), None, "floor only");
+    let raw = ms1_quantity(&mono, &m1, 18..23).unwrap();
+    assert!(raw > q, "the raw sum keeps the floor");
+}
+
+#[test]
 fn transferred_row_at_window_edge_is_missing() {
     let mzs: Vec<f64> = (0..12).map(|j| 300.0 + 50.0 * j as f64).collect();
     let rt: Vec<f64> = (0..40).map(|c| c as f64 * 0.02).collect();
