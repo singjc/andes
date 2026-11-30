@@ -51,9 +51,20 @@ pub struct IonQuantities {
     pub area: Vec<f32>,
     pub background: Vec<f32>,
     pub corr: Vec<f32>,
+    /// Experiment: each ion's trace over a fixed number of cycles, flattened.
+    pub trace: Vec<f32>,
+    pub trace_offsets: Vec<usize>,
 }
 
 impl IonQuantities {
+    pub fn push_trace(&mut self, v: impl IntoIterator<Item = f32>) {
+        if self.trace_offsets.is_empty() {
+            self.trace_offsets.push(0);
+        }
+        self.trace.extend(v);
+        self.trace_offsets.push(self.trace.len());
+    }
+
     /// Appends one row's ions (`(area, background, corr)` each).
     pub fn push_row(&mut self, ions: impl IntoIterator<Item = (f32, f32, f32)>) {
         if self.offsets.is_empty() {
@@ -181,6 +192,13 @@ pub fn write_pass2(path: &Path, t: &Pass2Table) -> Result<(), String> {
 /// Writes a pass-2 table with extra key-value metadata (e.g. the rescoring settings of a run).
 pub fn write_pass2_with(path: &Path, t: &Pass2Table, meta: &[(&str, String)]) -> Result<(), String> {
     let sch = schema(&t.features);
+    let sch = if t.quant_ions.trace_offsets.is_empty() {
+        sch
+    } else {
+        let mut f: Vec<Field> = sch.fields().iter().map(|f| f.as_ref().clone()).collect();
+        f.push(Field::new("quant_ion_trace", ion_list_type(), false));
+        Arc::new(Schema::new(f))
+    };
     let n = t.len();
     for (name, len) in [
         (QUANT_COLUMNS[0], t.quant_frag.len()),
@@ -240,6 +258,13 @@ pub fn write_pass2_with(path: &Path, t: &Pass2Table, meta: &[(&str, String)]) ->
         })));
         for values in [&q.area, &q.background, &q.corr] {
             cols.push(ion_list(q, values, r.clone())?);
+        }
+        if !q.trace_offsets.is_empty() {
+            let tq = IonQuantities {
+                offsets: q.trace_offsets.clone(),
+                ..IonQuantities::default()
+            };
+            cols.push(ion_list(&tq, &q.trace, r.clone())?);
         }
         RecordBatch::try_new(sch.clone(), cols).map_err(|e| e.to_string())
     });
@@ -356,7 +381,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
             META.contains(&n.as_str())
                 || QUANT_COLUMNS.contains(&n.as_str())
                 || ION_QUANT_COLUMNS.contains(&n.as_str())
-                || only.is_none_or(|o| o.contains(&n.as_str()))
+                || (n.as_str() != "quant_ion_trace" && only.is_none_or(|o| o.contains(&n.as_str())))
         })
         .map(|(i, _)| i)
         .collect();

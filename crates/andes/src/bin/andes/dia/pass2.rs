@@ -190,12 +190,27 @@ pub(crate) struct RowQuant {
 /// ([`ion_areas`]), the background per cycle, and the Pearson correlation of the ion's trace
 /// with the summed trace of the other ions over the apex ± [`ION_CORR_HALF_WIDTHS`] × the
 /// window's half-width (0 with fewer than [`ION_CORR_MIN_CYCLES`] valid cycles there).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct IonQuant {
     pub(crate) n: u8,
     pub(crate) area: [f32; TOP_IONS],
     pub(crate) background: [f32; TOP_IONS],
     pub(crate) corr: [f32; TOP_IONS],
+    pub(crate) trace: [[f32; TRACE_W]; TOP_IONS],
+}
+
+pub(crate) const TRACE_W: usize = 17;
+
+impl Default for IonQuant {
+    fn default() -> Self {
+        IonQuant {
+            n: 0,
+            area: [0.0; TOP_IONS],
+            background: [0.0; TOP_IONS],
+            corr: [0.0; TOP_IONS],
+            trace: [[f32::NAN; TRACE_W]; TOP_IONS],
+        }
+    }
 }
 
 impl Pass2 {
@@ -1004,6 +1019,13 @@ fn row_quantity(t: &Trace, nj: usize, best: usize, half: usize) -> (RowQuant, Op
         ions.area[j] = area as f32;
         ions.background[j] = background as f32;
         ions.corr[j] = *c as f32;
+        for d in 0..TRACE_W {
+            let k = (apex + d).checked_sub(TRACE_W / 2);
+            ions.trace[j][d] = match k {
+                Some(k) if k < CYCLES && t.valid[k] => traces[j][k],
+                _ => f32::NAN,
+            };
+        }
     }
     (
         RowQuant {
@@ -1437,10 +1459,16 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             let mut q = output::dia::pass2::IonQuantities::default();
             for &i in &keep {
                 match p2.quant[i].ions.filter(|_| !noms[i].decoy) {
-                    Some(ions) => q.push_row(
-                        (0..usize::from(ions.n)).map(|j| (ions.area[j], ions.background[j], ions.corr[j])),
-                    ),
-                    None => q.push_row(std::iter::empty()),
+                    Some(ions) => {
+                        q.push_row(
+                            (0..usize::from(ions.n)).map(|j| (ions.area[j], ions.background[j], ions.corr[j])),
+                        );
+                        q.push_trace((0..usize::from(ions.n)).flat_map(|j| ions.trace[j]));
+                    }
+                    None => {
+                        q.push_row(std::iter::empty());
+                        q.push_trace(std::iter::empty());
+                    }
                 }
             }
             q
