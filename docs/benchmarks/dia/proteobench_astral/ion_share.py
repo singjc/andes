@@ -17,6 +17,11 @@ co-elution correlation (xcorr8).
   alloc       xcorr8, each shared ion's area in a run split by expected contributions: p's own,
               from its unshared ions of the 8 and its predicted intensities, against each q's,
               from q's unshared ions and predicted intensities, times the RT overlap fraction
+  exclmaj     the 8 ions by correlation, ions last whose median own share over the precursor's
+              runs is below one half (mostly another precursor's signal); own share as in alloc,
+              p's scale from all its unshared ions, 1 for an unshared ion, an ion without an
+              estimate counted as shared
+  exclmaj_alloc  exclmaj, then each shared ion's area times its own share in that run
 
 Normalisation and the quick score are those of ion_arms.py; rt_norm.py applies finalize's
 normalisation to an arm's table.
@@ -94,6 +99,31 @@ def shared_flags(m):
     return flags, partners
 
 
+def own_shares(m, partners):
+    """Per row: own share of every ion in this run (1 unshared, NaN without an estimate)."""
+    scale = []
+    for a, p, sh in zip(m.quant_ion_area, m.pred, m.shared):
+        a = np.asarray(a, float)
+        if len(p) != len(a) or len(sh) != len(a):
+            scale.append(np.nan)
+            continue
+        c = (~sh) & (a > 0)
+        scale.append(a[c].sum() / p[c].sum() if c.any() and p[c].sum() > 0 else np.nan)
+    out = []
+    for i, (a, p, sh) in enumerate(zip(m.quant_ion_area, m.pred, m.shared)):
+        o = np.ones(len(a))
+        if len(p) != len(a) or len(sh) != len(a):
+            out.append(o)
+            continue
+        for j in np.flatnonzero(sh):
+            e_p = scale[i] * p[j]
+            e_q = sum(scale[r2] * m.pred[r2][j2] * ovf for (r2, j2, ovf) in partners.get((i, j), [])
+                      if np.isfinite(scale[r2]))
+            o[j] = e_p / (e_p + e_q) if np.isfinite(e_p) and e_p + e_q > 0 else np.nan
+        out.append(o)
+    return out
+
+
 def main():
     qdir, src, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
@@ -108,12 +138,13 @@ def main():
         n_ions = sum(len(f) for f in flags)
         n_sh = sum(int(f.sum()) for f in flags)
         print(f"{stem}: {n_sh} of {n_ions} ions shared ({n_sh / max(n_ions, 1):.1%})", flush=True)
+        m["own"] = own_shares(m, partners)
         per_run[stem] = (m, partners)
     keyed = {stem: {(p, z): i for i, (p, z) in enumerate(zip(m.peptide, m.charge))} for stem, (m, _) in per_run.items()}
     allkeys = sorted(set().union(*[set(k) for k in keyed.values()]))
     sel_of, unsh_of = {}, {}
     for key in allkeys:
-        areas, corrs, shared = [], [], []
+        areas, corrs, shared, owns = [], [], [], []
         for stem in runs:
             i = keyed[stem].get(key)
             if i is None:
@@ -123,6 +154,8 @@ def main():
             if len(a) == 0:
                 continue
             areas.append(a); corrs.append(np.asarray(m.quant_ion_corr[i], float))
+            ow = m.own[i]
+            owns.append(ow if len(ow) == len(a) else np.ones(len(a)))
             sh = m.shared[i]
             shared.append(sh if len(sh) == len(a) else np.zeros(len(a), bool))
         if not areas:
@@ -138,9 +171,16 @@ def main():
         x8 = x8[np.isfinite(mc[x8])]
         excl = sorted(np.flatnonzero(np.isfinite(mc)), key=lambda j: (ever[j], -mc[j]))[:N_SEL]
         exclall = [j for j in np.argsort(-mc, kind="stable") if np.isfinite(mc[j]) and not ever[j]][:N_SEL]
-        sel_of[key] = {"xcorr8": x8, "excl": np.asarray(excl, int), "exclall": np.asarray(exclall, int)}
+        O = pad(owns, np.nan)
+        O = np.where(np.isnan(A), np.nan, np.where(np.isnan(O) & ~np.isnan(A), 0.0, O))
+        with np.errstate(all="ignore"):
+            mo = np.nanmedian(O, axis=0)
+        maj = ~(mo >= 0.5)
+        exclmaj = sorted(np.flatnonzero(np.isfinite(mc)), key=lambda j: (maj[j], -mc[j]))[:N_SEL]
+        sel_of[key] = {"xcorr8": x8, "excl": np.asarray(excl, int), "exclall": np.asarray(exclall, int),
+                       "exclmaj": np.asarray(exclmaj, int)}
         unsh_of[key] = ~ever
-    arms = {a: [] for a in ("xcorr8", "excl", "exclall", "alloc")}
+    arms = {a: [] for a in ("xcorr8", "excl", "exclall", "alloc", "exclmaj", "exclmaj_alloc")}
     n_alloc, frac = 0, []
     for stem in runs:
         m, partners = per_run[stem]
@@ -151,11 +191,17 @@ def main():
                     arms[arm].append((stem, key[0], key[1], np.nan))
                 continue
             pos = np.where(a > 0, a, 0.0)
-            for arm in ("xcorr8", "excl", "exclall"):
+            for arm in ("xcorr8", "excl", "exclall", "exclmaj"):
                 s = sel_of[key][arm]
                 s = s[s < len(a)]
                 v = pos[s].sum() if len(s) and (a[s] > 0).any() else np.nan
                 arms[arm].append((stem, key[0], key[1], v))
+            s = sel_of[key]["exclmaj"]
+            s = s[s < len(a)]
+            ow = m.own[i] if len(m.own[i]) == len(a) else np.ones(len(a))
+            ow = np.where(np.isnan(ow), 1.0, ow)
+            v = (pos[s] * ow[s]).sum() if len(s) and (a[s] > 0).any() else np.nan
+            arms["exclmaj_alloc"].append((stem, key[0], key[1], v))
             s = sel_of[key]["xcorr8"]
             s = s[s < len(a)]
             alloc = pos.copy()
