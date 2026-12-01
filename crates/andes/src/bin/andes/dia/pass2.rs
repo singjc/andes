@@ -36,6 +36,7 @@ use rayon::prelude::*;
 
 use crate::dia::rt::{PinTable, PredictedMs2, NONE};
 
+pub(crate) mod anchor;
 mod mixture;
 mod quantity;
 use quantity::row_quantity;
@@ -168,6 +169,9 @@ pub(crate) struct Nominee {
     pub(crate) spec_id: Box<str>,
     /// Nominated in another run of the study and scored here: never in a fit set.
     pub(crate) xfer: bool,
+    /// Expected RT (min) of the precursor in this run from the study's other runs (experimental
+    /// anchor table of `andes quant extract`); NaN without one.
+    pub(crate) anchor_rt: f64,
 }
 
 /// A confident target of the run: the RT ridge, the presence rates at the apex and the joint
@@ -188,6 +192,8 @@ pub(crate) struct Pass2 {
     pub(crate) cols: Vec<Vec<f32>>,
     pub(crate) joint: Vec<Vec<f32>>,
     pub(crate) quant: Vec<RowQuant>,
+    /// Each row's quantity at its anchor ([`anchor`]); empty or `None` without one.
+    pub(crate) anchored: Vec<Option<anchor::AnchorQuant>>,
 }
 
 /// Quantities of one row in its run (module doc).
@@ -350,6 +356,7 @@ pub(crate) fn nominate(
                 proteins: proteins.into(),
                 spec_id: spec_id.into(),
                 xfer: false,
+                anchor_rt: f64::NAN,
             }
         })
         .filter(|n| !n.ions.is_empty())
@@ -683,6 +690,7 @@ struct RowFeatures {
     quant: RowQuant,
     /// Traced cycles of the quantity window; `None` without a contained peak.
     quant_window: Option<Range<usize>>,
+    anchored: Option<anchor::AnchorQuant>,
 }
 
 fn pearson(a: &[f64], b: &[f64]) -> f64 {
@@ -824,6 +832,7 @@ fn row_features(
         apex: cs,
         quant: RowQuant::default(),
         quant_window: None,
+        anchored: None,
     }
 }
 
@@ -1051,6 +1060,7 @@ pub(crate) fn extract(
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
+    let mut anchored = vec![None; n];
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1149,6 +1159,9 @@ pub(crate) fn extract(
                             window: w as u32,
                             rt_min: [f.tt[q.start] as f32, f.tt[q.end - 1] as f32],
                         });
+                        if !refs[k].decoy && refs[k].anchor_rt.is_finite() {
+                            f.anchored = anchor::anchor_quantity(&t, refs[k].ions.len(), &f.tt, refs[k].anchor_rt, half);
+                        }
                         if let (Some(q), Some(ions), false) = (&f.quant_window, &f.quant.ions, refs[k].decoy) {
                             mix_at.push(pos);
                             mix_rows.push(mixture::mix_row(refs[k], &t, q, &ions.background));
@@ -1176,6 +1189,9 @@ pub(crate) fn extract(
                             let (lo, hi) = (f.tt[win.start], f.tt[win.end - 1]);
                             f.quant.ms1 = ms1_row_quantity(m1, refs[*k], lo, hi);
                         }
+                        if let Some(a) = &mut f.anchored {
+                            anchor::anchor_ms1(a, m1, refs[*k]);
+                        }
                     }
                 }
                 (out, mix_rows.len(), sweeps)
@@ -1191,6 +1207,7 @@ pub(crate) fn extract(
                     c[row] = *v;
                 }
                 quant[row] = f.quant;
+                anchored[row] = f.anchored;
             }
         }
         drop(per_win);
@@ -1216,7 +1233,12 @@ pub(crate) fn extract(
             }
         }
     }
-    Pass2 { cols, joint, quant }
+    Pass2 {
+        cols,
+        joint,
+        quant,
+        anchored,
+    }
 }
 
 /// Nominates, extracts and writes `<pin>.dia_pass2.parquet` beside the PIN. With

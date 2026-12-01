@@ -18,6 +18,7 @@ fn nominee(decoy: bool, llr: f64, ions: Vec<(f64, f32)>) -> Nominee {
         proteins: "P1".into(),
         spec_id: "s_1_1".into(),
         xfer: false,
+        anchor_rt: f64::NAN,
     }
 }
 
@@ -208,6 +209,7 @@ fn pass2_shared_peak_goes_to_the_higher_llr() {
             apex: 0,
             quant: RowQuant::default(),
             quant_window: None,
+            anchored: None,
         }
     };
     let mut rows = vec![(0, mk(10.0, (5, 7))), (1, mk(4.0, (5, 7)))];
@@ -299,6 +301,7 @@ fn xfer_column_marks_transferred_rows() {
             },
             RowQuant::default(),
         ],
+        anchored: Vec::new(),
     };
     assert!(to_table(&noms, &p2).feature(XFER_COLUMN).is_none());
     noms[2].xfer = true;

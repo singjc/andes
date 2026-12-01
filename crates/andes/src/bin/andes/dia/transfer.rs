@@ -333,6 +333,7 @@ fn nominees_of(
                 None => t.spec_id[i].as_str().into(),
             },
             xfer: source.is_some(),
+            anchor_rt: f64::NAN,
         })
         .collect()
 }
@@ -533,6 +534,26 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         t0.elapsed().as_secs_f64()
     );
     let t_read = std::time::Instant::now();
+    let anchor_path = quant_dir
+        .join(PASS2_DIR)
+        .join("anchors")
+        .join(format!("{stem}.tsv"));
+    if anchor_path.is_file() {
+        let anchors = crate::dia::pass2::anchor::read_anchors(&anchor_path)?;
+        let mut set = 0usize;
+        for n in noms.iter_mut().filter(|n| !n.decoy) {
+            if let Some(&rt) = anchors.get(&(n.peptide.to_string(), n.charge)) {
+                n.anchor_rt = rt;
+                set += 1;
+            }
+        }
+        log::info!(
+            target: "dia",
+            "run {stem}: {set} target nominees anchored from {} ({} anchors)",
+            anchor_path.display(),
+            anchors.len()
+        );
+    }
     let spectrum = &read.spectrum;
     let (spectra, ms1) = read_run_spectra(spectrum, read.mobility_slices)?;
     if ms1.is_empty() {
@@ -552,6 +573,17 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         crate::dia::pass2::extract(&noms, &spectra, &[spectra.len()], &idx, &[read.shift_ppm]);
     drop(idx);
     drop(spectra);
+    if anchor_path.is_file() {
+        let out = quant_dir
+            .join(PASS2_DIR)
+            .join(XFER_DIR)
+            .join(format!("{stem}.anchor.tsv"));
+        if let Some(dir) = out.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
+        }
+        let n = crate::dia::pass2::anchor::write_anchored(&out, &noms, &p2.anchored)?;
+        log::info!(target: "dia", "run {stem}: {n} anchored quantities written to {}", out.display());
+    }
     let table = crate::dia::pass2::to_table(&noms, &p2);
     drop(p2);
     let xfer_kept = table
@@ -750,6 +782,7 @@ mod tests {
             proteins: "P1".into(),
             spec_id: "s_9_1".into(),
             xfer: false,
+            anchor_rt: f64::NAN,
         }
     }
 
