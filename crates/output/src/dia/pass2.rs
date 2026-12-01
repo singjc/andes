@@ -87,7 +87,31 @@ pub struct IonQuantities {
     pub mz: Vec<f64>,
     pub pred: Vec<f32>,
     pub own: Vec<f32>,
+    /// Experiment: per row, each ion's trace over the traced cycles, flattened (NaN at an
+    /// invalid cycle); empty for a row without one.
+    pub trace: Vec<f32>,
+    pub trace_offsets: Vec<usize>,
+    /// Experiment: per row, the retention time (min) of each traced cycle.
+    pub trace_rt: Vec<f32>,
+    pub trace_rt_offsets: Vec<usize>,
 }
+
+impl IonQuantities {
+    /// Experiment: appends one row's ion traces and traced-cycle retention times.
+    pub fn push_trace(&mut self, trace: impl IntoIterator<Item = f32>, rt: impl IntoIterator<Item = f32>) {
+        if self.trace_offsets.is_empty() {
+            self.trace_offsets.push(0);
+            self.trace_rt_offsets.push(0);
+        }
+        self.trace.extend(trace);
+        self.trace_offsets.push(self.trace.len());
+        self.trace_rt.extend(rt);
+        self.trace_rt_offsets.push(self.trace_rt.len());
+    }
+}
+
+/// Experiment: names of the trace list columns.
+pub const TRACE_COLUMNS: [&str; 2] = ["quant_ion_trace", "quant_trace_rt"];
 
 impl IonQuantities {
     /// Appends one row's ions.
@@ -162,7 +186,7 @@ impl Pass2Table {
     }
 }
 
-fn schema(features: &[(String, Vec<f32>)]) -> Arc<Schema> {
+fn schema_with(features: &[(String, Vec<f32>)], traces: bool) -> Arc<Schema> {
     let mut fields = vec![
         Field::new("spec_id", DataType::Utf8, false),
         Field::new("run", DataType::UInt32, false),
@@ -189,6 +213,9 @@ fn schema(features: &[(String, Vec<f32>)]) -> Arc<Schema> {
     fields.push(Field::new(ION_OWN_COLUMN, ion_list_type(DataType::Float32), false));
     fields.push(Field::new(PLACE_COLUMNS[0], DataType::UInt32, true));
     fields.extend(PLACE_COLUMNS[1..].iter().map(|n| Field::new(*n, DataType::Float32, true)));
+    if traces {
+        fields.extend(TRACE_COLUMNS.map(|n| Field::new(n, ion_list_type(DataType::Float32), false)));
+    }
     Arc::new(Schema::new(fields))
 }
 
@@ -204,12 +231,24 @@ fn ion_list<T: Copy>(
     item: DataType,
     array: impl Fn(Vec<T>) -> ArrayRef,
 ) -> Result<ArrayRef, String> {
-    let (offsets, vals): (Vec<i32>, Vec<T>) = if q.offsets.is_empty() {
+    list_of(&q.offsets, values, r, item, array)
+}
+
+/// Rows `r` of a list column with row offsets `offsets` into `values` (empty lists without
+/// offsets).
+fn list_of<T: Copy>(
+    offsets: &[usize],
+    values: &[T],
+    r: std::ops::Range<usize>,
+    item: DataType,
+    array: impl Fn(Vec<T>) -> ArrayRef,
+) -> Result<ArrayRef, String> {
+    let (offsets, vals): (Vec<i32>, Vec<T>) = if offsets.is_empty() {
         (vec![0; r.len() + 1], Vec::new())
     } else {
-        let base = q.offsets[r.start];
-        let end = q.offsets[r.end];
-        let offsets = q.offsets[r.start..=r.end]
+        let base = offsets[r.start];
+        let end = offsets[r.end];
+        let offsets = offsets[r.start..=r.end]
             .iter()
             .map(|&o| i32::try_from(o - base).map_err(|e| e.to_string()))
             .collect::<Result<_, _>>()?;
@@ -227,7 +266,8 @@ pub fn write_pass2(path: &Path, t: &Pass2Table) -> Result<(), String> {
 
 /// Writes a pass-2 table with extra key-value metadata (e.g. the rescoring settings of a run).
 pub fn write_pass2_with(path: &Path, t: &Pass2Table, meta: &[(&str, String)]) -> Result<(), String> {
-    let sch = schema(&t.features);
+    let traces = !t.quant_ions.trace_offsets.is_empty();
+    let sch = schema_with(&t.features, traces);
     let n = t.len();
     for (name, len) in [
         (QUANT_COLUMNS[0], t.quant_frag.len()),
@@ -312,6 +352,11 @@ pub fn write_pass2_with(path: &Path, t: &Pass2Table, meta: &[(&str, String)]) ->
             cols.push(Arc::new(Float32Array::from(
                 r.clone().map(|i| place(i).map(|p| p.rt_min[k])).collect::<Vec<_>>(),
             )));
+        }
+        if traces {
+            for (offsets, values) in [(&q.trace_offsets, &q.trace), (&q.trace_rt_offsets, &q.trace_rt)] {
+                cols.push(list_of(offsets, values, r.clone(), DataType::Float32, f32_list)?);
+            }
         }
         RecordBatch::try_new(sch.clone(), cols).map_err(|e| e.to_string())
     });
@@ -425,9 +470,10 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         .iter()
         .enumerate()
         .filter(|(_, n)| {
-            META.contains(&n.as_str())
-                || is_quantity_column(n)
-                || only.is_none_or(|o| o.contains(&n.as_str()))
+            !TRACE_COLUMNS.contains(&n.as_str())
+                && (META.contains(&n.as_str())
+                    || is_quantity_column(n)
+                    || only.is_none_or(|o| o.contains(&n.as_str())))
         })
         .map(|(i, _)| i)
         .collect();
