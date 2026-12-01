@@ -553,6 +553,11 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
     drop(idx);
     drop(spectra);
     let table = crate::dia::pass2::to_table(&noms, &p2);
+    let sidecar = xfer_path(quant_dir, stem).with_extension("mix.tsv");
+    if let Some(dir) = sidecar.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
+    }
+    crate::dia::pass2::mixture::write_sidecar(&sidecar, &noms, &p2)?;
     drop(p2);
     let xfer_kept = table
         .feature(crate::dia::pass2::XFER_COLUMN)

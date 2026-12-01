@@ -298,6 +298,7 @@ fn xfer_column_marks_transferred_rows() {
             },
             RowQuant::default(),
         ],
+        mix: vec![None; 3],
     };
     assert!(to_table(&noms, &p2).feature(XFER_COLUMN).is_none());
     noms[2].xfer = true;

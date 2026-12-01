@@ -35,6 +35,7 @@ use rayon::prelude::*;
 use crate::dia::rt::{PinTable, PredictedMs2, NONE};
 
 mod quantity;
+pub(crate) mod mixture;
 use quantity::row_quantity;
 #[cfg(test)]
 use quantity::{fragment_quantity, fragment_sum, ion_areas, ion_correlations, recentred};
@@ -185,6 +186,8 @@ pub(crate) struct Pass2 {
     pub(crate) cols: Vec<Vec<f32>>,
     pub(crate) joint: Vec<Vec<f32>>,
     pub(crate) quant: Vec<RowQuant>,
+    /// Experimental mixture quantities of each row (exp/ion-mix); `None` without a window.
+    pub(crate) mix: Vec<Option<mixture::MixOut>>,
 }
 
 /// Quantities of one row in its run (module doc).
@@ -1044,6 +1047,8 @@ pub(crate) fn extract(
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
+    let mut mix = vec![None; n];
+    let mut mix_stats = (0usize, 0usize, 0usize);
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1125,11 +1130,13 @@ pub(crate) fn extract(
                  confident targets with a peak, {QUANT_WIDTH_MIN_TARGETS} needed)"
             );
         }
-        let per_win: Vec<Vec<(usize, RowFeatures)>> = by_win
+        type WinOut = (Vec<(usize, RowFeatures)>, Vec<(usize, mixture::MixOut)>, usize);
+        let per_win: Vec<WinOut> = by_win
             .par_iter()
             .enumerate()
             .map(|(w, ks)| {
                 let (scans, win) = &wins[w];
+                let mut mix_rows: Vec<mixture::MixRow> = Vec::new();
                 let mut out: Vec<(usize, RowFeatures)> = ks
                     .iter()
                     .map(|&k| {
@@ -1140,9 +1147,14 @@ pub(crate) fn extract(
                             window: w as u32,
                             rt_min: [f.tt[q.start] as f32, f.tt[q.end - 1] as f32],
                         });
+                        if let (Some(q), Some(ions)) = (&f.quant_window, &f.quant.ions) {
+                            mix_rows.push(mixture::mix_row(k, refs[k], &t, q, &ions.background));
+                        }
                         (k, f)
                     })
                     .collect();
+                let (fits, sweeps) = mixture::fit_window(&mix_rows, half);
+                let mixed: Vec<(usize, mixture::MixOut)> = mix_rows.iter().map(|r| r.k).zip(fits).collect();
                 share_peaks(&mut out);
                 if let Some(Some(m1)) = ms1.get(run) {
                     for (k, f) in out.iter_mut() {
@@ -1160,15 +1172,23 @@ pub(crate) fn extract(
                         }
                     }
                 }
-                out
+                (out, mixed, sweeps)
             })
             .collect();
-        for (k, f) in per_win.into_iter().flatten() {
-            let row = idx[k];
-            for (c, v) in cols.iter_mut().zip(f.vals) {
-                c[row] = v;
+        for (out, mixed, sweeps) in per_win {
+            mix_stats.0 += 1;
+            mix_stats.1 += mixed.len();
+            mix_stats.2 += sweeps;
+            for (k, m) in mixed {
+                mix[idx[k]] = Some(m);
             }
-            quant[row] = f.quant;
+            for (k, f) in out {
+                let row = idx[k];
+                for (c, v) in cols.iter_mut().zip(f.vals) {
+                    c[row] = v;
+                }
+                quant[row] = f.quant;
+            }
         }
         let win_refs: Vec<&Window> = wins.iter().map(|(_, w)| w).collect();
         let jf = crate::dia::joint::run(&crate::dia::joint::RunInput {
@@ -1185,7 +1205,14 @@ pub(crate) fn extract(
             }
         }
     }
-    Pass2 { cols, joint, quant }
+    log::info!(
+        target: "dia",
+        "pass 2 mixture (experimental): {} rows with a window in {} windows, {:.1} sweeps per window and set",
+        mix_stats.1,
+        mix_stats.0,
+        mix_stats.2 as f64 / (mix_stats.0.max(1) * mixture::SETS) as f64
+    );
+    Pass2 { cols, joint, quant, mix }
 }
 
 /// Nominates, extracts and writes `<pin>.dia_pass2.parquet` beside the PIN. With
