@@ -23,7 +23,7 @@
 //! row with a quantity window also gets its own share in a joint mixture of the window's rows
 //! ([`mixture`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::path::Path;
 
@@ -193,6 +193,29 @@ pub(crate) struct Pass2 {
     pub(crate) cols: Vec<Vec<f32>>,
     pub(crate) joint: Vec<Vec<f32>>,
     pub(crate) quant: Vec<RowQuant>,
+    /// Experiment: ion traces of the rows listed in `ANDES_EXP_TRACE_KEYS`.
+    pub(crate) dumps: Vec<Option<Box<RowTrace>>>,
+}
+
+/// Experiment: one row's ion traces over the traced cycles (ion-major, NaN at an invalid cycle)
+/// and the cycles' retention times (min).
+pub(crate) struct RowTrace {
+    trace: Vec<f32>,
+    rt: Vec<f32>,
+}
+
+/// Experiment: the `peptide/charge` keys whose ion traces pass 2 writes, one per line (tab
+/// separated peptide and charge) of the file named by `ANDES_EXP_TRACE_KEYS`; `None` without it.
+fn trace_keys() -> Option<HashSet<String>> {
+    let path = std::env::var_os("ANDES_EXP_TRACE_KEYS")?;
+    let text = std::fs::read_to_string(&path).ok()?;
+    let keys: HashSet<String> = text
+        .lines()
+        .filter_map(|l| l.split_once('\t'))
+        .map(|(p, z)| format!("{p}/{}", z.trim()))
+        .collect();
+    log::info!(target: "dia", "experiment: ion traces of {} precursors", keys.len());
+    Some(keys)
 }
 
 /// Quantities of one row in its run (module doc).
@@ -687,6 +710,8 @@ struct RowFeatures {
     claims: Vec<(PeakKey, f64)>,
     /// Best cycle (index into the traced cycles).
     apex: usize,
+    /// Experiment: the row's ion traces when its key is listed in `ANDES_EXP_TRACE_KEYS`.
+    dump: Option<Box<RowTrace>>,
     quant: RowQuant,
     /// Traced cycles of the quantity window; `None` without a contained peak.
     quant_window: Option<Range<usize>>,
@@ -829,6 +854,7 @@ fn row_features(
         tt,
         claims,
         apex: cs,
+        dump: None,
         quant: RowQuant::default(),
         quant_window: None,
     }
@@ -1058,6 +1084,8 @@ pub(crate) fn extract(
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
+    let mut dumps: Vec<Option<Box<RowTrace>>> = (0..n).map(|_| None).collect();
+    let dump_keys = trace_keys();
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1165,6 +1193,20 @@ pub(crate) fn extract(
                             window: w as u32,
                             rt_min: [f.tt[q.start] as f32, f.tt[q.end - 1] as f32],
                         });
+                        let n_k = refs[k];
+                        if !n_k.decoy
+                            && f.quant_window.is_some()
+                            && dump_keys.as_ref().is_some_and(|s| s.contains(&format!("{}/{}", n_k.peptide, n_k.charge)))
+                        {
+                            let nj = n_k.ions.len();
+                            f.dump = Some(Box::new(RowTrace {
+                                trace: (0..nj)
+                                    .flat_map(|j| (0..CYCLES).map(move |c| (j, c)))
+                                    .map(|(j, c)| if t.valid[c] { t.x[c][j] } else { f32::NAN })
+                                    .collect(),
+                                rt: f.tt.iter().map(|&v| v as f32).collect(),
+                            }));
+                        }
                         if let (Some(q), Some(ions), false) = (&f.quant_window, &f.quant.ions, refs[k].decoy) {
                             mix_at.push(pos);
                             mix_rows.push(mixture::mix_row(refs[k], &t, q, &ions.background));
@@ -1200,16 +1242,18 @@ pub(crate) fn extract(
             })
             .collect();
         let (mut mixed_rows, mut sweeps, mut moved) = (0usize, 0usize, 0usize);
-        for (out, m, s, a) in &per_win {
-            mixed_rows += m;
-            sweeps += s;
-            moved += a;
-            for (k, f) in out {
+        let mut per_win = per_win;
+        for (out, m, s, a) in per_win.iter_mut() {
+            mixed_rows += *m;
+            sweeps += *s;
+            moved += *a;
+            for (k, f) in out.iter_mut() {
                 let row = idx[*k];
                 for (c, v) in cols.iter_mut().zip(&f.vals) {
                     c[row] = *v;
                 }
                 quant[row] = f.quant;
+                dumps[row] = f.dump.take();
             }
         }
         drop(per_win);
@@ -1235,7 +1279,12 @@ pub(crate) fn extract(
             }
         }
     }
-    Pass2 { cols, joint, quant }
+    Pass2 {
+        cols,
+        joint,
+        quant,
+        dumps,
+    }
 }
 
 /// Nominates, extracts and writes `<pin>.dia_pass2.parquet` beside the PIN. With
@@ -1343,6 +1392,14 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
                         (ions.area[j], ions.background[j], ions.corr[j], mz, pred, own)
                     })),
                     None => q.push_row(std::iter::empty()),
+                }
+            }
+            if p2.dumps.iter().any(Option::is_some) {
+                for &i in &keep {
+                    match &p2.dumps[i] {
+                        Some(d) => q.push_trace(d.trace.iter().copied(), d.rt.iter().copied()),
+                        None => q.push_trace(std::iter::empty(), std::iter::empty()),
+                    }
                 }
             }
             q
