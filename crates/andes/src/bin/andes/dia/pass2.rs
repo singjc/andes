@@ -185,6 +185,9 @@ pub(crate) struct Pass2 {
     pub(crate) cols: Vec<Vec<f32>>,
     pub(crate) joint: Vec<Vec<f32>>,
     pub(crate) quant: Vec<RowQuant>,
+    /// Per row: the isolation range (Th) of its window and the first and last RT (min) of its
+    /// quantity window; NaN without one.
+    pub(crate) qinfo: Vec<[f32; 4]>,
 }
 
 /// Quantities of one row in its run (module doc).
@@ -1041,6 +1044,7 @@ pub(crate) fn extract(
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
+    let mut qinfo = vec![[f32::NAN; 4]; n];
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1122,7 +1126,7 @@ pub(crate) fn extract(
                  confident targets with a peak, {QUANT_WIDTH_MIN_TARGETS} needed)"
             );
         }
-        let per_win: Vec<Vec<(usize, RowFeatures)>> = by_win
+        let per_win: Vec<Vec<(usize, RowFeatures, [f32; 4])>> = by_win
             .par_iter()
             .enumerate()
             .map(|(w, ks)| {
@@ -1153,15 +1157,25 @@ pub(crate) fn extract(
                         }
                     }
                 }
-                out
+                out.into_iter()
+                    .map(|(k, f)| {
+                        let rt = f
+                            .quant_window
+                            .as_ref()
+                            .map_or([f64::NAN; 2], |q| [f.tt[q.start], f.tt[q.end - 1]]);
+                        let qi = [win.iso.0, win.iso.1, rt[0], rt[1]].map(|v| v as f32);
+                        (k, f, qi)
+                    })
+                    .collect()
             })
             .collect();
-        for (k, f) in per_win.into_iter().flatten() {
+        for (k, f, qi) in per_win.into_iter().flatten() {
             let row = idx[k];
             for (c, v) in cols.iter_mut().zip(f.vals) {
                 c[row] = v;
             }
             quant[row] = f.quant;
+            qinfo[row] = qi;
         }
         let win_refs: Vec<&Window> = wins.iter().map(|(_, w)| w).collect();
         let jf = crate::dia::joint::run(&crate::dia::joint::RunInput {
@@ -1178,7 +1192,12 @@ pub(crate) fn extract(
             }
         }
     }
-    Pass2 { cols, joint, quant }
+    Pass2 {
+        cols,
+        joint,
+        quant,
+        qinfo,
+    }
 }
 
 /// Nominates, extracts and writes `<pin>.dia_pass2.parquet` beside the PIN. With
@@ -1289,6 +1308,42 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             q
         },
     }
+}
+
+/// Experimental sidecar of the kept target rows with per-ion quantities, as TSV: peptide,
+/// charge, transferred (0/1), isolation range, quantity-window RT range, and the m/z and
+/// predicted intensity of the row's ions in the order of the per-ion quantity columns.
+pub(crate) fn write_ion_sidecar(path: &Path, noms: &[Nominee], p2: &Pass2) -> Result<(), String> {
+    use std::io::Write;
+    let err = |e: std::io::Error| format!("{}: {e}", path.display());
+    let f = std::fs::File::create(path).map_err(err)?;
+    let mut w = std::io::BufWriter::new(f);
+    writeln!(w, "peptide\tcharge\txfer\tiso_lo\tiso_hi\trt_lo\trt_hi\tion_mz\tion_pred").map_err(err)?;
+    let ok = p2.col("p2_ok");
+    for (i, n) in noms.iter().enumerate() {
+        let Some(ions) = p2.quant[i].ions.filter(|_| ok[i] > 0.0 && !n.decoy) else {
+            continue;
+        };
+        let k = usize::from(ions.n).min(n.ions.len());
+        let mz: Vec<String> = n.ions[..k].iter().map(|(m, _)| format!("{m:.5}")).collect();
+        let pred: Vec<String> = n.ions[..k].iter().map(|(_, p)| format!("{p:.4}")).collect();
+        let q = p2.qinfo[i];
+        writeln!(
+            w,
+            "{}\t{}\t{}\t{:.4}\t{:.4}\t{:.5}\t{:.5}\t{}\t{}",
+            n.peptide,
+            n.charge,
+            u8::from(n.xfer),
+            q[0],
+            q[1],
+            q[2],
+            q[3],
+            mz.join(","),
+            pred.join(",")
+        )
+        .map_err(err)?;
+    }
+    w.flush().map_err(err)
 }
 
 fn col_ix(name: &str) -> usize {

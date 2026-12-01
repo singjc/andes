@@ -276,6 +276,7 @@ fn xfer_column_marks_transferred_rows() {
             .map(|c| if COLUMNS[c] == "p2_ok" { vec![1.0; 3] } else { vec![0.0; 3] })
             .collect(),
         joint: vec![vec![0.0; 3]; crate::dia::joint::COLUMNS.len()],
+        qinfo: vec![[f32::NAN; 4]; 3],
         quant: vec![
             RowQuant {
                 ions: Some(IonQuant {
