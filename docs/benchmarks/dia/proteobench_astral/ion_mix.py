@@ -11,6 +11,8 @@ conf (confident and transferred targets), all (targets and decoys).
   <set>_x8     the 8 ions by median correlation (xcorr8), deconvolved areas
   <set>_sel    exclmaj's ranking with the mixture's own share (deconvolved over plain area, median
                over the runs below one half: ranked last), plain areas
+  <set>_med    exclmaj's ions, plain areas times the ion's median own share over the runs
+  <set>_medsel <set>_sel's ions, plain areas times the ion's median own share over the runs
   <set>_amp    the fitted amplitude
 
 Normalisation and the quick score are those of ion_arms.py; rt_norm.py applies finalize's
@@ -97,9 +99,12 @@ def main():
             with np.errstate(all="ignore"):
                 Ms = pad(M[s], np.nan)
                 Ms = np.where(np.isnan(Ap), np.nan, np.where(np.isnan(Ms), 1.0, Ms))
-                fm = ~(np.nanmedian(Ms, axis=0) >= 0.5)
+                ms = np.nanmedian(Ms, axis=0)
+                fm = ~(ms >= 0.5)
             sel[key][f"{s}_sel"] = ranked(mc, fm)
-    arms = ["exclmaj"] + [f"{s}_{k}" for s in SETS for k in ("area", "x8", "sel", "amp")]
+            sel[key][f"{s}_share"] = np.where(np.isfinite(ms), np.clip(ms, 0.0, 1.0), 1.0)
+    kinds = ("area", "x8", "sel", "amp", "med", "medsel")
+    arms = ["exclmaj"] + [f"{s}_{k}" for s in SETS for k in kinds]
     vals = {a: [] for a in arms}
     for stem in runs:
         m = per_run[stem]
@@ -122,6 +127,9 @@ def main():
                 vals[f"{s}_area"].append(row + (total(d, sel[key]["exclmaj"]),))
                 vals[f"{s}_x8"].append(row + (total(d, sel[key]["xcorr8"]),))
                 vals[f"{s}_sel"].append(row + (total(pos, sel[key][f"{s}_sel"]),))
+                sh = sel[key][f"{s}_share"][:len(pos)]
+                vals[f"{s}_med"].append(row + (total(pos * sh, sel[key]["exclmaj"]),))
+                vals[f"{s}_medsel"].append(row + (total(pos * sh, sel[key][f"{s}_sel"]),))
                 amp = m[f"amp_{s}"][i]
                 vals[f"{s}_amp"].append(row + (amp if np.isfinite(amp) and amp > 0 else np.nan,))
     keep = [c for c in rep.columns if c != "species"]
