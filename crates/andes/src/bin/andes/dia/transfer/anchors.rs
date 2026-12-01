@@ -1,11 +1,13 @@
-//! The anchor of each target precursor in a run of a DIA study: its retention time in the run
-//! expected from the study's other runs ([`crate::dia::pass2`] moves a quantity window that does
-//! not hold it). Each run's own pass-2 targets (the search's pass-2 table, before transfer) are
-//! observations (precursor, run, pass-2 best-cycle RT `p2_rtstar`). The study's runs are aligned
-//! on the confident ones only (`p2_dia_llr` above the confident level of pass 2) with
-//! [`quant::align::align`], the alignment of match between runs. A precursor's anchor in run r is
-//! then the median over its other runs, confident or not, of their observations mapped to the
-//! consensus time and onto r.
+//! The anchor of each precursor in a run of a DIA study: its retention time in the run expected
+//! from the study's other runs ([`crate::dia::pass2`] moves a target's quantity window that does
+//! not hold it, and gives every anchored row its anchor evidence columns). Each run's own
+//! pass-2 rows (the search's pass-2 table, before transfer) are observations (precursor, run,
+//! pass-2 best-cycle RT `p2_rtstar`), targets and decoys alike, a decoy keyed by its own peptide
+//! string. The study's runs are aligned on the confident targets only (`p2_dia_llr` above the
+//! confident level of pass 2) with [`quant::align::align`], the alignment of match between
+//! runs. A precursor's anchor in run r is then the median over its other runs, confident or
+//! not, target or decoy by the same rule, of their observations mapped to the consensus time and
+//! onto r.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -15,8 +17,8 @@ use quant::align::{align, AlignParams, Observation};
 
 use crate::dia::study::precursor_key;
 
-/// Target rows of one run's pass-2 table: precursor keys, best-cycle RTs (min) and whether each
-/// is confident. A key appears at most once.
+/// Rows of one run's pass-2 table: precursor keys, best-cycle RTs (min) and whether each is a
+/// confident target. A key appears at most once.
 pub(super) struct RunApexes {
     pub(super) keys: Vec<u128>,
     pub(super) apex_rt: Vec<f64>,
@@ -24,7 +26,7 @@ pub(super) struct RunApexes {
 }
 
 impl RunApexes {
-    /// The targets of a run's pass-2 table at `path`, the first row of each key.
+    /// The rows of a run's pass-2 table at `path`, the first row of each key.
     pub(super) fn read(path: &Path) -> Result<Self, String> {
         let t = read_pass2_keys(path, ["p2_dia_llr", "p2_rtstar"])?;
         let keys: Vec<u128> = (0..t.decoy.len())
@@ -32,22 +34,22 @@ impl RunApexes {
             .collect();
         let llr: Vec<f64> = t.features[0].iter().map(|&v| v as f64).collect();
         let rt: Vec<f64> = t.features[1].iter().map(|&v| v as f64).collect();
-        Ok(Self::targets(&keys, &t.decoy, &llr, &rt))
+        Ok(Self::rows(&keys, &t.decoy, &llr, &rt))
     }
 
-    /// The targets of a run's keys (`keys` from [`crate::dia::study::precursor_key`]), the first
-    /// row of each key.
-    fn targets(keys: &[u128], decoy: &[bool], dia_llr: &[f64], apex_rt: &[f64]) -> Self {
+    /// The rows of a run's keys (`keys` from [`crate::dia::study::precursor_key`]) with a finite
+    /// RT, the first row of each key; only a target is ever confident.
+    fn rows(keys: &[u128], decoy: &[bool], dia_llr: &[f64], apex_rt: &[f64]) -> Self {
         let mut seen = HashSet::new();
         let keep: Vec<usize> = (0..keys.len())
-            .filter(|&i| !decoy[i] && apex_rt[i].is_finite() && seen.insert(keys[i]))
+            .filter(|&i| apex_rt[i].is_finite() && seen.insert(keys[i]))
             .collect();
         RunApexes {
             keys: keep.iter().map(|&i| keys[i]).collect(),
             apex_rt: keep.iter().map(|&i| apex_rt[i]).collect(),
             confident: keep
                 .iter()
-                .map(|&i| dia_llr[i] > crate::dia::pass2::CONFIDENT_LLR)
+                .map(|&i| !decoy[i] && dia_llr[i] > crate::dia::pass2::CONFIDENT_LLR)
                 .collect(),
         }
     }
@@ -136,6 +138,14 @@ mod tests {
         let wanted: HashSet<u128> = [9999].into_iter().collect();
         assert!(!study_anchors(&runs, 0, &wanted).contains_key(&9999));
         assert!(study_anchors(&runs, 1, &wanted).contains_key(&9999));
+    }
+
+    #[test]
+    fn only_targets_are_confident_and_decoys_are_kept() {
+        let r = RunApexes::rows(&[1, 2, 2, 3], &[false, true, true, false], &[20.0, 20.0, 20.0, 1.0], &[10.0, 11.0, 12.0, f64::NAN]);
+        assert_eq!(r.keys, vec![1, 2]);
+        assert_eq!(r.apex_rt, vec![10.0, 11.0]);
+        assert_eq!(r.confident, vec![true, false]);
     }
 
     #[test]

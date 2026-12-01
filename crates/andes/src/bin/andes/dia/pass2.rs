@@ -192,6 +192,9 @@ pub(crate) fn null_member(n: &Nominee) -> bool {
 pub(crate) struct Pass2 {
     pub(crate) cols: Vec<Vec<f32>>,
     pub(crate) joint: Vec<Vec<f32>>,
+    /// Anchor evidence columns ([`anchor::EVIDENCE_COLUMNS`] order); written to the table only
+    /// when a nominee has an anchor.
+    pub(crate) anchor: Vec<Vec<f32>>,
     pub(crate) quant: Vec<RowQuant>,
 }
 
@@ -687,6 +690,10 @@ struct RowFeatures {
     claims: Vec<(PeakKey, f64)>,
     /// Best cycle (index into the traced cycles).
     apex: usize,
+    /// Per-cycle log-likelihood ratio ([`cycle_llrs`]).
+    lc: [f64; CYCLES],
+    /// Anchor evidence columns ([`anchor::evidence`]).
+    anchor: [f32; anchor::EVIDENCE_COLUMNS.len()],
     quant: RowQuant,
     /// Traced cycles of the quantity window; `None` without a contained peak.
     quant_window: Option<Range<usize>>,
@@ -704,6 +711,20 @@ fn pearson(a: &[f64], b: &[f64]) -> f64 {
     s / ((sa * sb).sqrt() + DIV_EPS)
 }
 
+/// Per-cycle log-likelihood ratio of a row's `nj` ions over its trace (each ion's present or
+/// absent term of `terms`); negative infinity at invalid cycles.
+fn cycle_llrs(t: &Trace, nj: usize, terms: &[(f64, f64); TOP_IONS]) -> [f64; CYCLES] {
+    let mut lc = [f64::NEG_INFINITY; CYCLES];
+    for (k, l) in lc.iter_mut().enumerate() {
+        if t.valid[k] {
+            *l = (0..nj)
+                .map(|j| if t.x[k][j] > 0.0 { terms[j].0 } else { terms[j].1 })
+                .sum();
+        }
+    }
+    lc
+}
+
 fn row_features(
     w: &Window,
     win_scans: &[u32],
@@ -715,14 +736,7 @@ fn row_features(
     let nj = n.ions.len();
     let wt: Vec<f64> = n.ions.iter().map(|i| f64::from(i.1)).collect();
     let pres = |k: usize, j: usize| t.x[k][j] > 0.0;
-    let mut lc = [f64::NEG_INFINITY; CYCLES];
-    for (k, l) in lc.iter_mut().enumerate() {
-        if t.valid[k] {
-            *l = (0..nj)
-                .map(|j| if pres(k, j) { terms[j].0 } else { terms[j].1 })
-                .sum();
-        }
-    }
+    let lc = cycle_llrs(t, nj, terms);
     let mut cs = 0usize;
     for k in 1..CYCLES {
         if lc[k] > lc[cs] {
@@ -829,6 +843,8 @@ fn row_features(
         tt,
         claims,
         apex: cs,
+        lc,
+        anchor: [0.0; anchor::EVIDENCE_COLUMNS.len()],
         quant: RowQuant::default(),
         quant_window: None,
     }
@@ -1057,6 +1073,7 @@ pub(crate) fn extract(
     let n = noms.len();
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
+    let mut anchor_cols = vec![vec![0f32; n]; anchor::EVIDENCE_COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
@@ -1153,6 +1170,7 @@ pub(crate) fn extract(
                         let t = trace(win, refs[k], rt_cal[k], shift);
                         let mut f = row_features(win, scans, refs[k], &t, &terms, rt_cal[k]);
                         (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
+                        f.anchor = anchor::evidence(&f.lc, &t.valid, &f.tt, f.apex, refs[k].anchor_rt, half);
                         if !refs[k].decoy {
                             let (own, own_window) = (&f.quant, f.quant_window.as_ref());
                             let nj = refs[k].ions.len();
@@ -1207,6 +1225,9 @@ pub(crate) fn extract(
                 for (c, v) in cols.iter_mut().zip(&f.vals) {
                     c[row] = *v;
                 }
+                for (c, v) in anchor_cols.iter_mut().zip(&f.anchor) {
+                    c[row] = *v;
+                }
                 quant[row] = f.quant;
             }
         }
@@ -1233,7 +1254,12 @@ pub(crate) fn extract(
             }
         }
     }
-    Pass2 { cols, joint, quant }
+    Pass2 {
+        cols,
+        joint,
+        anchor: anchor_cols,
+        quant,
+    }
 }
 
 /// Nominates, extracts and writes `<pin>.dia_pass2.parquet` beside the PIN. With
@@ -1321,6 +1347,13 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             .zip(&p2.cols)
             .chain(crate::dia::joint::COLUMNS.iter().zip(&p2.joint))
             .map(|(n, v)| (n.to_string(), keep.iter().map(|&i| v[i]).collect()))
+            .chain(
+                anchor::EVIDENCE_COLUMNS
+                    .iter()
+                    .zip(&p2.anchor)
+                    .filter(|_| noms.iter().any(|n| n.anchor_rt.is_finite()))
+                    .map(|(n, v)| (n.to_string(), keep.iter().map(|&i| v[i]).collect())),
+            )
             .chain(noms.iter().any(|n| n.xfer).then(|| {
                 (
                     XFER_COLUMN.to_string(),

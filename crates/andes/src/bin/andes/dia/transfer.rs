@@ -17,9 +17,10 @@
 //! null. The resulting pass-2 table (`dia_pass2/xfer/<stem>.parquet`, column `xfer` 1 for a
 //! transferred row) replaces the run's own table in `andes quant finalize`.
 //!
-//! Every target nominee of r, own or transferred, also gets its anchor: its retention time in r
-//! expected from the study's other runs ([`anchors`]). Pass 2 moves the quantity window of a row
-//! whose window does not hold its anchor onto it.
+//! Every nominee of r, own or transferred, target or decoy by the same rule, also gets its
+//! anchor: its retention time in r expected from the study's other runs ([`anchors`]). Pass 2
+//! moves the quantity window of a target row whose window does not hold its anchor onto it, and
+//! gives every anchored row its anchor evidence columns.
 //!
 //! The transfer table records a fingerprint of every run's stored inputs (nominee table,
 //! pass-2 table, pass-1 PIN); `andes quant finalize` refuses a transfer table whose inputs
@@ -521,17 +522,17 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         .map(|s| anchors::RunApexes::read(&quant_dir.join(PASS2_DIR).join(format!("{s}.parquet"))))
         .collect::<Result<_, _>>()?;
     let anchored = {
-        let keys: Vec<Option<u128>> = noms
+        let keys: Vec<u128> = noms
             .iter()
-            .map(|n| (!n.decoy).then(|| precursor_key(&n.peptide, n.charge, false)))
+            .map(|n| precursor_key(&n.peptide, n.charge, n.decoy))
             .collect();
-        let wanted: HashSet<u128> = keys.iter().flatten().copied().collect();
+        let wanted: HashSet<u128> = keys.iter().copied().collect();
         let anchor = anchors::study_anchors(&apexes, me, &wanted);
-        let mut n_set = 0usize;
+        let mut n_set = [0usize; 2];
         for (n, k) in noms.iter_mut().zip(&keys) {
-            if let Some(&rt) = k.and_then(|k| anchor.get(&k)) {
+            if let Some(&rt) = anchor.get(k) {
                 n.anchor_rt = rt;
-                n_set += 1;
+                n_set[usize::from(n.decoy)] += 1;
             }
         }
         n_set
@@ -551,13 +552,15 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
     log::info!(
         target: "dia",
         "run {stem}: {n_own} own nominees ({} targets, {} decoys), {} transferred ({} targets, \
-         {} decoys; {}), {anchored} targets anchored by the study's other runs [{:.2}s]",
+         {} decoys; {}), {} targets and {} decoys anchored by the study's other runs [{:.2}s]",
         count(0..n_own, false),
         count(0..n_own, true),
         noms.len() - n_own,
         count(n_own..noms.len(), false),
         count(n_own..noms.len(), true),
         if per_source.is_empty() { "none".to_string() } else { per_source.join(", ") },
+        anchored[0],
+        anchored[1],
         t0.elapsed().as_secs_f64()
     );
     let t_read = std::time::Instant::now();

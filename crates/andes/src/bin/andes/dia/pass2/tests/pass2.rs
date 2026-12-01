@@ -207,6 +207,8 @@ fn pass2_shared_peak_goes_to_the_higher_llr() {
             tt: [0.0; CYCLES],
             claims: vec![(key, 2.0)],
             apex: 0,
+            lc: [0.0; CYCLES],
+            anchor: [0.0; anchor::EVIDENCE_COLUMNS.len()],
             quant: RowQuant::default(),
             quant_window: None,
         }
@@ -277,6 +279,7 @@ fn xfer_column_marks_transferred_rows() {
             .map(|c| if COLUMNS[c] == "p2_ok" { vec![1.0; 3] } else { vec![0.0; 3] })
             .collect(),
         joint: vec![vec![0.0; 3]; crate::dia::joint::COLUMNS.len()],
+        anchor: vec![vec![0.0; 3]; anchor::EVIDENCE_COLUMNS.len()],
         quant: vec![
             RowQuant {
                 ions: Some(IonQuant {
@@ -587,4 +590,43 @@ fn quantity_window_stays_where_the_ions_co_elute_as_well() {
     let (t, tt) = two_peak_trace(0.0);
     let (own, win) = row_quantity(&t, 4, 20, 2);
     assert!(anchor::moved_to_anchor(&t, 4, &tt, tt[49], 2, &own, win.as_ref()).is_none());
+}
+
+#[test]
+fn anchor_evidence_reads_the_llr_at_the_anchor_and_its_distance() {
+    let tt: [f64; CYCLES] = std::array::from_fn(|k| 10.0 + 0.01 * k as f64);
+    let mut lc = [-5.0; CYCLES];
+    lc[20] = 30.0;
+    lc[52] = 12.0;
+    let valid = [true; CYCLES];
+    let [d, at] = anchor::evidence(&lc, &valid, &tt, 20, tt[50], 2);
+    assert_eq!((d, at), (30.0, 12.0));
+    let [d, at] = anchor::evidence(&lc, &valid, &tt, 20, tt[50], 1);
+    assert_eq!((d, at), (30.0, -5.0));
+    let [d, at] = anchor::evidence(&lc, &valid, &tt, 20, tt[21], 1);
+    assert_eq!((d, at), (1.0, 30.0));
+    for missing in [f64::NAN, 99.0] {
+        assert_eq!(
+            anchor::evidence(&lc, &valid, &tt, 20, missing, 2),
+            [CYCLES as f32, LLR_FLOOR as f32]
+        );
+    }
+}
+
+#[test]
+fn anchor_columns_enter_the_table_only_with_an_anchor() {
+    let mut noms = vec![nominee(false, 20.0, vec![(300.0, 1.0)]), nominee(true, 20.0, vec![(300.0, 1.0)])];
+    let p2 = || Pass2 {
+        cols: (0..COLUMNS.len())
+            .map(|c| if COLUMNS[c] == "p2_ok" { vec![1.0; 2] } else { vec![0.0; 2] })
+            .collect(),
+        joint: vec![vec![0.0; 2]; crate::dia::joint::COLUMNS.len()],
+        anchor: vec![vec![3.0, 7.0]; anchor::EVIDENCE_COLUMNS.len()],
+        quant: vec![RowQuant::default(); 2],
+    };
+    assert!(to_table(&noms, &p2()).feature(anchor::EVIDENCE_COLUMNS[0]).is_none());
+    noms[1].anchor_rt = 12.0;
+    let t = to_table(&noms, &p2());
+    assert_eq!(t.feature(anchor::EVIDENCE_COLUMNS[0]).unwrap(), &[3.0, 7.0]);
+    assert_eq!(t.feature(anchor::EVIDENCE_COLUMNS[1]).unwrap(), &[3.0, 7.0]);
 }
