@@ -207,6 +207,7 @@ fn pass2_shared_peak_goes_to_the_higher_llr() {
             tt: [0.0; CYCLES],
             claims: vec![(key, 2.0)],
             apex: 0,
+            dump: None,
             quant: RowQuant::default(),
             quant_window: None,
         }
@@ -277,6 +278,7 @@ fn xfer_column_marks_transferred_rows() {
             .map(|c| if COLUMNS[c] == "p2_ok" { vec![1.0; 3] } else { vec![0.0; 3] })
             .collect(),
         joint: vec![vec![0.0; 3]; crate::dia::joint::COLUMNS.len()],
+        dumps: Vec::new(),
         quant: vec![
             RowQuant {
                 ions: Some(IonQuant {
