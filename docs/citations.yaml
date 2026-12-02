@@ -34,3 +34,15 @@
   year: 2018
   journal: Nature Methods
   doi: 10.1038/nmeth.4643
+- key: pino2020_matrix_matched
+  authors: Pino LK, Searle BC, Yang HY, Hoofnagle AN, Noble WS, MacCoss MJ
+  title: Matrix-matched calibration curves for assessing analytical figures of merit in quantitative proteomics
+  year: 2020
+  journal: Journal of Proteome Research
+  doi: 10.1021/acs.jproteome.9b00666
+- key: heil2023_astral
+  authors: Heil LR, Damoc E, Arrey TN, Pashkova A, Denisov E, Petzoldt J, Peterson AC, Hsu C, Searle BC, Shulman N, Riffle M, Connolly B, MacLean BX, Remes PM, Senko MW, Stewart HI, Hock C, Makarov AA, Hermanson D, Zabrouskov V, Wu CC, MacCoss MJ
+  title: Evaluating the performance of the Astral mass analyzer for quantitative proteomics using data-independent acquisition
+  year: 2023
+  journal: Journal of Proteome Research
+  doi: 10.1021/acs.jproteome.3c00357
