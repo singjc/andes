@@ -97,6 +97,11 @@ impl FoundationOnnx {
                     "Foundation aa_ids input `{aa_ids_input}` must declare a fixed last dimension"
                 ))
             })?;
+        if sequence_len < 2 {
+            return Err(Error::ManifestInvalid(
+                "Foundation aa_ids input must reserve N- and C-terminal padding tokens".into(),
+            ));
+        }
         let modification_width = model
             .inputs
             .iter()
@@ -171,32 +176,22 @@ impl FoundationPredictor for FoundationOnnx {
                 "Foundation charge must be positive".into(),
             ));
         }
-        let aa_ids: Vec<f32> = input
-            .form
-            .seq
-            .chars()
-            .map(|aa| crate::peptdeep::aa_index(aa).map(|v| v as f32))
-            .collect::<Option<Vec<_>>>()
-            .ok_or_else(|| {
-                Error::InvalidArg("Foundation peptide contains an unsupported residue".into())
-            })?;
-        if aa_ids.len() > self.sequence_len {
-            return Err(Error::InvalidArg(format!(
-                "Foundation peptide length {} exceeds aa_ids length {}",
-                aa_ids.len(),
-                self.sequence_len
-            )));
-        }
-        let mut aa_ids_padded = vec![0.0; self.sequence_len];
+        let aa_ids: Vec<f32> =
+            crate::peptdeep::encode_aa_sequence(&input.form.seq, self.sequence_len - 2)?
+                .into_iter()
+                .map(|value| value as f32)
+                .collect();
+        let peptide_len = input.form.seq.chars().count();
         let mut residue_mask = vec![0.0; self.sequence_len];
-        aa_ids_padded[..aa_ids.len()].copy_from_slice(&aa_ids);
-        residue_mask[..aa_ids.len()].fill(1.0);
+        residue_mask[1..=peptide_len].fill(1.0);
         let mut modification_features = vec![0.0; self.sequence_len * self.modification_width];
         for &(site, modification) in &input.form.mods {
-            if site == 0 || site > aa_ids.len() {
-                continue;
+            if site > peptide_len {
+                return Err(Error::InvalidArg(format!(
+                    "Foundation modification site {site} is outside peptide length {peptide_len}"
+                )));
             }
-            let row = (site - 1) * self.modification_width;
+            let row = site * self.modification_width;
             if self.modification_width > 0 {
                 modification_features[row] += 1.0;
             }
@@ -208,11 +203,12 @@ impl FoundationPredictor for FoundationOnnx {
             }
         }
         let mut precursor_context = vec![0.0; self.context_width];
+
         if let Some(value) = precursor_context.first_mut() {
             *value = input.charge as f32;
         }
         if let Some(value) = precursor_context.get_mut(1) {
-            *value = aa_ids.len() as f32;
+            *value = peptide_len as f32;
         }
         let mut session = self
             .session
@@ -222,7 +218,7 @@ impl FoundationPredictor for FoundationOnnx {
             crate::NamedTensor::new(
                 self.aa_ids_input.clone(),
                 vec![1, self.sequence_len],
-                aa_ids_padded,
+                aa_ids,
             )?,
             crate::NamedTensor::new(
                 self.modification_features_input.clone(),
