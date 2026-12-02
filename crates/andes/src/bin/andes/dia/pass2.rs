@@ -218,6 +218,19 @@ fn trace_keys() -> Option<HashSet<String>> {
     Some(keys)
 }
 
+/// Experiment: fragment tolerance (ppm, `ANDES_EXP_QUANT_PPM`) and peak summing
+/// (`ANDES_EXP_QUANT_SUM=1`) of the traces behind the quantities only (scores keep their
+/// traces); `None` when neither is set.
+fn exp_quant_peaks() -> Option<(f64, bool)> {
+    let ppm = std::env::var("ANDES_EXP_QUANT_PPM").ok().and_then(|v| v.parse::<f64>().ok());
+    let sum = std::env::var("ANDES_EXP_QUANT_SUM").is_ok_and(|v| v == "1");
+    let out = (ppm.is_some() || sum).then(|| (ppm.unwrap_or(FRAG_TRACE_PPM), sum));
+    if let Some((p, s)) = out {
+        log::info!(target: "dia", "experiment: quantity traces at {p} ppm, summed peaks {s}");
+    }
+    out
+}
+
 /// Quantities of one row in its run (module doc).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct RowQuant {
@@ -566,17 +579,19 @@ pub(crate) struct Window<'a> {
 }
 
 impl Window<'_> {
-    /// Most intense peak within the tolerance of `mz` in cycle `c`: (intensity, peak id).
-    fn peak(&self, c: usize, mz: f64) -> Option<(f32, u32)> {
+    /// Most intense peak within `ppm` of `mz` in cycle `c`: (intensity, peak id); with `sum` the
+    /// intensity is the sum of the peaks in the tolerance (the id stays the most intense one's).
+    fn peak_at(&self, c: usize, mz: f64, ppm: f64, sum: bool) -> Option<(f32, u32)> {
         let peaks = self.scans[c];
-        let tol = mz * FRAG_TRACE_PPM * 1e-6;
+        let tol = mz * ppm * 1e-6;
         let lo = peaks.partition_point(|p| p.0 < mz - tol);
-        peaks[lo..]
-            .iter()
+        let inside = peaks[lo..].iter().take_while(|p| p.0 <= mz + tol);
+        let best = inside
+            .clone()
             .enumerate()
-            .take_while(|(_, p)| p.0 <= mz + tol)
             .max_by(|a, b| a.1 .1.total_cmp(&b.1 .1))
-            .map(|(k, p)| (p.1, (lo + k) as u32))
+            .map(|(k, p)| (p.1, (lo + k) as u32))?;
+        Some(if sum { (inside.map(|p| p.1).sum(), best.1) } else { best })
     }
 }
 
@@ -603,6 +618,11 @@ struct Trace {
 }
 
 fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
+    trace_at(w, n, rt_cal, shift, FRAG_TRACE_PPM, false)
+}
+
+/// [`trace`] with peaks taken by [`Window::peak_at`].
+fn trace_at(w: &Window, n: &Nominee, rt_cal: f64, shift: f64, ppm: f64, sum: bool) -> Trace {
     let c_first = w.rt.partition_point(|&t| t < rt_cal) as isize;
     let c0 = c_first - HALF_CYCLES as isize;
     let mut valid = [false; CYCLES];
@@ -615,7 +635,7 @@ fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
         }
         *v = true;
         for (j, &(mz, _)) in n.ions.iter().enumerate() {
-            if let Some((i, id)) = w.peak(c as usize, mz * shift) {
+            if let Some((i, id)) = w.peak_at(c as usize, mz * shift, ppm, sum) {
                 x[k][j] = i;
                 peak[k][j] = id;
             }
@@ -1086,6 +1106,7 @@ pub(crate) fn extract(
     let mut quant = vec![RowQuant::default(); n];
     let mut dumps: Vec<Option<Box<RowTrace>>> = (0..n).map(|_| None).collect();
     let dump_keys = trace_keys();
+    let exp_q = exp_quant_peaks();
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1180,11 +1201,19 @@ pub(crate) fn extract(
                     .map(|(pos, &k)| {
                         let t = trace(win, refs[k], rt_cal[k], shift);
                         let mut f = row_features(win, scans, refs[k], &t, &terms, rt_cal[k]);
-                        (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
+                        let tq_own;
+                        let tq = match exp_q {
+                            Some((ppm, sum)) => {
+                                tq_own = trace_at(win, refs[k], rt_cal[k], shift, ppm, sum);
+                                &tq_own
+                            }
+                            None => &t,
+                        };
+                        (f.quant, f.quant_window) = row_quantity(tq, refs[k].ions.len(), f.apex, half);
                         if !refs[k].decoy {
                             let (own, own_window) = (&f.quant, f.quant_window.as_ref());
                             let nj = refs[k].ions.len();
-                            if let Some(m) = anchor::moved_to_anchor(&t, nj, &f.tt, refs[k].anchor_rt, half, own, own_window) {
+                            if let Some(m) = anchor::moved_to_anchor(tq, nj, &f.tt, refs[k].anchor_rt, half, own, own_window) {
                                 (f.quant, f.quant_window) = (m.0, Some(m.1));
                                 moved += 1;
                             }
@@ -1202,14 +1231,14 @@ pub(crate) fn extract(
                             f.dump = Some(Box::new(RowTrace {
                                 trace: (0..nj)
                                     .flat_map(|j| (0..CYCLES).map(move |c| (j, c)))
-                                    .map(|(j, c)| if t.valid[c] { t.x[c][j] } else { f32::NAN })
+                                    .map(|(j, c)| if tq.valid[c] { tq.x[c][j] } else { f32::NAN })
                                     .collect(),
                                 rt: f.tt.iter().map(|&v| v as f32).collect(),
                             }));
                         }
                         if let (Some(q), Some(ions), false) = (&f.quant_window, &f.quant.ions, refs[k].decoy) {
                             mix_at.push(pos);
-                            mix_rows.push(mixture::mix_row(refs[k], &t, q, &ions.background));
+                            mix_rows.push(mixture::mix_row(refs[k], tq, q, &ions.background));
                         }
                         (k, f)
                     })
