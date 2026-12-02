@@ -50,6 +50,117 @@ pub trait Predictor: Sync {
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>>;
 }
 
+pub struct FoundationOnnx {
+    session: std::sync::Mutex<OnnxSession>,
+    sequence_input: String,
+    charge_input: String,
+    rt_output: String,
+    ccs_output: String,
+    ms2_output: String,
+    sequence_len: usize,
+}
+
+impl FoundationOnnx {
+    pub fn load(dir: &Path, manifest: &str, engine: Engine) -> Result<Self> {
+        let session = engine.load(dir, manifest)?;
+        let model = session.manifest().ok_or_else(|| {
+            Error::Inference("Foundation model must be loaded from a manifest".into())
+        })?;
+        let extras = &model.extras;
+        let name = |key: &str, default: &str| {
+            extras
+                .get(key)
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or(default)
+                .to_string()
+        };
+        let sequence_input = name("sequence_input", "sequence");
+        let charge_input = name("charge_input", "charge");
+        let rt_output = name("rt_output", "rt");
+        let ccs_output = name("ccs_output", "ccs");
+        let ms2_output = name("ms2_output", "ms2");
+        let sequence_len = model
+            .inputs
+            .iter()
+            .find(|spec| spec.name == sequence_input)
+            .and_then(|spec| spec.shape.as_ref())
+            .and_then(|shape| shape.last().copied().flatten())
+            .ok_or_else(|| {
+                Error::ManifestInvalid(format!(
+                    "Foundation sequence input `{sequence_input}` must declare a fixed last dimension"
+                ))
+            })?;
+        for input in [&sequence_input, &charge_input] {
+            if !session.input_names().iter().any(|name| name == input) {
+                return Err(Error::ManifestInvalid(format!(
+                    "Foundation input `{input}` is not present in the model"
+                )));
+            }
+        }
+        for output in [&rt_output, &ccs_output, &ms2_output] {
+            if !session.output_names().iter().any(|name| name == output) {
+                return Err(Error::ManifestInvalid(format!(
+                    "Foundation output `{output}` is not present in the model"
+                )));
+            }
+        }
+        Ok(Self {
+            session: std::sync::Mutex::new(session),
+            sequence_input,
+            charge_input,
+            rt_output,
+            ccs_output,
+            ms2_output,
+            sequence_len,
+        })
+    }
+
+    fn output(outputs: &[crate::NamedTensor], name: &str) -> Result<Vec<f32>> {
+        outputs
+            .iter()
+            .find(|output| output.name == name)
+            .map(|output| output.data.clone())
+            .ok_or_else(|| Error::Inference(format!("Foundation model did not produce `{name}`")))
+    }
+}
+
+impl FoundationPredictor for FoundationOnnx {
+    fn predict(&self, input: FoundationInput<'_>) -> Result<FoundationPrediction> {
+        if input.charge == 0 {
+            return Err(Error::InvalidArg(
+                "Foundation charge must be positive".into(),
+            ));
+        }
+        let sequence = crate::peptdeep::encode_aa_sequence(&input.form.seq, self.sequence_len)?;
+        let mut session = self
+            .session
+            .lock()
+            .map_err(|_| Error::Inference("Foundation session lock poisoned".into()))?;
+        let outputs = session.run(&[
+            crate::NamedTensor::new(
+                self.sequence_input.clone(),
+                vec![1, sequence.len()],
+                sequence.into_iter().map(|v| v as f32).collect(),
+            )?,
+            crate::NamedTensor::new(
+                self.charge_input.clone(),
+                vec![1],
+                vec![input.charge as f32],
+            )?,
+        ])?;
+        let rt = Self::output(&outputs, &self.rt_output)?;
+        let ccs = Self::output(&outputs, &self.ccs_output)?;
+        let ms2 = Self::output(&outputs, &self.ms2_output)?;
+        let rt = *rt
+            .first()
+            .ok_or_else(|| Error::Inference("Foundation RT output is empty".into()))?;
+        let ccs = *ccs
+            .first()
+            .ok_or_else(|| Error::Inference("Foundation CCS output is empty".into()))?;
+        Ok(FoundationPrediction { rt, ccs, ms2 })
+    }
+}
+
 /// Input passed to a shared Foundation forward model.
 #[derive(Clone, Copy, Debug)]
 pub struct FoundationInput<'a> {
@@ -572,7 +683,7 @@ mod tests {
 
 #[cfg(test)]
 mod foundation_tests {
-    use super::{FoundationInput, FoundationPrediction, FoundationPredictor};
+    use super::{FoundationInput, FoundationOnnx, FoundationPrediction, FoundationPredictor};
     use crate::Result;
 
     struct Stub;
@@ -587,6 +698,24 @@ mod foundation_tests {
         }
     }
 
+    #[test]
+    fn foundation_output_mapping_preserves_ms2_vector() {
+        let outputs = vec![
+            crate::NamedTensor::new("rt", vec![1], vec![12.5]).unwrap(),
+            crate::NamedTensor::new("ccs", vec![1], vec![218.0]).unwrap(),
+            crate::NamedTensor::new("ms2", vec![1, 3], vec![0.1, 0.2, 0.3]).unwrap(),
+        ];
+        assert_eq!(FoundationOnnx::output(&outputs, "rt").unwrap(), vec![12.5]);
+        assert_eq!(
+            FoundationOnnx::output(&outputs, "ccs").unwrap(),
+            vec![218.0]
+        );
+        assert_eq!(
+            FoundationOnnx::output(&outputs, "ms2").unwrap(),
+            vec![0.1, 0.2, 0.3]
+        );
+        assert!(FoundationOnnx::output(&outputs, "missing").is_err());
+    }
     #[test]
     fn foundation_boundary_returns_all_outputs_together() {
         let predictor: &dyn FoundationPredictor = &Stub;
