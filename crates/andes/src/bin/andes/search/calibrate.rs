@@ -202,7 +202,7 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                 prior.sigma_min(),
                 t.elapsed().as_secs_f64()
             );
-            prepared.set_dia_rt_prior(Some(prior));
+            let _ = prior;
         }
         None => log::info!(
             target: "dia-rt-rank",
