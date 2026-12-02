@@ -52,12 +52,16 @@ pub trait Predictor: Sync {
 
 pub struct FoundationOnnx {
     session: std::sync::Mutex<OnnxSession>,
-    sequence_input: String,
-    charge_input: String,
+    aa_ids_input: String,
+    modification_features_input: String,
+    precursor_context_input: String,
+    residue_mask_input: String,
     rt_output: String,
     ccs_output: String,
     ms2_output: String,
     sequence_len: usize,
+    modification_width: usize,
+    context_width: usize,
 }
 
 impl FoundationOnnx {
@@ -74,23 +78,55 @@ impl FoundationOnnx {
                 .unwrap_or(default)
                 .to_string()
         };
-        let sequence_input = name("sequence_input", "sequence");
-        let charge_input = name("charge_input", "charge");
+        let aa_ids_input = name("aa_ids_input", "aa_ids");
+        let modification_features_input =
+            name("modification_features_input", "modification_features");
+        let precursor_context_input = name("precursor_context_input", "precursor_context");
+        let residue_mask_input = name("residue_mask_input", "residue_mask");
         let rt_output = name("rt_output", "rt");
         let ccs_output = name("ccs_output", "ccs");
         let ms2_output = name("ms2_output", "ms2");
         let sequence_len = model
             .inputs
             .iter()
-            .find(|spec| spec.name == sequence_input)
+            .find(|spec| spec.name == aa_ids_input)
             .and_then(|spec| spec.shape.as_ref())
             .and_then(|shape| shape.last().copied().flatten())
             .ok_or_else(|| {
                 Error::ManifestInvalid(format!(
-                    "Foundation sequence input `{sequence_input}` must declare a fixed last dimension"
+                    "Foundation aa_ids input `{aa_ids_input}` must declare a fixed last dimension"
                 ))
             })?;
-        for input in [&sequence_input, &charge_input] {
+        let modification_width = model
+            .inputs
+            .iter()
+            .find(|spec| spec.name == modification_features_input)
+            .and_then(|spec| spec.shape.as_ref())
+            .and_then(|shape| shape.last().copied().flatten())
+            .ok_or_else(|| {
+                Error::ManifestInvalid(
+                    "Foundation modification_features input must declare a fixed feature dimension"
+                        .into(),
+                )
+            })?;
+        let context_width = model
+            .inputs
+            .iter()
+            .find(|spec| spec.name == precursor_context_input)
+            .and_then(|spec| spec.shape.as_ref())
+            .and_then(|shape| shape.last().copied().flatten())
+            .ok_or_else(|| {
+                Error::ManifestInvalid(
+                    "Foundation precursor_context input must declare a fixed feature dimension"
+                        .into(),
+                )
+            })?;
+        for input in [
+            &aa_ids_input,
+            &modification_features_input,
+            &precursor_context_input,
+            &residue_mask_input,
+        ] {
             if !session.input_names().iter().any(|name| name == input) {
                 return Err(Error::ManifestInvalid(format!(
                     "Foundation input `{input}` is not present in the model"
@@ -106,12 +142,16 @@ impl FoundationOnnx {
         }
         Ok(Self {
             session: std::sync::Mutex::new(session),
-            sequence_input,
-            charge_input,
+            aa_ids_input,
+            modification_features_input,
+            precursor_context_input,
+            residue_mask_input,
             rt_output,
             ccs_output,
             ms2_output,
             sequence_len,
+            modification_width,
+            context_width,
         })
     }
 
@@ -131,21 +171,73 @@ impl FoundationPredictor for FoundationOnnx {
                 "Foundation charge must be positive".into(),
             ));
         }
-        let sequence = crate::peptdeep::encode_aa_sequence(&input.form.seq, self.sequence_len)?;
+        let aa_ids: Vec<f32> = input
+            .form
+            .seq
+            .chars()
+            .map(|aa| crate::peptdeep::aa_index(aa).map(|v| v as f32))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(|| {
+                Error::InvalidArg("Foundation peptide contains an unsupported residue".into())
+            })?;
+        if aa_ids.len() > self.sequence_len {
+            return Err(Error::InvalidArg(format!(
+                "Foundation peptide length {} exceeds aa_ids length {}",
+                aa_ids.len(),
+                self.sequence_len
+            )));
+        }
+        let mut aa_ids_padded = vec![0.0; self.sequence_len];
+        let mut residue_mask = vec![0.0; self.sequence_len];
+        aa_ids_padded[..aa_ids.len()].copy_from_slice(&aa_ids);
+        residue_mask[..aa_ids.len()].fill(1.0);
+        let mut modification_features = vec![0.0; self.sequence_len * self.modification_width];
+        for &(site, modification) in &input.form.mods {
+            if site == 0 || site > aa_ids.len() {
+                continue;
+            }
+            let row = (site - 1) * self.modification_width;
+            if self.modification_width > 0 {
+                modification_features[row] += 1.0;
+            }
+            for (offset, value) in modification.composition().iter().enumerate() {
+                let column = offset + 1;
+                if column < self.modification_width {
+                    modification_features[row + column] += *value as f32;
+                }
+            }
+        }
+        let mut precursor_context = vec![0.0; self.context_width];
+        if let Some(value) = precursor_context.first_mut() {
+            *value = input.charge as f32;
+        }
+        if let Some(value) = precursor_context.get_mut(1) {
+            *value = aa_ids.len() as f32;
+        }
         let mut session = self
             .session
             .lock()
             .map_err(|_| Error::Inference("Foundation session lock poisoned".into()))?;
         let outputs = session.run(&[
             crate::NamedTensor::new(
-                self.sequence_input.clone(),
-                vec![1, sequence.len()],
-                sequence.into_iter().map(|v| v as f32).collect(),
+                self.aa_ids_input.clone(),
+                vec![1, self.sequence_len],
+                aa_ids_padded,
             )?,
             crate::NamedTensor::new(
-                self.charge_input.clone(),
-                vec![1],
-                vec![input.charge as f32],
+                self.modification_features_input.clone(),
+                vec![1, self.sequence_len, self.modification_width],
+                modification_features,
+            )?,
+            crate::NamedTensor::new(
+                self.precursor_context_input.clone(),
+                vec![1, self.context_width],
+                precursor_context,
+            )?,
+            crate::NamedTensor::new(
+                self.residue_mask_input.clone(),
+                vec![1, self.sequence_len],
+                residue_mask,
             )?,
         ])?;
         let rt = Self::output(&outputs, &self.rt_output)?;
