@@ -169,6 +169,7 @@ def main():
     report(pa[pa.key.isin(both)], f"andes, shared ({len(both)})")
     report(pd_[pd_.key.isin(both)], f"DIA-NN, shared ({len(both)})")
     paired(pa, pd_, both)
+    masked(a, d, both)
 
 
 def paired(pa, pd_, both):
@@ -195,6 +196,35 @@ def paired(pa, pd_, both):
         print(f"  {s[0]}, 6 runs in both ({int(g.sum())}): replicate noise "
               f"{np.sqrt(x.v[g].median() / CHI4_MEDIAN_OVER_MEAN):.3f} / {np.sqrt(y.v[g].median() / CHI4_MEDIAN_OVER_MEAN):.3f}, "
               f"total {robust_sd(x.e[g]):.3f} / {robust_sd(y.e[g]):.3f}, bias {x.e[g].median():+.3f} / {y.e[g].median():+.3f}")
+
+
+def masked(a, d, both):
+    """On shared precursors andes quantifies in fewer than 6 runs: DIA-NN's error with only the runs
+    andes has. Near andes's error, the run count explains the gap; near DIA-NN's full error, andes's
+    values in the runs it has are worse."""
+    (xa, xb), (ya, yb) = wide(a, "quantity_normalized"), wide(d, "quantity_normalized")
+    keys = sorted(both)
+    idx = lambda l: l.reset_index().drop_duplicates("key").set_index("key").reindex(keys)
+    xa, xb, ya, yb = idx(xa), idx(xb), idx(ya), idx(yb)
+    sp = xa.species
+    xa, xb, ya, yb = (t.drop(columns="species").to_numpy() for t in (xa, xb, ya, yb))
+    if xa.shape != ya.shape or xb.shape != yb.shape:
+        print("masked: run layouts differ, skipped")
+        return
+    exp = sp.map(EXPECTED).to_numpy()
+    ex = np.nanmean(xa, 1) - np.nanmean(xb, 1) - exp
+    ey = np.nanmean(ya, 1) - np.nanmean(yb, 1) - exp
+    ma, mb = np.where(np.isnan(xa), np.nan, ya), np.where(np.isnan(xb), np.nan, yb)
+    em = np.nanmean(ma, 1) - np.nanmean(mb, 1) - exp
+    nx = (~np.isnan(xa)).sum(1) + (~np.isnan(xb)).sum(1)
+    ny = (~np.isnan(ya)).sum(1) + (~np.isnan(yb)).sum(1)
+    print("\n######## masked, shared: andes |e| / DIA-NN on andes's runs / DIA-NN all its runs (n)")
+    for n in (3, 4, 5, 6):
+        m = (nx == n) & (ny == 6) & np.isfinite(ex) & np.isfinite(em) & np.isfinite(ey)
+        if m.sum() < 30:
+            continue
+        f = lambda e: np.median(np.abs(e[m]))
+        print(f"  andes runs {n}, DIA-NN 6: {f(ex):.4f} / {f(em):.4f} / {f(ey):.4f} ({int(m.sum())})")
 
 
 if __name__ == "__main__":
