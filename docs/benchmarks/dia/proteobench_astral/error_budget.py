@@ -225,6 +225,11 @@ def masked(a, d, both):
             continue
         f = lambda e: np.median(np.abs(e[m]))
         print(f"  andes runs {n}, DIA-NN 6: {f(ex):.4f} / {f(em):.4f} / {f(ey):.4f} ({int(m.sum())})")
+        for s in EXPECTED:
+            g = m & (sp.to_numpy() == s)
+            if g.sum() >= 30:
+                print(f"    {s[0]} median e {np.median(ex[g]):+.3f} / {np.median(em[g]):+.3f} / {np.median(ey[g]):+.3f}, "
+                      f"|e| {np.median(np.abs(ex[g])):.3f} / {np.median(np.abs(em[g])):.3f} / {np.median(np.abs(ey[g])):.3f} ({int(g.sum())})")
 
 
 if __name__ == "__main__":
