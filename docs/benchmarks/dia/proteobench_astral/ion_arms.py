@@ -27,6 +27,10 @@ precursor's mean, over the precursors quantified in every run) and written as
 ProteoBench-like summary (median |log2(A/B) - expected| per species over precursors quantified in
 at least 3 of 6 runs; log2(A/B) from the condition means of log2 quantity, the CV per condition) is
 printed for each arm; the official numbers come from score.py.
+
+The expected log2(A/B) per species are those of ProteoBench module 7 (human 0, yeast 1, E. coli
+-2); `PB_EXPECTED=HUMAN=0,YEAST=-2.585` sets them for another study (module 9: 240:10 against
+200:50 pg of HeLa and yeast, after normalisation on the human majority).
 """
 import os
 import sys
@@ -37,6 +41,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 EXPECTED = {"HUMAN": 0.0, "YEAST": 1.0, "ECOLI": -2.0}
+if os.environ.get("PB_EXPECTED"):
+    EXPECTED = {k: float(v) for k, v in (p.split("=") for p in os.environ["PB_EXPECTED"].split(","))}
 NORMS = ("median", "none")
 # Quantity window of these runs (apex ± 2 cycles, from the search logs).
 WINDOW_CYCLES = 5
