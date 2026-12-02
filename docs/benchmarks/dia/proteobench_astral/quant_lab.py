@@ -139,7 +139,7 @@ def plans(per_run, runs):
         call = np.zeros(n)
         call[fin[~maj[fin] & full[fin]]] = 1.0
         plan[key] = {
-            "sel": sel, "ms": ms, "low": low,
+            "sel": sel, "ms": ms, "low": low, "maj": maj,
             "ivw8": weights(Ap, Bp, ms, sel),
             "ivw12": w12,
             "ivwall": wall,

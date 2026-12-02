@@ -31,12 +31,24 @@ Arms (window half-width h: the run's own, from its windows):
          the window widened by h each side (after background) times the consensus sum over the
          window: a matched filter that borrows the other runs' elution shape without moving
 
+Cross-run ion consistency arms (the stored window; r is an ion's Pearson correlation, over the
+window widened by h each side, with the leave-one-run-out consensus mapped onto the run's time):
+  cs8    finalize's ion choice (8 ions, exclmaj last) ranked by the median of r over the
+         precursor's runs instead of the median stored co-elution correlation; the same ions in
+         every run
+  rws    base's 8 ions, each giving an estimate of the precursor (scaled area over its median
+         share of the 8 over the runs), combined with weights r^2 / (1 - r^2), the signal-to-noise
+         power a correlation r with the true shape implies, r the ion's median over the runs (one
+         set of weights per precursor); on base's scale (shares sum to 1)
+  rwr    rws with each run's own r (an ion interfered in one run loses weight in that run only)
+
 Areas follow pass 2 (each ion's sum over the window less its background: its median over the
 valid cycles within 6h of the apex and more than h outside the window, 0 with fewer than 4);
 the quantity is finalize's (quant_lab.base_quantity). Each arm's table is written for rt_norm.py.
 """
 import os
 import sys
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -59,6 +71,8 @@ ARMS = ["base", "proj"] + [f"xc{s}" for s in SHIFTS] + [f"g{s}" for s in SHIFTS]
 AREA_ARMS = {"mf"}
 BAND_HALF_WIDTHS = 2
 SNR_BINS = 10
+CONSISTENCY_ARMS = ["cs8", "rws", "rwr"]
+MAX_CORR = 0.99
 
 
 def load_traces(qdir, stem, rows):
@@ -133,6 +147,71 @@ def to_ref(c, t):
     return t - offset(c, u)
 
 
+def snr_weight(r):
+    """Signal-to-noise power implied by a correlation r with the true shape: r^2 / (1 - r^2)."""
+    c = np.clip(np.nan_to_num(r, nan=0.0), 0.0, MAX_CORR)
+    return c * c / (1.0 - c * c)
+
+
+def consistency_arms(vals, plan, order, area0, rcons):
+    """cs8, rws and rwr (see the module doc) from each row's ion correlations with the
+    leave-one-run-out consensus; rows of a precursor without any keep base."""
+    for arm in CONSISTENCY_ARMS:
+        vals[arm] = list(vals["base"])
+    by = {}
+    for i, sk in enumerate(order):
+        by.setdefault(sk[1], []).append(i)
+    changed_sel, n_keys = 0, 0
+    mr_all = []
+    for key, idx in by.items():
+        if not any(order[i] in rcons for i in idx):
+            continue
+        p = plan[key]
+        ms = p["ms"]
+        n = len(ms)
+        fit = lambda v: np.r_[v, np.full(max(0, n - len(v)), np.nan)][:n]
+        Rm = np.array([fit(rcons[order[i]]) if order[i] in rcons else np.full(n, np.nan) for i in idx])
+        A = np.array([fit(area0[order[i]]) for i in idx])
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            mr = np.nanmedian(Rm, axis=0)
+        n_keys += 1
+        mr_all.append(mr[np.isfinite(mr)])
+        sel2 = ql.ranked(mr, p["maj"])
+        if set(sel2.tolist()) != set(p["sel"].tolist()):
+            changed_sel += 1
+        for j, i in enumerate(idx):
+            s, (pep, z) = order[i]
+            vals["cs8"][i] = (s, pep, z, ql.base_quantity({"sel": sel2, "ms": ms}, A[j]))
+        sel = p["sel"][p["sel"] < n]
+        V = np.where(np.isfinite(A[:, sel]), np.maximum(A[:, sel], 0.0), 0.0) * ms[sel]
+        tot = V.sum(axis=1)
+        ok = tot > 0
+        if not ok.any():
+            continue
+        sh = np.median(V[ok] / tot[ok, None], axis=0)
+        if sh.sum() <= 0:
+            continue
+        sh = sh / sh.sum()
+        use = sh > 0
+        G = snr_weight(Rm[:, sel])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            gs = np.nan_to_num(np.nanmedian(np.where(np.isfinite(Rm[:, sel]), G, np.nan), axis=0))
+        for arm, W in (("rws", np.broadcast_to(gs, G.shape)), ("rwr", G)):
+            for j, i in enumerate(idx):
+                w = W[j] * use
+                if w.sum() <= 0 or tot[j] <= 0:
+                    continue
+                q = float((w[use] * V[j, use] / sh[use]).sum() / w.sum())
+                s, (pep, z) = order[i]
+                vals[arm][i] = (s, pep, z, q if q > 0 else np.nan)
+    m = np.concatenate(mr_all) if mr_all else np.array([np.nan])
+    print(f"consistency: {n_keys} precursors with a consensus correlation; cs8 changes the ion set of "
+          f"{changed_sel}; median ion correlation quartiles {np.nanpercentile(m, [25, 50, 75]).round(3).tolist()}",
+          flush=True)
+
+
 def main():
     qdir, src, out = sys.argv[1:4]
     os.makedirs(out, exist_ok=True)
@@ -187,12 +266,15 @@ def main():
     n_cons = 0
     dpos, dxc = [], []
     gate = []
+    rcons, area0, order = {}, {}, []
     for (s, key), (rt, X, valid, lo, hi) in rows.items():
         h = hs[s]
         p = plan[key]
         sel = p["sel"][p["sel"] < X.shape[0]]
         row = (s, key[0], key[1])
         a0, b0 = areas(X, valid, lo, hi, h)
+        area0[(s, key)] = a0
+        order.append((s, key))
         res = {"base": (lo, hi)}
         res_area = {}
         own_ref = summed[(s, key)][0]
@@ -212,6 +294,15 @@ def main():
             C = np.nanmedian(np.array(cons), axis=0) if len(cons) > 1 else cons[0]
             if np.isfinite(C).sum() >= 4:
                 n_cons += 1
+                kk = np.arange(max(0, lo - h), min(CYCLES, hi + h + 1))
+                kk = kk[valid[kk] & np.isfinite(C[kk])]
+                if len(kk) >= 4:
+                    Yc = np.nan_to_num(X[:, kk])
+                    Yc = Yc - Yc.mean(axis=1, keepdims=True)
+                    Cc = C[kk] - C[kk].mean()
+                    den = np.linalg.norm(Yc, axis=1) * np.linalg.norm(Cc)
+                    with np.errstate(all="ignore"):
+                        rcons[(s, key)] = np.where(den > 0, Yc @ Cc / den, np.nan)
                 capex = int(np.nanargmax(C))
                 dpos.append(capex - (lo + hi) // 2)
                 res["proj"] = (capex - h, capex + h)
@@ -284,6 +375,7 @@ def main():
         bgw = (hi - lo + 1) * (np.maximum(b0[sel], 0.0) * p["ms"][sel]).sum()
         w = res.get("bproj")
         gate.append((s, sig / bgw if bgw > 0 else np.inf, np.nan if w is None else w[0] + h - (lo + hi) // 2))
+    consistency_arms(vals, plan, order, area0, rcons)
     vals["snr"] = list(vals["base"])
     g = pd.DataFrame(gate, columns=["run", "snr", "d"])
     for r, gr in g.groupby("run"):
