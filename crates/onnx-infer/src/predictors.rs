@@ -52,16 +52,10 @@ pub trait Predictor: Sync {
 
 pub struct FoundationOnnx {
     session: std::sync::Mutex<OnnxSession>,
-    aa_ids_input: String,
-    modification_features_input: String,
-    precursor_context_input: String,
-    residue_mask_input: String,
+    input_names: Vec<String>,
     rt_output: String,
     ccs_output: String,
     ms2_output: String,
-    sequence_len: usize,
-    modification_width: usize,
-    context_width: usize,
 }
 
 impl FoundationOnnx {
@@ -78,60 +72,16 @@ impl FoundationOnnx {
                 .unwrap_or(default)
                 .to_string()
         };
-        let aa_ids_input = name("aa_ids_input", "aa_ids");
-        let modification_features_input =
-            name("modification_features_input", "modification_features");
-        let precursor_context_input = name("precursor_context_input", "precursor_context");
-        let residue_mask_input = name("residue_mask_input", "residue_mask");
         let rt_output = name("rt_output", "rt");
         let ccs_output = name("ccs_output", "ccs");
         let ms2_output = name("ms2_output", "ms2");
-        let sequence_len = model
-            .inputs
-            .iter()
-            .find(|spec| spec.name == aa_ids_input)
-            .and_then(|spec| spec.shape.as_ref())
-            .and_then(|shape| shape.last().copied().flatten())
-            .ok_or_else(|| {
-                Error::ManifestInvalid(format!(
-                    "Foundation aa_ids input `{aa_ids_input}` must declare a fixed last dimension"
-                ))
-            })?;
-        if sequence_len < 2 {
+        let input_names: Vec<String> = model.inputs.iter().map(|spec| spec.name.clone()).collect();
+        if input_names.is_empty() {
             return Err(Error::ManifestInvalid(
-                "Foundation aa_ids input must reserve N- and C-terminal padding tokens".into(),
+                "Foundation manifest must declare inputs".into(),
             ));
         }
-        let modification_width = model
-            .inputs
-            .iter()
-            .find(|spec| spec.name == modification_features_input)
-            .and_then(|spec| spec.shape.as_ref())
-            .and_then(|shape| shape.last().copied().flatten())
-            .ok_or_else(|| {
-                Error::ManifestInvalid(
-                    "Foundation modification_features input must declare a fixed feature dimension"
-                        .into(),
-                )
-            })?;
-        let context_width = model
-            .inputs
-            .iter()
-            .find(|spec| spec.name == precursor_context_input)
-            .and_then(|spec| spec.shape.as_ref())
-            .and_then(|shape| shape.last().copied().flatten())
-            .ok_or_else(|| {
-                Error::ManifestInvalid(
-                    "Foundation precursor_context input must declare a fixed feature dimension"
-                        .into(),
-                )
-            })?;
-        for input in [
-            &aa_ids_input,
-            &modification_features_input,
-            &precursor_context_input,
-            &residue_mask_input,
-        ] {
+        for input in &input_names {
             if !session.input_names().iter().any(|name| name == input) {
                 return Err(Error::ManifestInvalid(format!(
                     "Foundation input `{input}` is not present in the model"
@@ -147,16 +97,10 @@ impl FoundationOnnx {
         }
         Ok(Self {
             session: std::sync::Mutex::new(session),
-            aa_ids_input,
-            modification_features_input,
-            precursor_context_input,
-            residue_mask_input,
+            input_names,
             rt_output,
             ccs_output,
             ms2_output,
-            sequence_len,
-            modification_width,
-            context_width,
         })
     }
 
@@ -171,71 +115,35 @@ impl FoundationOnnx {
 
 impl FoundationPredictor for FoundationOnnx {
     fn predict(&self, input: FoundationInput<'_>) -> Result<FoundationPrediction> {
-        if input.charge == 0 {
-            return Err(Error::InvalidArg(
-                "Foundation charge must be positive".into(),
-            ));
-        }
-        let aa_ids: Vec<f32> =
-            crate::peptdeep::encode_aa_sequence(&input.form.seq, self.sequence_len - 2)?
-                .into_iter()
-                .map(|value| value as f32)
-                .collect();
-        let peptide_len = input.form.seq.chars().count();
-        let mut residue_mask = vec![0.0; self.sequence_len];
-        residue_mask[1..=peptide_len].fill(1.0);
-        let mut modification_features = vec![0.0; self.sequence_len * self.modification_width];
-        for &(site, modification) in &input.form.mods {
-            if site > peptide_len {
+        let supplied: std::collections::HashSet<&str> = input
+            .batch
+            .inputs
+            .iter()
+            .map(|tensor| tensor.name.as_str())
+            .collect();
+        for name in &self.input_names {
+            if !supplied.contains(name.as_str()) {
                 return Err(Error::InvalidArg(format!(
-                    "Foundation modification site {site} is outside peptide length {peptide_len}"
+                    "Foundation batch is missing model input `{name}`"
                 )));
             }
-            let row = site * self.modification_width;
-            if self.modification_width > 0 {
-                modification_features[row] += 1.0;
-            }
-            for (offset, value) in modification.composition().iter().enumerate() {
-                let column = offset + 1;
-                if column < self.modification_width {
-                    modification_features[row + column] += *value as f32;
-                }
-            }
         }
-        let mut precursor_context = vec![0.0; self.context_width];
-
-        if let Some(value) = precursor_context.first_mut() {
-            *value = input.charge as f32;
-        }
-        if let Some(value) = precursor_context.get_mut(1) {
-            *value = peptide_len as f32;
+        if let Some(extra) = input
+            .batch
+            .inputs
+            .iter()
+            .find(|tensor| !self.input_names.contains(&tensor.name))
+        {
+            return Err(Error::InvalidArg(format!(
+                "Foundation batch has unexpected input `{}`",
+                extra.name
+            )));
         }
         let mut session = self
             .session
             .lock()
             .map_err(|_| Error::Inference("Foundation session lock poisoned".into()))?;
-        let outputs = session.run(&[
-            crate::NamedTensor::new(
-                self.aa_ids_input.clone(),
-                vec![1, self.sequence_len],
-                aa_ids,
-            )?,
-            crate::NamedTensor::new(
-                self.modification_features_input.clone(),
-                vec![1, self.sequence_len, self.modification_width],
-                modification_features,
-            )?,
-            crate::NamedTensor::new(
-                self.precursor_context_input.clone(),
-                vec![1, self.context_width],
-                precursor_context,
-            )?,
-            crate::NamedTensor::new(
-                self.residue_mask_input.clone(),
-                vec![1, self.sequence_len],
-                residue_mask,
-            )?,
-        ])?;
+        let outputs = session.run(&input.batch.inputs)?;
         let rt = Self::output(&outputs, &self.rt_output)?;
         let ccs = Self::output(&outputs, &self.ccs_output)?;
         let ms2 = Self::output(&outputs, &self.ms2_output)?;
@@ -252,8 +160,13 @@ impl FoundationPredictor for FoundationOnnx {
 /// Input passed to a shared Foundation forward model.
 #[derive(Clone, Copy, Debug)]
 pub struct FoundationInput<'a> {
-    pub form: &'a Form,
-    pub charge: u8,
+    pub batch: &'a FoundationBatch,
+}
+
+/// Named tensors prepared by the native Foundation featurizer.
+#[derive(Clone, Debug, Default)]
+pub struct FoundationBatch {
+    pub inputs: Vec<crate::NamedTensor>,
 }
 
 /// Outputs produced together by a shared Foundation forward model.
