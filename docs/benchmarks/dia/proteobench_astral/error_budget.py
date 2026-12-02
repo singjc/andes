@@ -19,7 +19,8 @@ a run more than 1 log2 from the other two's mean when those two agree within 0.5
 uses only the replicates).
 Strata: intensity quintile of the precursor's mean log2 quantity (within the tool), runs
 quantified, and for andes the transfer rows by intensity and the fragment against the MS1 ratio
-(each centred on its human median)."""
+(each centred on its human median). A paired section compares the two tools precursor by
+precursor on the shared set."""
 import os, sys, numpy as np, pandas as pd, pyarrow.parquet as pq
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ion_arms import EXPECTED, species
@@ -167,6 +168,33 @@ def main():
     both = set(pa.key) & set(pd_.key)
     report(pa[pa.key.isin(both)], f"andes, shared ({len(both)})")
     report(pd_[pd_.key.isin(both)], f"DIA-NN, shared ({len(both)})")
+    paired(pa, pd_, both)
+
+
+def paired(pa, pd_, both):
+    """Both tools' errors on the same shared precursors, by stratum, and andes's median |e| with
+    DIA-NN's error substituted in one stratum at a time (which part of the gap each holds)."""
+    x = pa[pa.key.isin(both)].drop_duplicates("key").set_index("key")
+    y = pd_[pd_.key.isin(both)].drop_duplicates("key").set_index("key").reindex(x.index)
+    print(f"\n######## paired, shared precursors: andes |e| / DIA-NN |e| (n); "
+          f"Spearman of the two errors {x.e.corr(y.e, method='spearman'):.3f}")
+    for name, grp in (("andes runs", x.n), ("DIA-NN runs", y.n), ("DIA-NN intensity quintile", y.q5 + 1),
+                      ("species", x.species)):
+        for k in sorted(grp.unique()):
+            m = grp == k
+            print(f"  {name} {k}: {x.e[m].abs().median():.4f} / {y.e[m].abs().median():.4f} ({int(m.sum())})")
+    print(f"andes median |e| {x.e.abs().median():.4f}; with DIA-NN's e on the precursors where:")
+    for name, m in (("andes has fewer than 6 runs", x.n < 6), ("andes has fewer runs than DIA-NN", x.n < y.n),
+                    ("DIA-NN intensity quintile 1-2", y.q5 <= 1), ("andes drops a wild run", x.n_dropped > 0),
+                    ("andes's |e| exceeds DIA-NN's by more than 1", x.e.abs() > y.e.abs() + 1)):
+        print(f"  {name} ({m.mean():.1%}): {x.e.where(~m, y.e).abs().median():.4f}")
+    for s in EXPECTED:
+        g = (x.species == s) & (x.n == 6) & (y.n == 6)
+        if g.sum() < 30:
+            continue
+        print(f"  {s[0]}, 6 runs in both ({int(g.sum())}): replicate noise "
+              f"{np.sqrt(x.v[g].median() / CHI4_MEDIAN_OVER_MEAN):.3f} / {np.sqrt(y.v[g].median() / CHI4_MEDIAN_OVER_MEAN):.3f}, "
+              f"total {robust_sd(x.e[g]):.3f} / {robust_sd(y.e[g]):.3f}, bias {x.e[g].median():+.3f} / {y.e[g].median():+.3f}")
 
 
 if __name__ == "__main__":
