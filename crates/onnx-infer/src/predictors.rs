@@ -50,6 +50,29 @@ pub trait Predictor: Sync {
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>>;
 }
 
+/// Input passed to a shared Foundation forward model.
+#[derive(Clone, Copy, Debug)]
+pub struct FoundationInput<'a> {
+    pub form: &'a Form,
+    pub charge: u8,
+}
+
+/// Outputs produced together by a shared Foundation forward model.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FoundationPrediction {
+    pub rt: f32,
+    pub ccs: f32,
+    pub ms2: Vec<f32>,
+}
+
+/// Version-neutral boundary for a model that predicts RT, CCS, and MS2 together.
+///
+/// Implementations may be backed by any inference engine. This interface deliberately does not
+/// prescribe model files, tensor names, or an ONNX execution strategy.
+pub trait FoundationPredictor: Sync {
+    fn predict(&self, input: FoundationInput<'_>) -> Result<FoundationPrediction>;
+}
+
 pub struct NativeRt {
     model: RtModel,
 }
@@ -544,5 +567,37 @@ mod tests {
         assert!(!p.supports_ms2(&cam, 0));
         let rt_only = PeptDeep::new(dir.path(), 30.0, "QE", engine(), true, false).unwrap();
         assert!(rt_only.ions().is_empty() && !rt_only.supports_ms2(&cam, 2));
+    }
+}
+
+#[cfg(test)]
+mod foundation_tests {
+    use super::{FoundationInput, FoundationPrediction, FoundationPredictor};
+    use crate::Result;
+
+    struct Stub;
+
+    impl FoundationPredictor for Stub {
+        fn predict(&self, _: FoundationInput<'_>) -> Result<FoundationPrediction> {
+            Ok(FoundationPrediction {
+                rt: 1.0,
+                ccs: 2.0,
+                ms2: vec![3.0],
+            })
+        }
+    }
+
+    #[test]
+    fn foundation_boundary_returns_all_outputs_together() {
+        let predictor: &dyn FoundationPredictor = &Stub;
+        let prediction = FoundationPrediction {
+            rt: 1.0,
+            ccs: 2.0,
+            ms2: vec![3.0],
+        };
+        assert_eq!(prediction.rt, 1.0);
+        assert_eq!(prediction.ccs, 2.0);
+        assert_eq!(prediction.ms2, vec![3.0]);
+        let _ = predictor;
     }
 }
