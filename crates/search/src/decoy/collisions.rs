@@ -359,7 +359,10 @@ pub(super) fn repair_whole_sequence(
         }
         let mut touched = vec![false; n];
         for &(s, e) in &hits {
-            let (a, b) = (s.saturating_sub(round as usize), (e + round as usize).min(n));
+            let (a, b) = (
+                s.saturating_sub(round as usize),
+                (e + round as usize).min(n),
+            );
             if touched[a..b].iter().any(|&t| t) {
                 continue;
             }
@@ -497,8 +500,9 @@ mod tests {
             proteins: (0..count)
                 .map(|i| {
                     let len = (next() % 120) as usize;
-                    let mut sequence: Vec<u8> =
-                        (0..len).map(|_| aa[(next() % aa.len() as u64) as usize]).collect();
+                    let mut sequence: Vec<u8> = (0..len)
+                        .map(|_| aa[(next() % aa.len() as u64) as usize])
+                        .collect();
                     if i % 3 == 0 && !sequence.is_empty() {
                         sequence[0] = b'M';
                     }
@@ -584,7 +588,10 @@ mod tests {
             let mut got = BTreeSet::new();
             for (i, p) in db.proteins.iter().enumerate() {
                 for_each_span(&p.sequence, has_met_cleaved_walk(p), proteases, |s, e| {
-                    assert!(got.insert((i, s, e)), "{proteases:?} span {i} {s}..{e} twice");
+                    assert!(
+                        got.insert((i, s, e)),
+                        "{proteases:?} span {i} {s}..{e} twice"
+                    );
                 });
             }
             assert!(!want.is_empty(), "{proteases:?}");

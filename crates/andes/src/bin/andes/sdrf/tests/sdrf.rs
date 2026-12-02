@@ -115,8 +115,19 @@ fn tmt_plex_is_the_smallest_holding_the_labels() {
 #[test]
 fn silac_channels_come_from_the_label_mods_and_leave_the_search_lists() {
     let silac = |mods: [&str; 2]| {
-        let rows = ["SILAC light", "SILAC heavy"]
-            .map(|l| ["s", "a.raw", l, "NT=Trypsin", mods[0], mods[1], "10 ppm", "", ""]);
+        let rows = ["SILAC light", "SILAC heavy"].map(|l| {
+            [
+                "s",
+                "a.raw",
+                l,
+                "NT=Trypsin",
+                mods[0],
+                mods[1],
+                "10 ppm",
+                "",
+                "",
+            ]
+        });
         let slices: Vec<&[&str]> = rows.iter().map(|r| r.as_slice()).collect();
         parse(&sdrf(H, &slices), Path::new(".")).unwrap()
     };
@@ -279,13 +290,23 @@ fn every_crosslinker_column_of_a_row_is_read() {
         &h,
         &[
             &["s", "a.raw", "label free sample", pdh, dmtmm],
-            &["s", "b.raw", "label free sample", "NT=DSS;AC=XLMOD:02001", "not applicable"],
+            &[
+                "s",
+                "b.raw",
+                "label free sample",
+                "NT=DSS;AC=XLMOD:02001",
+                "not applicable",
+            ],
         ],
     );
     let s = parse(&t, Path::new(".")).unwrap();
     assert_eq!(
         s.xl,
-        vec![pdh.to_string(), dmtmm.to_string(), "NT=DSS;AC=XLMOD:02001".to_string()]
+        vec![
+            pdh.to_string(),
+            dmtmm.to_string(),
+            "NT=DSS;AC=XLMOD:02001".to_string()
+        ]
     );
     let groups = split(&t, Path::new(".")).unwrap();
     assert_eq!(groups.len(), 2);

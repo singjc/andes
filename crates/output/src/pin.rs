@@ -7,9 +7,9 @@ use model::mass::{ISOTOPE, PROTON};
 use model::spectrum::Spectrum;
 use rayon::prelude::*;
 use search::candidates::Candidate;
-use search::psm::{PsmMatch, TopNQueue};
 use search::index::SearchIndex;
 use search::params::SearchParams;
+use search::psm::{PsmMatch, TopNQueue};
 
 pub fn format_spec_id(
     spec_id: &str,
@@ -253,12 +253,7 @@ pub fn write_pin_to<W: Write>(
     let (min_charge, max_charge) = pin_charge_columns(params);
     check_unique_spec_bases(spectra, queues)?;
 
-    write_header(
-        writer,
-        min_charge,
-        max_charge,
-        params.open_search.is_some(),
-    )?;
+    write_header(writer, min_charge, max_charge, params.open_search.is_some())?;
 
     let emitting: Vec<usize> = (0..queues.len())
         .filter(|&i| !queues[i].is_empty())
@@ -456,10 +451,7 @@ fn write_header<W: Write>(
         ]);
     }
 
-    cols.extend_from_slice(&[
-        "Peptide".to_string(),
-        "Proteins".to_string(),
-    ]);
+    cols.extend_from_slice(&["Peptide".to_string(), "Proteins".to_string()]);
     writeln!(writer, "{}", cols.join("\t"))
 }
 

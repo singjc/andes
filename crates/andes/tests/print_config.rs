@@ -84,19 +84,31 @@ fn printed_config_reproduces_the_run() {
     let direct = common(&pin_direct);
     let direct_refs: Vec<&std::ffi::OsStr> = direct.iter().map(|s| s.as_os_str()).collect();
     let out = andes(&direct_refs);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 
     let mut print = common(&pin_replay);
     print.push("--print-config".into());
     print.push(printed_path.clone().into());
     let print_refs: Vec<&std::ffi::OsStr> = print.iter().map(|s| s.as_os_str()).collect();
     let out = andes(&print_refs);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     assert!(!pin_replay.exists(), "--print-config must not search");
     assert!(printed_path.exists(), "config not written");
 
     let out = andes(&[os("--config"), printed_path.as_os_str()]);
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 
     let a = std::fs::read(&pin_direct).expect("direct pin");
     let b = std::fs::read(&pin_replay).expect("replayed pin");
@@ -133,9 +145,15 @@ fn print_config_round_trips_lists_and_mods() {
     let got: Vec<&str> = spectra.iter().filter_map(|v| v.as_str()).collect();
     assert_eq!(
         got,
-        vec![first.to_str().expect("utf-8"), second.to_str().expect("utf-8")]
+        vec![
+            first.to_str().expect("utf-8"),
+            second.to_str().expect("utf-8")
+        ]
     );
-    for (key, name) in [("fixed_mods", "Carbamidomethyl"), ("variable_mods", "Oxidation")] {
+    for (key, name) in [
+        ("fixed_mods", "Carbamidomethyl"),
+        ("variable_mods", "Oxidation"),
+    ] {
         let items = doc["search"][key].as_sequence().expect(key);
         assert_eq!(items.len(), 2, "{key}: {text}");
         let first_item = serde_yaml::to_string(&items[0]).expect("yaml");
@@ -262,7 +280,10 @@ fn print_config_names_sources() {
         os("10ppm"),
     ]);
     let line = key_line(&text, "max_missed_cleavages").expect("config key");
-    assert!(!line.trim_start().starts_with('#') && line.trim_end().ends_with("# config"), "{line}");
+    assert!(
+        !line.trim_start().starts_with('#') && line.trim_end().ends_with("# config"),
+        "{line}"
+    );
     let line = key_line(&text, "precursor_tol").expect("cli key");
     assert!(
         !line.trim_start().starts_with('#') && line.trim_end().ends_with("# command line"),
@@ -294,7 +315,11 @@ fn print_config_lists_command_line_only_flags() {
     let note = "# set on the command line, no config key (pass again to reproduce): ";
     assert!(text.contains(&format!("{note}--xl-oracle 5")), "{text}");
     let doc = parse(&text);
-    assert_eq!(doc["search"]["xl_linear_only"].as_bool(), Some(true), "{text}");
+    assert_eq!(
+        doc["search"]["xl_linear_only"].as_bool(),
+        Some(true),
+        "{text}"
+    );
     let linkers: Vec<&str> = doc["search"]["xl"]
         .as_sequence()
         .expect("xl list")

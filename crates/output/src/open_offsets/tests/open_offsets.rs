@@ -42,7 +42,13 @@ fn zero_rows(n: usize, ppm: f64) -> Vec<PinOffset> {
     (0..n)
         .map(|i| {
             let jitter = 0.0001 * (i % 5) as f64 - 0.0002;
-            row(&format!("z{i}"), false, ppm * 1e-6 * 1500.0 + jitter, 0, "PEPTIDEK")
+            row(
+                &format!("z{i}"),
+                false,
+                ppm * 1e-6 * 1500.0 + jitter,
+                0,
+                "PEPTIDEK",
+            )
         })
         .collect()
 }
@@ -58,8 +64,16 @@ fn stripped_sequence_drops_flanks_and_mods() {
 fn unimod_specificities_keep_hidden_flags_positions_and_label_classes() {
     let db = model::unimod::bundled();
     let ox = db.by_accession("UNIMOD:35").expect("Oxidation");
-    assert!(ox.specificities.iter().any(|s| s.site == "M" && !s.hidden), "{:?}", ox.specificities);
-    assert!(ox.specificities.iter().any(|s| s.hidden), "{:?}", ox.specificities);
+    assert!(
+        ox.specificities.iter().any(|s| s.site == "M" && !s.hidden),
+        "{:?}",
+        ox.specificities
+    );
+    assert!(
+        ox.specificities.iter().any(|s| s.hidden),
+        "{:?}",
+        ox.specificities
+    );
     assert!(!ox.isotopic_label);
     let pyro = db.by_accession("UNIMOD:28").expect("Gln->pyro-Glu");
     assert!(
@@ -69,7 +83,11 @@ fn unimod_specificities_keep_hidden_flags_positions_and_label_classes() {
         "{:?}",
         pyro.specificities
     );
-    assert!(db.by_accession("UNIMOD:994").expect("Label:15N(1)").isotopic_label);
+    assert!(
+        db.by_accession("UNIMOD:994")
+            .expect("Label:15N(1)")
+            .isotopic_label
+    );
 }
 
 #[test]
@@ -94,11 +112,18 @@ fn each_run_is_calibrated_on_its_own_zero_offset_psms() {
             rows.push(PinOffset {
                 run: run.to_string(),
                 calc_mass: 2000.0,
-                ..row(&format!("{run}z{i}"), false, ppm * 1e-6 * 2000.0 + jitter, 0, "PEPTIDEK")
+                ..row(
+                    &format!("{run}z{i}"),
+                    false,
+                    ppm * 1e-6 * 2000.0 + jitter,
+                    0,
+                    "PEPTIDEK",
+                )
             });
         }
         for i in 0..10 {
-            let observed = true_delta + ppm * 1e-6 * (2000.0 + true_delta) + 0.0001 * (i % 3) as f64;
+            let observed =
+                true_delta + ppm * 1e-6 * (2000.0 + true_delta) + 0.0001 * (i % 3) as f64;
             rows.push(PinOffset {
                 run: run.to_string(),
                 calc_mass: 2000.0,
@@ -113,8 +138,16 @@ fn each_run_is_calibrated_on_its_own_zero_offset_psms() {
     });
     let r = report(&rows);
     assert_eq!(r.run_ppm_shifts.len(), 2);
-    assert!((r.run_ppm_shifts[0].1 - 5.0).abs() < 0.2, "{:?}", r.run_ppm_shifts);
-    assert!((r.run_ppm_shifts[1].1 + 5.0).abs() < 0.2, "{:?}", r.run_ppm_shifts);
+    assert!(
+        (r.run_ppm_shifts[0].1 - 5.0).abs() < 0.2,
+        "{:?}",
+        r.run_ppm_shifts
+    );
+    assert!(
+        (r.run_ppm_shifts[1].1 + 5.0).abs() < 0.2,
+        "{:?}",
+        r.run_ppm_shifts
+    );
     let phospho: Vec<&OffsetPeak> = r
         .peaks
         .iter()
@@ -122,8 +155,16 @@ fn each_run_is_calibrated_on_its_own_zero_offset_psms() {
         .collect();
     assert_eq!(phospho.len(), 1, "{:?}", r.peaks);
     assert_eq!(phospho[0].psms, 20);
-    assert!((phospho[0].mass - true_delta).abs() < 0.001, "{}", phospho[0].mass);
-    let refined = r.assignments.iter().find(|a| a.psm_id == "bref").expect("refined row");
+    assert!(
+        (phospho[0].mass - true_delta).abs() < 0.001,
+        "{}",
+        phospho[0].mass
+    );
+    let refined = r
+        .assignments
+        .iter()
+        .find(|a| a.psm_id == "bref")
+        .expect("refined row");
     assert!((refined.delta - 15.9949).abs() < 1e-12, "{}", refined.delta);
 }
 
@@ -131,7 +172,13 @@ fn each_run_is_calibrated_on_its_own_zero_offset_psms() {
 fn methionine_peak_at_plus_16_is_oxidation() {
     let mut rows = zero_rows(30, 0.0);
     rows.extend((0..12).map(|i| {
-        row(&format!("o{i}"), false, 15.9949 + 0.0003 * (i % 3) as f64 - 0.0003, 3, "PEMTIDEK")
+        row(
+            &format!("o{i}"),
+            false,
+            15.9949 + 0.0003 * (i % 3) as f64 - 0.0003,
+            3,
+            "PEMTIDEK",
+        )
     }));
     let r = report(&rows);
     let ox = r
@@ -142,9 +189,17 @@ fn methionine_peak_at_plus_16_is_oxidation() {
     assert_eq!(ox.psms, 12);
     assert_eq!(ox.residues, vec![("M".to_string(), 12)]);
     let top = &ox.explanations[0];
-    assert!(top.label.starts_with("Oxidation (UNIMOD:35)"), "{:?}", ox.explanations);
+    assert!(
+        top.label.starts_with("Oxidation (UNIMOD:35)"),
+        "{:?}",
+        ox.explanations
+    );
     assert!(top.posterior > 0.5, "{:?}", ox.explanations);
-    let zero = r.peaks.iter().find(|p| p.mass.abs() < 0.01).expect("zero peak");
+    let zero = r
+        .peaks
+        .iter()
+        .find(|p| p.mass.abs() < 0.01)
+        .expect("zero peak");
     assert_eq!(zero.explanations[0].label, "unmodified");
 }
 
@@ -159,11 +214,25 @@ fn a_ppm_calibration_offset_is_removed_before_the_peaks_are_found() {
     }));
     let r = report(&rows);
     assert!((r.ppm_shift - ppm).abs() < 0.2, "{}", r.ppm_shift);
-    let zero = r.peaks.iter().find(|p| p.mass.abs() < 0.01).expect("zero peak");
+    let zero = r
+        .peaks
+        .iter()
+        .find(|p| p.mass.abs() < 0.01)
+        .expect("zero peak");
     assert!(zero.mass.abs() < 0.0005, "{}", zero.mass);
-    let phospho = r.peaks.iter().find(|p| (p.mass - 79.966).abs() < 0.01).expect("phospho");
+    let phospho = r
+        .peaks
+        .iter()
+        .find(|p| (p.mass - 79.966).abs() < 0.01)
+        .expect("phospho");
     assert!((phospho.mass - 79.96633).abs() < 0.001, "{}", phospho.mass);
-    assert!(phospho.explanations[0].label.starts_with("Phospho (UNIMOD:21)"), "{:?}", phospho.explanations);
+    assert!(
+        phospho.explanations[0]
+            .label
+            .starts_with("Phospho (UNIMOD:21)"),
+        "{:?}",
+        phospho.explanations
+    );
 }
 
 #[test]
@@ -172,10 +241,20 @@ fn fragment_refined_offsets_keep_their_value() {
     let mut rows = zero_rows(40, ppm);
     rows.extend((0..12).map(|i| PinOffset {
         refined: true,
-        ..row(&format!("o{i}"), false, 15.9949 + 0.0001 * (i % 3) as f64, 3, "PEMTIDEK")
+        ..row(
+            &format!("o{i}"),
+            false,
+            15.9949 + 0.0001 * (i % 3) as f64,
+            3,
+            "PEMTIDEK",
+        )
     }));
     let r = report(&rows);
-    let ox = r.peaks.iter().find(|p| (p.mass - 15.99).abs() < 0.05).expect("+16 peak");
+    let ox = r
+        .peaks
+        .iter()
+        .find(|p| (p.mass - 15.99).abs() < 0.05)
+        .expect("+16 peak");
     assert!((ox.mass - 15.995).abs() < 0.0005, "{}", ox.mass);
 }
 
@@ -202,12 +281,32 @@ fn deamidation_and_an_isotope_step_split_at_the_density_valley() {
 fn a_mixed_peak_reports_both_explanations_in_proportion() {
     let mut rows = zero_rows(30, 0.0);
     rows.extend((0..30).map(|i| {
-        row(&format!("n{i}"), false, 0.9840 + 0.0005 * (i % 5) as f64 - 0.001, 3, "PENTIDEK")
+        row(
+            &format!("n{i}"),
+            false,
+            0.9840 + 0.0005 * (i % 5) as f64 - 0.001,
+            3,
+            "PENTIDEK",
+        )
     }));
     rows.extend((0..20).map(|i| {
-        row(&format!("j{i}"), false, ISOTOPE_DA + 0.0005 * (i % 5) as f64 - 0.001, 0, "PEPTIDEK")
+        row(
+            &format!("j{i}"),
+            false,
+            ISOTOPE_DA + 0.0005 * (i % 5) as f64 - 0.001,
+            0,
+            "PEPTIDEK",
+        )
     }));
-    rows.extend((0..12).map(|i| row(&format!("b{i}"), false, 0.9870 + 0.0013 * i as f64, 0, "PEPTIDEK")));
+    rows.extend((0..12).map(|i| {
+        row(
+            &format!("b{i}"),
+            false,
+            0.9870 + 0.0013 * i as f64,
+            0,
+            "PEPTIDEK",
+        )
+    }));
     let r = report(&rows);
     let n0_peak = r
         .assignments
@@ -218,13 +317,24 @@ fn a_mixed_peak_reports_both_explanations_in_proportion() {
     let peak = r.peaks.iter().find(|p| p.id == n0_peak).expect("its peak");
     let label_of = |e: &Explanation| e.label.clone();
     let labels: Vec<String> = peak.explanations.iter().map(label_of).collect();
-    assert!(labels.iter().any(|l| l.starts_with("Deamidated (UNIMOD:7)")), "{:?}", peak.explanations);
+    assert!(
+        labels
+            .iter()
+            .any(|l| l.starts_with("Deamidated (UNIMOD:7)")),
+        "{:?}",
+        peak.explanations
+    );
     let deamidated: Vec<&PsmAssignment> = r
         .assignments
         .iter()
         .filter(|a| a.psm_id.starts_with('n'))
         .collect();
-    assert!(deamidated.iter().all(|a| a.explanation.starts_with("Deamidated (UNIMOD:7)")), "{deamidated:?}");
+    assert!(
+        deamidated
+            .iter()
+            .all(|a| a.explanation.starts_with("Deamidated (UNIMOD:7)")),
+        "{deamidated:?}"
+    );
 }
 
 #[test]
@@ -232,19 +342,52 @@ fn refined_offsets_are_judged_by_the_spread_of_refined_peaks() {
     let mut rows = zero_rows(30, 0.0);
     rows.extend((0..40).map(|i| PinOffset {
         refined: true,
-        ..row(&format!("p{i}"), false, 79.9663 + 0.0012 * ((i % 9) as f64 - 4.0), 2, "ASPEK")
+        ..row(
+            &format!("p{i}"),
+            false,
+            79.9663 + 0.0012 * ((i % 9) as f64 - 4.0),
+            2,
+            "ASPEK",
+        )
     }));
     let r = report(&rows);
-    assert!(r.refined_precision > r.precision, "{} {}", r.refined_precision, r.precision);
-    let phospho = r.peaks.iter().find(|p| (p.mass - 79.966).abs() < 0.01).expect("phospho");
-    assert!(phospho.explanations[0].label.starts_with("Phospho (UNIMOD:21)"), "{:?}", phospho.explanations);
-    assert!(phospho.explanations[0].posterior > 0.8, "{:?}", phospho.explanations);
+    assert!(
+        r.refined_precision > r.precision,
+        "{} {}",
+        r.refined_precision,
+        r.precision
+    );
+    let phospho = r
+        .peaks
+        .iter()
+        .find(|p| (p.mass - 79.966).abs() < 0.01)
+        .expect("phospho");
+    assert!(
+        phospho.explanations[0]
+            .label
+            .starts_with("Phospho (UNIMOD:21)"),
+        "{:?}",
+        phospho.explanations
+    );
+    assert!(
+        phospho.explanations[0].posterior > 0.8,
+        "{:?}",
+        phospho.explanations
+    );
 }
 
 #[test]
 fn a_peak_one_neutron_up_is_an_isotope_error() {
     let rows: Vec<PinOffset> = (0..10)
-        .map(|i| row(&format!("i{i}"), false, ISOTOPE_DA + 0.0002 * (i % 2) as f64, 0, "PEPTIDEK"))
+        .map(|i| {
+            row(
+                &format!("i{i}"),
+                false,
+                ISOTOPE_DA + 0.0002 * (i % 2) as f64,
+                0,
+                "PEPTIDEK",
+            )
+        })
         .collect();
     let r = report(&rows);
     assert_eq!(r.peaks.len(), 1);
@@ -295,7 +438,13 @@ fn singletons_are_not_peaks_but_keep_an_assignment_row() {
 fn report_tables_round_trip_through_parquet() {
     let mut rows = zero_rows(30, 0.0);
     rows.extend((0..12).map(|i| {
-        row(&format!("o{i}"), false, 15.9949 + 0.0003 * (i % 3) as f64 - 0.0003, 3, "PEMTIDEK")
+        row(
+            &format!("o{i}"),
+            false,
+            15.9949 + 0.0003 * (i % 3) as f64 - 0.0003,
+            3,
+            "PEMTIDEK",
+        )
     }));
     rows.push(row("lone", false, 55.5, 0, "PEPTIDE"));
     let r = report(&rows);
@@ -307,7 +456,10 @@ fn report_tables_round_trip_through_parquet() {
     let t = read_peaks_table(&peaks).unwrap();
     let n: usize = t.batches.iter().map(|b| b.num_rows()).sum();
     assert_eq!(n, r.peaks.len());
-    assert_eq!(t.meta.get(PRECISION_KEY).map(String::as_str), Some(r.precision.to_string().as_str()));
+    assert_eq!(
+        t.meta.get(PRECISION_KEY).map(String::as_str),
+        Some(r.precision.to_string().as_str())
+    );
     let t = read_psms_table(&psms).unwrap();
     let n: usize = t.batches.iter().map(|b| b.num_rows()).sum();
     assert_eq!(n, r.assignments.len());
@@ -318,7 +470,13 @@ fn report_tables_round_trip_through_parquet() {
 fn summary_block_counts_each_psm_once_and_folds_isotope_picks() {
     let mut rows = zero_rows(30, 0.0);
     rows.extend((0..12).map(|i| {
-        row(&format!("o{i}"), false, 15.9949 + 0.0003 * (i % 3) as f64 - 0.0003, 3, "PEMTIDEK")
+        row(
+            &format!("o{i}"),
+            false,
+            15.9949 + 0.0003 * (i % 3) as f64 - 0.0003,
+            3,
+            "PEMTIDEK",
+        )
     }));
     rows.push(row("lone", false, 55.5, 0, "PEPTIDE"));
     let r = report(&rows);
@@ -328,7 +486,10 @@ fn summary_block_counts_each_psm_once_and_folds_isotope_picks() {
     assert!(s.contains("outside every peak         : 1"), "{s}");
     assert!(s.contains("Oxidation (UNIMOD:35)"), "{s}");
     assert!(s.contains("Largest peaks:"), "{s}");
-    assert_eq!(modification_of("Phospho (UNIMOD:21) +1 isotope"), "Phospho (UNIMOD:21)");
+    assert_eq!(
+        modification_of("Phospho (UNIMOD:21) +1 isotope"),
+        "Phospho (UNIMOD:21)"
+    );
     assert_eq!(modification_of("isotope error -1"), ISOTOPE_PICK);
 }
 

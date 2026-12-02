@@ -227,7 +227,8 @@ impl UnimodDb {
             };
             let (alias, accession) = (alias.trim(), accession.trim());
             if !alias.is_empty() && self.by_accession.contains_key(accession) {
-                self.aliases.push((alias.to_string(), accession.to_string()));
+                self.aliases
+                    .push((alias.to_string(), accession.to_string()));
             }
         }
         self

@@ -230,8 +230,7 @@ impl TopNQueue {
                 std::cmp::Ordering::Equal => {
                     self.heap.push(Reverse(m));
                 }
-                std::cmp::Ordering::Less => {
-                }
+                std::cmp::Ordering::Less => {}
             }
         }
     }
@@ -406,7 +405,10 @@ mod tests {
     #[test]
     fn shrinking_a_queue_keeps_its_psms_in_order() {
         let mut q = TopNQueue::new(100);
-        for (i, s) in [3.0, 9.0, 1.0, 7.0, 9.0, 3.0, 3.0, 5.0, 1.0].into_iter().enumerate() {
+        for (i, s) in [3.0, 9.0, 1.0, 7.0, 9.0, 3.0, 3.0, 5.0, 1.0]
+            .into_iter()
+            .enumerate()
+        {
             q.push(make_match(i % 4, s));
         }
         let before: Vec<usize> = q.iter_psms().map(|p| p.spectrum_idx).collect();

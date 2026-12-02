@@ -247,7 +247,11 @@ pub fn target_substrings<'a>(
     targets: impl Iterator<Item = &'a [u8]>,
     queries: impl IntoIterator<Item = String>,
 ) -> Result<HashSet<String>, aho_corasick::BuildError> {
-    let queries: Vec<String> = queries.into_iter().collect::<BTreeSet<_>>().into_iter().collect();
+    let queries: Vec<String> = queries
+        .into_iter()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     if queries.is_empty() {
         return Ok(HashSet::new());
     }

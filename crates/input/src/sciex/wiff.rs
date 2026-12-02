@@ -469,7 +469,12 @@ mod tests {
 
     #[test]
     fn a_scan_record_past_the_end_of_the_scan_file_fails_naming_the_scan() {
-        let idx = [idx_record(0, 100), idx_record(100, 60), idx_record(160, 0), idx_record(160, 30)];
+        let idx = [
+            idx_record(0, 100),
+            idx_record(100, 60),
+            idx_record(160, 0),
+            idx_record(160, 30),
+        ];
         let e = check_scan_layout(&idx, 48, 200).unwrap_err();
         assert!(
             e.contains("scan 2 ends at byte 208") && e.contains("200-byte"),
@@ -542,7 +547,10 @@ mod tests {
             LittleEndian::write_f64(&mut sw[at + 8..at + 16], hi);
         }
         let e = parse_swath_windows(&sw).unwrap_err();
-        assert!(e.contains("SWATH window 2 of 3") && e.contains("406 to 406"), "{e}");
+        assert!(
+            e.contains("SWATH window 2 of 3") && e.contains("406 to 406"),
+            "{e}"
+        );
     }
 
     #[test]

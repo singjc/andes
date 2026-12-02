@@ -8,9 +8,7 @@ use model_train::store::{
     write_all_models_with_sources_and_gbdt_pub, write_models, write_models_with_gbdt, ModelStore,
 };
 use rustc_hash::FxHashMap;
-use scoring_crate::params::{
-    FragmentOffsetFrequency, IonType, Param, Partition, SpecDataType,
-};
+use scoring_crate::params::{FragmentOffsetFrequency, IonType, Param, Partition, SpecDataType};
 use std::path::Path;
 
 fn bundled_store() -> model_train::store::ModelStore {

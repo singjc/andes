@@ -322,9 +322,7 @@ mod tests {
         let n = p.length() as u32;
         let unshifted_b: Vec<(f64, f32)> = predict_by_ions(&p, 1..=1)
             .into_iter()
-            .filter(|i| {
-                matches!(i.kind, IonKind::B) && !ion_is_shifted(i.kind, i.position, 4, n)
-            })
+            .filter(|i| matches!(i.kind, IonKind::B) && !ion_is_shifted(i.kind, i.position, 4, n))
             .map(|i| (i.mz, 1000.0))
             .collect();
         assert!(

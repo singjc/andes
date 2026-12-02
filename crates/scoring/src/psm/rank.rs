@@ -214,10 +214,7 @@ impl RankScorer {
             Some(m) if self.fragment_tol_override.is_none() && self.acquisition_is_high_res() => {
                 (0.0, m.gaussian_sigma_ppm())
             }
-            _ => (
-                0.0,
-                crate::psm::error::DEFAULT_GAUSSIAN_SIGMA_PPM,
-            ),
+            _ => (0.0, crate::psm::error::DEFAULT_GAUSSIAN_SIGMA_PPM),
         }
     }
 

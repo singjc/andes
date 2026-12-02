@@ -210,11 +210,16 @@ fn help_defaults_match_the_table() {
         let help = format!(
             "{} {}",
             arg.get_help().map(|h| h.to_string()).unwrap_or_default(),
-            arg.get_long_help().map(|h| h.to_string()).unwrap_or_default()
+            arg.get_long_help()
+                .map(|h| h.to_string())
+                .unwrap_or_default()
         );
         if let Some(stated) = stated_default(&help) {
             if stated != phrase {
-                mismatches.push(format!("{}: --help says {stated:?}, the table {phrase:?}", p.id));
+                mismatches.push(format!(
+                    "{}: --help says {stated:?}, the table {phrase:?}",
+                    p.id
+                ));
             }
         }
     }

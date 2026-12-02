@@ -30,10 +30,10 @@ use crate::cli::{
     parse_precursor_cal, parse_precursor_tol, parse_uniprot_evidence, Cli, ScoreFlag, SearchArgs,
 };
 use crate::search::run;
-use crate::train::{run_train, run_train_from_search, TrainArgs, TrainFromSearchArgs};
 use crate::train::intensity::{
     run_train_intensity_gbdt, run_train_rich_ion_llr, TrainIntensityGbdtArgs, TrainRichIonLlrArgs,
 };
+use crate::train::{run_train, run_train_from_search, TrainArgs, TrainFromSearchArgs};
 
 /// Time between two progress lines at the default level; every chunk's line is a debug
 /// line.
@@ -377,7 +377,9 @@ mod misplaced_rescore_option_tests {
             "x.pin",
         ])
         .unwrap();
-        assert!(matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb.is_none()));
+        assert!(
+            matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb.is_none())
+        );
         let err = misplaced_rescore_option(top.search.rescore_memory_gb).unwrap_err();
         assert!(err.contains("andes rescore --rescore-memory-gb 8"), "{err}");
         let top = TopCli::try_parse_from([
@@ -391,7 +393,9 @@ mod misplaced_rescore_option_tests {
         ])
         .unwrap();
         assert!(misplaced_rescore_option(top.search.rescore_memory_gb).is_ok());
-        assert!(matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb == Some(8)));
+        assert!(
+            matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb == Some(8))
+        );
     }
 }
 

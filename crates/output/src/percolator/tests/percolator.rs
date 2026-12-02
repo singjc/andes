@@ -341,7 +341,11 @@ fn native_args_shape() {
     assert_eq!(args.last().unwrap(), "/tmp/d/x.pin");
     let fdr_pos = args.iter().position(|a| a == "--testFDR").unwrap();
     assert!(fdr_pos < args.len() - 1);
-    let seeded = native_args(Path::new("/tmp/d/x.pin"), &out, &["--seed".into(), "7".into()]);
+    let seeded = native_args(
+        Path::new("/tmp/d/x.pin"),
+        &out,
+        &["--seed".into(), "7".into()],
+    );
     assert_eq!(seeded.iter().filter(|a| *a == "--seed").count(), 1);
     assert!(seeded.windows(2).any(|w| w == ["--seed", "7"]));
     let seeded = static_pass_args(
@@ -441,8 +445,7 @@ fn unreadable_decoy_file_leaves_the_target_file_pooled() {
 }
 
 fn native_fixture_pin(dir: &Path) -> PathBuf {
-    let src =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../rescore/tests/data/svm_ref.pin");
+    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../rescore/tests/data/svm_ref.pin");
     let text = std::fs::read_to_string(src).unwrap();
     let mut lines = text.lines();
     let (id, rest) = lines.next().unwrap().split_once('\t').unwrap();

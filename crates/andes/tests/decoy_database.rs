@@ -31,14 +31,27 @@ fn s(p: &Path) -> &str {
 
 fn build(dir: &Path, fasta: &Path, extra: &[&str]) -> PathBuf {
     let td = dir.join("td.fasta");
-    let mut args = vec!["database", "--fasta", s(fasta), "--output", s(&td), "--threads", "2"];
+    let mut args = vec![
+        "database",
+        "--fasta",
+        s(fasta),
+        "--output",
+        s(&td),
+        "--threads",
+        "2",
+    ];
     args.extend_from_slice(extra);
     ok(andes(&args), "andes database");
     td
 }
 
 /// Searches `database` into `dir` and returns the PIN, the TSV and the stderr.
-fn search(dir: &Path, spectrum: &Path, database: &Path, flags: &[&str]) -> (Vec<u8>, Vec<u8>, String) {
+fn search(
+    dir: &Path,
+    spectrum: &Path,
+    database: &Path,
+    flags: &[&str],
+) -> (Vec<u8>, Vec<u8>, String) {
     std::fs::create_dir_all(dir).unwrap();
     let (pin, tsv) = (dir.join("run.pin"), dir.join("run.tsv"));
     let mut args = vec![
@@ -84,8 +97,14 @@ fn assert_same_search(spectrum: &str, fasta: &str, flags: &[&str], database_flag
     assert!(log_b.contains("written by andes database"), "{log_b}");
     assert_eq!(decoy_key(&log_a), decoy_key(&log_b), "decoy keys differ");
     assert!(!pin_a.is_empty());
-    assert!(pin_a == pin_b, "PIN differs between the generated and the prebuilt decoys");
-    assert!(tsv_a == tsv_b, "TSV differs between the generated and the prebuilt decoys");
+    assert!(
+        pin_a == pin_b,
+        "PIN differs between the generated and the prebuilt decoys"
+    );
+    assert!(
+        tsv_a == tsv_b,
+        "TSV differs between the generated and the prebuilt decoys"
+    );
 }
 
 #[test]
@@ -133,7 +152,12 @@ fn a_search_with_other_settings_is_refused_naming_them() {
     let td = build(
         dir.path(),
         &fasta,
-        &["--decoy-strategy", "reverse", "--check-digest", "lysc/fully/6-50/2"],
+        &[
+            "--decoy-strategy",
+            "reverse",
+            "--check-digest",
+            "lysc/fully/6-50/2",
+        ],
     );
     let pin = dir.path().join("x.pin");
     let refused = |flags: &[&str]| {
@@ -153,9 +177,15 @@ fn a_search_with_other_settings_is_refused_naming_them() {
         String::from_utf8_lossy(&out.stderr).into_owned()
     };
     let e = refused(&["--decoy-strategy", "shuffle"]);
-    assert!(e.contains("--decoy-strategy: database reverse, search shuffle"), "{e}");
+    assert!(
+        e.contains("--decoy-strategy: database reverse, search shuffle"),
+        "{e}"
+    );
     let e = refused(&["--decoy-strategy", "reverse", "--max-missed-cleavages", "3"]);
-    assert!(e.contains("--max-missed-cleavages: database 2, search 3"), "{e}");
+    assert!(
+        e.contains("--max-missed-cleavages: database 2, search 3"),
+        "{e}"
+    );
     let out = andes(&[
         "--spectrum",
         s(&spectrum),
@@ -171,7 +201,10 @@ fn a_search_with_other_settings_is_refused_naming_them() {
         "lysc",
     ]);
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(out.status.success(), "the checked Lys-C digest is refused: {stderr}");
+    assert!(
+        out.status.success(),
+        "the checked Lys-C digest is refused: {stderr}"
+    );
 
     std::fs::write(&td, ">P1\nPEPTIDEK\n").unwrap();
     let e = refused(&["--decoy-strategy", "reverse"]);

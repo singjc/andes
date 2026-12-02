@@ -124,7 +124,12 @@ fn traces(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Traces {
     let mut logr = [0f64; TOP_IONS];
     let mut mzb = [0usize; TOP_IONS];
     let mut wn = [0f64; TOP_IONS];
-    let wmax = n.ions.iter().map(|i| f64::from(i.1)).fold(0.0, f64::max).max(DIV_EPS);
+    let wmax = n
+        .ions
+        .iter()
+        .map(|i| f64::from(i.1))
+        .fold(0.0, f64::max)
+        .max(DIV_EPS);
     for (j, &(mz, p)) in n.ions.iter().enumerate().take(TOP_IONS) {
         valid_ion[j] = mz > 0.0;
         wn[j] = f64::from(p) / wmax;
@@ -184,11 +189,19 @@ fn clampc(c: isize) -> usize {
 }
 
 fn summarise(t: &Traces) -> Summary {
-    let vp = |k: usize, j: usize| if t.present(k, j) { f64::from(t.v[k][j]) } else { 0.0 };
+    let vp = |k: usize, j: usize| {
+        if t.present(k, j) {
+            f64::from(t.v[k][j])
+        } else {
+            0.0
+        }
+    };
     let mut cs = 0usize;
     let mut best = f64::NEG_INFINITY;
     for k in 0..CYCLES {
-        let s: f64 = (0..TOP_IONS).map(|j| vp(k, j).sqrt() * t.wn[j].sqrt()).sum();
+        let s: f64 = (0..TOP_IONS)
+            .map(|j| vp(k, j).sqrt() * t.wn[j].sqrt())
+            .sum();
         if s > best {
             best = s;
             cs = k;
@@ -495,7 +508,12 @@ fn model(st: Stats, log_shape: [[f64; PROFILE]; SHAPES], edges: [f64; 2]) -> Mod
         m.sd_res[b] = m.ls[b].exp();
         m.bias[b] = bias;
     }
-    let pm = st.prof.iter().map(|p| p / st.nprof.max(1.0)).fold(0.0, f64::max).max(DIV_EPS);
+    let pm = st
+        .prof
+        .iter()
+        .map(|p| p / st.nprof.max(1.0))
+        .fold(0.0, f64::max)
+        .max(DIV_EPS);
     for p in 0..PROFILE {
         m.e_prof[p] = st.prof[p] / st.nprof.max(1.0) / pm;
     }
@@ -510,7 +528,11 @@ fn model(st: Stats, log_shape: [[f64; PROFILE]; SHAPES], edges: [f64; 2]) -> Mod
         }
     }
     let floor = sd.iter().flatten().copied().fold(f64::INFINITY, f64::min);
-    let floor = if floor.is_finite() { floor } else { DEV_SD_FALLBACK_PPM };
+    let floor = if floor.is_finite() {
+        floor
+    } else {
+        DEV_SD_FALLBACK_PPM
+    };
     for (q, s) in sd.into_iter().enumerate() {
         m.sd_dev[q] = s.unwrap_or(floor);
     }
@@ -571,9 +593,8 @@ fn score(m: &Model, t: &Traces, s: &Summary, log_prior: &[f64]) -> [f32; COLUMNS
         }
     }
     let fit = 2 * FIT_HALF as usize + 1;
-    let cell = |sh: usize, a: usize, d: isize| {
-        (sh * AMP_GRID.len() + a) * fit + (d + FIT_HALF) as usize
-    };
+    let cell =
+        |sh: usize, a: usize, d: isize| (sh * AMP_GRID.len() + a) * fit + (d + FIT_HALF) as usize;
     let mut expect = vec![[(0f64, 0usize); TOP_IONS]; SHAPES * AMP_GRID.len() * fit];
     for sh in 0..SHAPES {
         for (a, &ga) in AMP_GRID.iter().enumerate() {
@@ -724,7 +745,15 @@ pub(crate) fn run(inp: &RunInput) -> Vec<(usize, [f32; COLUMNS.len()])> {
             for &k in ks.iter().filter(|&&k| confident(noms[k]) || sampled(k)) {
                 let t = traces(wins[w], noms[k], rt_cal[k], shift);
                 let s = summarise(&t);
-                fit_row(&mut st, &t, &s, confident(noms[k]), noms[k].decoy, &log_shape, &edges);
+                fit_row(
+                    &mut st,
+                    &t,
+                    &s,
+                    confident(noms[k]),
+                    noms[k].decoy,
+                    &log_shape,
+                    &edges,
+                );
             }
             st
         })
@@ -787,7 +816,12 @@ mod tests {
     /// Windows of 160 cycles with co-eluting targets of non-integer intensities and decoys
     /// without signal: (scans per window, RT per window, nominees, window of each nominee).
     #[allow(clippy::type_complexity)]
-    fn study() -> (Vec<Vec<Vec<(f64, f32)>>>, Vec<f64>, Vec<Nominee>, Vec<Vec<usize>>) {
+    fn study() -> (
+        Vec<Vec<Vec<(f64, f32)>>>,
+        Vec<f64>,
+        Vec<Nominee>,
+        Vec<Vec<usize>>,
+    ) {
         let n_win = 9;
         let n_cyc = 160;
         let rt: Vec<f64> = (0..n_cyc).map(|c| c as f64 * 0.021).collect();
@@ -810,7 +844,8 @@ mod tests {
                         let h = 1.0e5 * (1.0 + 0.13 * i as f64) * (-0.5 * (d / 2.7).powi(2)).exp();
                         for (j, &(mz, p)) in ions.iter().enumerate() {
                             let ppm = 1.3 * ((i + j + c) % 5) as f64 - 2.6;
-                            scans[w][c].push((mz * (1.0 + ppm * 1e-6), (h * f64::from(p)) as f32 + 17.3));
+                            scans[w][c]
+                                .push((mz * (1.0 + ppm * 1e-6), (h * f64::from(p)) as f32 + 17.3));
                         }
                     }
                 }
@@ -819,7 +854,10 @@ mod tests {
             }
             for (c, sc) in scans[w].iter_mut().enumerate() {
                 for k in 0..40 {
-                    sc.push((150.0 + 23.71 * k as f64 + 0.011 * c as f64, 50.0 + 7.3 * k as f32));
+                    sc.push((
+                        150.0 + 23.71 * k as f64 + 0.011 * c as f64,
+                        50.0 + 7.3 * k as f32,
+                    ));
                 }
                 sc.sort_by(|a, b| a.0.total_cmp(&b.0));
             }
@@ -846,7 +884,10 @@ mod tests {
             rt_sigma_min: 0.2,
         };
         let bits = |threads: usize| -> Vec<(usize, Vec<u32>)> {
-            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads).build().unwrap();
+            let pool = rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .build()
+                .unwrap();
             let mut out = pool.install(|| run(&inp));
             out.sort_by_key(|r| r.0);
             out.into_iter()
@@ -855,7 +896,10 @@ mod tests {
         };
         let one = bits(1);
         assert_eq!(one.len(), noms.len());
-        assert!(one.iter().any(|(_, v)| f32::from_bits(v[0]) > 0.0), "targets score");
+        assert!(
+            one.iter().any(|(_, v)| f32::from_bits(v[0]) > 0.0),
+            "targets score"
+        );
         for threads in [2, 5, 8] {
             assert_eq!(bits(threads), one, "{threads} threads");
         }

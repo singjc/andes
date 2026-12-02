@@ -124,10 +124,20 @@ fn a_semi_specific_pair_rejects_mismatched_residue_composition() {
 
 #[test]
 fn target_substrings_fold_i_and_l_and_do_not_cross_proteins() {
-    let targets = [b"MAGPEPTIDEKA".as_slice(), b"AAACROSS".as_slice(), b"BORDERAAA"];
-    let queries = ["PEPTLDEK", "EPTLDE", "CROSSBORDER", "DECOYONLY", "ENTRAPONLY"]
-        .into_iter()
-        .map(String::from);
+    let targets = [
+        b"MAGPEPTIDEKA".as_slice(),
+        b"AAACROSS".as_slice(),
+        b"BORDERAAA",
+    ];
+    let queries = [
+        "PEPTLDEK",
+        "EPTLDE",
+        "CROSSBORDER",
+        "DECOYONLY",
+        "ENTRAPONLY",
+    ]
+    .into_iter()
+    .map(String::from);
     let found = target_substrings(targets.into_iter(), queries).expect("valid patterns");
     assert_eq!(
         found,

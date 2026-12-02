@@ -183,8 +183,7 @@ fn isotope_sweep_annotates_glycan_only_at_correct_offset() {
         peaks.push((y0_neutral + s + GLY_PROTON, 100.0));
     }
 
-    let hits0 =
-        hybrid_candidates_with_isotope(&peaks, observed_neutral, 2, 0, &glycans, 20.0, 5);
+    let hits0 = hybrid_candidates_with_isotope(&peaks, observed_neutral, 2, 0, &glycans, 20.0, 5);
     let matching0: Vec<_> = hits0
         .iter()
         .filter(|h| (h.backbone_mass - true_backbone_residue).abs() < 0.05)
@@ -207,9 +206,7 @@ fn isotope_sweep_annotates_glycan_only_at_correct_offset() {
         hybrid_candidates_with_isotope(&peaks, precursor_neutral_iso1, 2, 1, &glycans, 20.0, 5);
     let hit = hits1
         .iter()
-        .find(|h| {
-            (h.backbone_mass - true_backbone_residue).abs() < 0.05 && h.source == Source::Db
-        })
+        .find(|h| (h.backbone_mass - true_backbone_residue).abs() < 0.05 && h.source == Source::Db)
         .expect("offset +1 must recover AND annotate the backbone via the corrected precursor");
     assert_eq!(
         hit.isotope_offset, 1,
@@ -336,8 +333,7 @@ fn core_y_ranking_promotes_supported_backbone_over_unsupported() {
 
     let stats = SpectrumStats::new(&peaks);
     let true_hits = count_core_y_hits(&peaks, &stats, true_bb, tol_ppm, 3, GlycanCore::NGlycan);
-    let noise_hits =
-        count_core_y_hits(&peaks, &stats, noise_bb, tol_ppm, 3, GlycanCore::NGlycan);
+    let noise_hits = count_core_y_hits(&peaks, &stats, noise_bb, tol_ppm, 3, GlycanCore::NGlycan);
 
     assert_eq!(
         true_hits, 6,
@@ -348,10 +344,7 @@ fn core_y_ranking_promotes_supported_backbone_over_unsupported() {
         "expected 0 core-Y hits for noise_bb, got {noise_hits}",
     );
 
-    let mut candidates = [
-        (noise_bb, noise_hits),
-        (true_bb, true_hits),
-    ];
+    let mut candidates = [(noise_bb, noise_hits), (true_bb, true_hits)];
     candidates.sort_by(|&(am, ay), &(bm, by)| {
         by.cmp(&ay)
             .then_with(|| bm.partial_cmp(&am).unwrap_or(std::cmp::Ordering::Equal))

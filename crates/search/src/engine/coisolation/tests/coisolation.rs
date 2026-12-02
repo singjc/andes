@@ -590,8 +590,7 @@ fn secondary_search_applies_precursor_calibration_shift() {
         &params,
         frag_tol,
     );
-    let (psm, _claimed) =
-        got.expect("secondary must be found at the calibration-adjusted mass");
+    let (psm, _claimed) = got.expect("secondary must be found at the calibration-adjusted mass");
     let found = &candidates[psm.primary_candidate_idx() as usize].peptide;
     assert_eq!(
         found.residues, planted.residues,
@@ -687,7 +686,11 @@ fn a_secondary_i_l_twin_tie_reports_the_lower_sequence_whatever_the_database_ord
             })
             .collect();
         accessions.sort_unstable();
-        assert_eq!(accessions, ["P2", "P3"], "the row names the proteins of both twins");
+        assert_eq!(
+            accessions,
+            ["P2", "P3"],
+            "the row names the proteins of both twins"
+        );
     }
 }
 

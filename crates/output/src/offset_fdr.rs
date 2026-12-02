@@ -88,7 +88,11 @@ pub fn groups_from_pin(
         let values = &deltas[range];
         let centre = peak_median(values);
         labels.push(format!("offset {centre:+.4} Da"));
-        bounds.push((values[0], values[values.len() - 1], (labels.len() - 1) as u32));
+        bounds.push((
+            values[0],
+            values[values.len() - 1],
+            (labels.len() - 1) as u32,
+        ));
     }
     let peaks = bounds.len();
     let mut index = HashMap::new();
@@ -230,8 +234,9 @@ mod tests {
         let targets: HashMap<String, PercolatorPsm> = (0..6)
             .map(|i| psm(&format!("t{i}"), 10.0 + i as f64, 0.005))
             .collect();
-        let decoys: HashMap<String, PercolatorPsm> =
-            (0..6).map(|i| psm(&format!("d{i}"), 9.0 + i as f64, 0.005)).collect();
+        let decoys: HashMap<String, PercolatorPsm> = (0..6)
+            .map(|i| psm(&format!("d{i}"), 9.0 + i as f64, 0.005))
+            .collect();
         let groups = groups_from_pin(file.path(), &targets, &decoys, 0.01).unwrap();
         assert_eq!(groups.peaks, 1);
         assert_eq!(groups.len(), 12);
@@ -267,9 +272,8 @@ mod tests {
         rows.push((false, "rejected", 42.0106));
         rows.push((false, "rejected2", 42.0107));
         let file = pin(&rows);
-        let mut targets: HashMap<String, PercolatorPsm> = (0..6)
-            .map(|i| psm(&format!("t{i}"), 10.0, 0.005))
-            .collect();
+        let mut targets: HashMap<String, PercolatorPsm> =
+            (0..6).map(|i| psm(&format!("t{i}"), 10.0, 0.005)).collect();
         targets.extend([psm("rejected", 1.0, 0.5), psm("rejected2", 1.0, 0.5)]);
         let groups = groups_from_pin(file.path(), &targets, &HashMap::new(), 0.01).unwrap();
         assert_eq!(groups.peaks, 1, "the rejected offsets do not form a peak");
@@ -293,8 +297,10 @@ mod tests {
             .collect();
         let groups = groups_from_pin(file.path(), &targets, &decoys, 0.01).unwrap();
         assert_eq!(groups.peaks, 2);
-        let before: HashMap<String, f64> =
-            targets.iter().map(|(id, p)| (id.clone(), p.q_value)).collect();
+        let before: HashMap<String, f64> = targets
+            .iter()
+            .map(|(id, p)| (id.clone(), p.q_value))
+            .collect();
         let counts = apply_offset_fdr(&mut targets, &decoys, &groups);
         let deamidated = counts
             .iter()

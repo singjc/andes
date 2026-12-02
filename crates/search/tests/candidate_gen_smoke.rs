@@ -662,9 +662,9 @@ fn ntt_1_includes_free_c_term_span() {
     let candidates: Vec<_> = enumerate_candidates(&idx, &p, "XXX")
         .filter(|c| !c.is_decoy)
         .collect();
-    let has_free_c = candidates.iter().any(|c| {
-        c.start_offset_in_protein == 0 && c.peptide.length() == 5
-    });
+    let has_free_c = candidates
+        .iter()
+        .any(|c| c.start_offset_in_protein == 0 && c.peptide.length() == 5);
     assert!(
         has_free_c,
         "ntt=1 should include (start=0, end=5): tryptic N-term, free C-term"

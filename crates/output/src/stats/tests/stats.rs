@@ -510,8 +510,7 @@ fn fixed_rows_count_declarations_against_their_eligible_psms_and_stay_within_100
         fixed: &fixed,
         ..ctx()
     };
-    let s =
-        IdentificationSummary::compute(&tally(vec![10], 10, 0), &names(1), &[a, b, c], 0, &ctx);
+    let s = IdentificationSummary::compute(&tally(vec![10], 10, 0), &names(1), &[a, b, c], 0, &ctx);
     assert_eq!(
         s.fixed_mods,
         vec![

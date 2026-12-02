@@ -509,8 +509,7 @@ fn bagging_keeps_the_mixture_calibrated_and_steadier_across_seeds() {
             .filter(|&i| !rows[i].is_decoy && q[i].is_some_and(|q| q <= 0.05))
             .collect()
     };
-    let jaccard = |a: &std::collections::BTreeSet<usize>,
-                   b: &std::collections::BTreeSet<usize>| {
+    let jaccard = |a: &std::collections::BTreeSet<usize>, b: &std::collections::BTreeSet<usize>| {
         a.intersection(b).count() as f64 / a.union(b).count().max(1) as f64
     };
     let mut overlap = Vec::new();

@@ -342,8 +342,14 @@ pub(crate) fn pair_keys(
     prepared: &PreparedSearch,
 ) -> (String, String) {
     (
-        pair_key(rp_side(&c.alpha, table, prepared), rp_side(&c.beta, table, prepared)),
-        pair_key(ppi_side(&c.alpha, table, prepared), ppi_side(&c.beta, table, prepared)),
+        pair_key(
+            rp_side(&c.alpha, table, prepared),
+            rp_side(&c.beta, table, prepared),
+        ),
+        pair_key(
+            ppi_side(&c.alpha, table, prepared),
+            ppi_side(&c.beta, table, prepared),
+        ),
     )
 }
 

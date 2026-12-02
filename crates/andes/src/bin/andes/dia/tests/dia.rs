@@ -17,7 +17,11 @@ fn classwise_q_competes_within_each_class() {
     assert_eq!(q[3], 1.0);
     let pooled = classwise_q_values(5, &rows, &[false; 5]);
     for i in [0, 2, 3] {
-        assert!((pooled[i] - 2.0 / 3.0).abs() < 1e-12, "pooled q[{i}] = {}", pooled[i]);
+        assert!(
+            (pooled[i] - 2.0 / 3.0).abs() < 1e-12,
+            "pooled q[{i}] = {}",
+            pooled[i]
+        );
     }
 }
 
@@ -177,9 +181,8 @@ fn co_elution_of_a_run_shifted_by_its_offset_equals_the_unshifted_run() {
     assert_eq!(want[10], n_ys as f64);
     let blind = row_features(&moved, 4, &rts, &mass, z, Some(&ms1), 0.0);
     assert_eq!(blind[10], 0.0);
-    let sums = |s: &[&[(f64, f32)]], ppm: f64| {
-        apex_sum(s[4], Some(s[3]), Some(s[5]), &mass, z, ppm)
-    };
+    let sums =
+        |s: &[&[(f64, f32)]], ppm: f64| apex_sum(s[4], Some(s[3]), Some(s[5]), &mass, z, ppm);
     assert_eq!(sums(&moved, shift_ppm), sums(&refs, 0.0));
     assert_eq!(sums(&refs, 0.0).0, n_ys as f64);
     assert_eq!(sums(&moved, 0.0).0, 0.0);
@@ -187,7 +190,9 @@ fn co_elution_of_a_run_shifted_by_its_offset_equals_the_unshifted_run() {
 
 #[test]
 fn windows_come_out_in_key_order() {
-    let targets: Vec<f64> = (0..64).map(|i| 400.0 + ((i * 37) % 64) as f64 * 2.5).collect();
+    let targets: Vec<f64> = (0..64)
+        .map(|i| 400.0 + ((i * 37) % 64) as f64 * 2.5)
+        .collect();
     let spectra: Vec<Spectrum> = targets
         .iter()
         .enumerate()

@@ -477,15 +477,21 @@ impl Train<'_> {
         E: Fn(usize) -> usize + Sync,
     {
         match &self.x.data {
-            RowData::Ram(_) => pass_ram(|k| self.x.row(self.rows[example(k)] as usize), &mut out[..n], init, body),
+            RowData::Ram(_) => pass_ram(
+                |k| self.x.row(self.rows[example(k)] as usize),
+                &mut out[..n],
+                init,
+                body,
+            ),
             RowData::Coded(data, codec) => out[..n]
                 .par_chunks_mut(CHUNK)
                 .enumerate()
                 .map(|(c, outs)| {
                     let mut part = init();
                     let first = c * CHUNK;
-                    let ids: Vec<usize> =
-                        (first..first + outs.len()).map(|k| self.rows[example(k)] as usize).collect();
+                    let ids: Vec<usize> = (first..first + outs.len())
+                        .map(|k| self.rows[example(k)] as usize)
+                        .collect();
                     decode_rows(data, codec, &ids, |j, row| {
                         body(&mut part, first + j, row, &mut outs[j]);
                     });
@@ -500,8 +506,9 @@ impl Train<'_> {
                     .map(|(c, outs)| {
                         let mut part = init();
                         let first = c * CHUNK;
-                        let ids: Vec<usize> =
-                            (first..first + outs.len()).map(|k| self.rows[example(k)] as usize).collect();
+                        let ids: Vec<usize> = (first..first + outs.len())
+                            .map(|k| self.rows[example(k)] as usize)
+                            .collect();
                         read_rows(&file, codec, &ids, |j, row| {
                             body(&mut part, first + j, row, &mut outs[j]);
                         });
@@ -1322,14 +1329,8 @@ mod tests {
         let all: Vec<RowId> = (0..6).collect();
         let ram = Rows::gather(&store, &norm, &all);
         let codec = Arc::new(RowCodec::scan(&store, &norm, ram.stride));
-        let spilled = Rows::gather_within(
-            &store,
-            &norm,
-            &all,
-            &Budget::new(0, dir.path()),
-            &codec,
-        )
-        .unwrap();
+        let spilled =
+            Rows::gather_within(&store, &norm, &all, &Budget::new(0, dir.path()), &codec).unwrap();
         assert!(spilled.is_spilled());
         let ids = [0, 0, 1, 3, 3, 3, 5];
         let collect = |rows: &Rows| {
@@ -1362,16 +1363,12 @@ mod tests {
         let all: Vec<RowId> = (0..n as RowId).collect();
         let ram = Rows::gather(&store, &norm, &all);
         let codec = Arc::new(RowCodec::scan(&store, &norm, ram.stride));
-        let spilled = Rows::gather_within(
-            &store,
-            &norm,
-            &all,
-            &Budget::new(0, dir.path()),
-            &codec,
-        )
-        .unwrap();
+        let spilled =
+            Rows::gather_within(&store, &norm, &all, &Budget::new(0, dir.path()), &codec).unwrap();
         assert!(spilled.is_spilled());
-        let rows: Vec<RowId> = (0..n as RowId).filter(|r| r % 3 != 1 || r % 41 == 0).collect();
+        let rows: Vec<RowId> = (0..n as RowId)
+            .filter(|r| r % 3 != 1 || r % 41 == 0)
+            .collect();
         let pos: Vec<bool> = rows.iter().map(|r| r % 5 == 0).collect();
         let subset: Vec<usize> = (0..rows.len())
             .filter(|k| ((k / 2500) % 2 == 0 && k % 97 < 60) || k % 1777 == 0)

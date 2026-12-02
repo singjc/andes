@@ -127,10 +127,12 @@ pub fn file_sha256(path: &std::path::Path) -> std::io::Result<String> {
 
 fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write;
-    bytes.iter().fold(String::with_capacity(2 * bytes.len()), |mut s, b| {
-        let _ = write!(s, "{b:02x}");
-        s
-    })
+    bytes
+        .iter()
+        .fold(String::with_capacity(2 * bytes.len()), |mut s, b| {
+            let _ = write!(s, "{b:02x}");
+            s
+        })
 }
 
 /// The decoy key: what the decoys of a database depend on and nothing else, the target proteins
@@ -160,7 +162,10 @@ pub fn decoy_key(
     for d in digests {
         put(&d.enzymes_name());
         put(d.specificity_name());
-        put(&format!("{}-{}/{}", d.min_length, d.max_length, d.max_missed_cleavages));
+        put(&format!(
+            "{}-{}/{}",
+            d.min_length, d.max_length, d.max_missed_cleavages
+        ));
     }
     hex(&h.finalize()[..16])
 }

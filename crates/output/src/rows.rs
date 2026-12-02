@@ -2,9 +2,9 @@ use std::borrow::Cow;
 
 use model::spectrum::Spectrum;
 use search::candidates::Candidate;
+use search::index::SearchIndex;
 use search::isomer::collapse_isomers;
 use search::psm::PsmMatch;
-use search::index::SearchIndex;
 
 pub(crate) struct RowContext {
     pub scan: i32,

@@ -5,11 +5,11 @@ use model::enzyme::Enzyme;
 use model::{
     AminoAcidSetBuilder, Modification, Protein, ProteinAnnotation, ProteinDb, VariantRegion,
 };
+use search::candidates::records::MmapCandidateIndex;
 use search::candidates::{
     expand_base_record, expand_base_record_bounded, for_each_record_form_masses_bounded,
     lazy_candidates_for_precursor, Candidate, FormWalkTables,
 };
-use search::candidates::records::MmapCandidateIndex;
 use search::decoy::{decoy_db, DecoyStrategy, Proteases};
 use search::{enumerate_candidates, SearchIndex, SearchParams};
 

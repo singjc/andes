@@ -9,7 +9,9 @@ use model::{
     ProteinAnnotation, ProteinDb, SiteAnchor, SiteClaim,
 };
 
-use crate::annotations::entries::{build_entry, change_label, knockoff_annotations, KnockoffOptions};
+use crate::annotations::entries::{
+    build_entry, change_label, knockoff_annotations, KnockoffOptions,
+};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 

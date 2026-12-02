@@ -9,10 +9,10 @@ use search::index::SearchIndex;
 use search::params::SearchParams;
 
 use glyco::glycan::first::GlycanCore;
+use glyco::hybrid::Source;
 use glyco::psm::{
     glyco_gp_fused_score_iso, GLYCO_GP_ISO_DEFAULT, GLYCO_GP_J_DEFAULT, GLYCO_GP_K_DEFAULT,
 };
-use glyco::hybrid::Source;
 
 use crate::percolator::enzyme::enzyme_features;
 use crate::pin::{psm_feature_values, FeatureFmt};
@@ -203,7 +203,10 @@ fn write_glyco_psm_row<W: Write>(
     }
 
     if glyco_col_kept("DeltaRTRank") {
-        write_double_tab(writer, crate::glycopeptides::rt::delta_rt_rank(scan_hits, row_idx))?;
+        write_double_tab(
+            writer,
+            crate::glycopeptides::rt::delta_rt_rank(scan_hits, row_idx),
+        )?;
     }
 
     write_double_tab(writer, psm.features.isobaric_rt_margin as f64)?;
@@ -540,8 +543,8 @@ fn write_trim_scientific<W: Write>(writer: &mut W, s: &[u8]) -> io::Result<()> {
 mod tests {
     use super::*;
     use glyco::glycan::db::GlycanComp;
-    use glyco::psm::GlycoPsmKey;
     use glyco::hybrid::Source;
+    use glyco::psm::GlycoPsmKey;
     use search::glycopeptides::{FullGlycoPsm, GlycoSpectrumResult};
     use search::psm::{PsmFeatures, PsmMatch};
 
@@ -800,8 +803,7 @@ mod tests {
         let candidates = vec![make_glyco_candidate()];
         let params = make_glyco_params();
 
-        let glycan_mass =
-            2.0 * glyco::glycan::mass::HEXNAC + 3.0 * glyco::glycan::mass::HEX;
+        let glycan_mass = 2.0 * glyco::glycan::mass::HEXNAC + 3.0 * glyco::glycan::mass::HEX;
         let peptide_neutral_mass = candidates[0].peptide.mass();
 
         let intact_neutral = peptide_neutral_mass + glycan_mass;
@@ -884,11 +886,7 @@ mod tests {
                 psm: make_minimal_psm(0, rank),
             }
         }
-        let hits = vec![
-            make_hit(5.0, 1.0),
-            make_hit(10.0, 0.5),
-            make_hit(8.0, 2.0),
-        ];
+        let hits = vec![make_hit(5.0, 1.0), make_hit(10.0, 0.5), make_hit(8.0, 2.0)];
         assert_eq!(
             select_emitted_hits(&hits, true, false),
             vec![2],
@@ -910,9 +908,7 @@ mod tests {
 
     #[test]
     fn gp_fused_collapse_rescues_rank_strong_hit_over_spurious_ladder() {
-        use glyco::psm::{
-            glyco_gp_fused_score, GLYCO_GP_J_DEFAULT, GLYCO_GP_K_DEFAULT,
-        };
+        use glyco::psm::{glyco_gp_fused_score, GLYCO_GP_J_DEFAULT, GLYCO_GP_K_DEFAULT};
         fn make_hit(rank: f32, ladder: f32) -> FullGlycoPsm {
             let mut key = make_key(true, 1000.0);
             key.y_ladder_intensity_score = ladder;
@@ -989,8 +985,7 @@ mod tests {
         let candidates = vec![make_glyco_candidate()];
         let params = make_glyco_params();
 
-        let glycan_mass =
-            2.0 * glyco::glycan::mass::HEXNAC + 3.0 * glyco::glycan::mass::HEX;
+        let glycan_mass = 2.0 * glyco::glycan::mass::HEXNAC + 3.0 * glyco::glycan::mass::HEX;
         let z = 2.0_f64;
         let intact_neutral = candidates[0].peptide.mass() + glycan_mass;
         let precursor_mz = (intact_neutral + z * PROTON) / z;

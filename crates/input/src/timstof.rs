@@ -350,7 +350,11 @@ impl Ms1Frames {
             .collect();
         let stride = (with_precursors.len() / CALIBRATION_FRAMES).max(1);
         let sample: Vec<usize> = with_precursors.into_iter().step_by(stride).collect();
-        type Decoded = (usize, FrameConditions, Vec<crate::timstof::ms1::TofCentroid>);
+        type Decoded = (
+            usize,
+            FrameConditions,
+            Vec<crate::timstof::ms1::TofCentroid>,
+        );
         let decoded: Vec<Decoded> = sample
             .par_iter()
             .filter_map(|&k| {

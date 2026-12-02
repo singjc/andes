@@ -103,7 +103,9 @@ fn rows_of(res: &CvResult, f: usize, train_rows: bool) -> Vec<rescore::RowId> {
 }
 
 fn decoys(pin: &Pin, rows: &[rescore::RowId]) -> Vec<bool> {
-    rows.iter().map(|&i| pin.meta[i as usize].label < 0).collect()
+    rows.iter()
+        .map(|&i| pin.meta[i as usize].label < 0)
+        .collect()
 }
 
 fn bits(v: &[f64]) -> Vec<u64> {

@@ -6,7 +6,9 @@
 use std::fs::File;
 use std::path::Path;
 
-use arrow::array::{Array, BooleanArray, Float32Array, Float64Array, ListArray, StringArray, StructArray};
+use arrow::array::{
+    Array, BooleanArray, Float32Array, Float64Array, ListArray, StringArray, StructArray,
+};
 use arrow::record_batch::RecordBatch;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 

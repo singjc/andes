@@ -919,7 +919,11 @@ fn search_indexed_ms1<'a>(
         prefix_spectrum_titles(&mut spectra, prefix);
     }
     *run_scans = RunScans {
-        ms1: if capture_ms1 { read.run_ms1 } else { Vec::new() },
+        ms1: if capture_ms1 {
+            read.run_ms1
+        } else {
+            Vec::new()
+        },
         ms3: read.product_scans,
         contexts: read.contexts,
         scan_mobility: input::DiaScanMobility::default(),

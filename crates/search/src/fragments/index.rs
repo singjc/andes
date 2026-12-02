@@ -1,14 +1,14 @@
 use rayon::prelude::*;
 use rustc_hash::FxHashMap;
 
+use crate::candidates::records::IndexRecord;
 use crate::candidates::{
     expand_base_record_bounded, for_each_record_form_masses_bounded, record_may_have_forms_in,
     BaseRecordKey, Candidate, FormWalkTables,
 };
-use crate::candidates::records::IndexRecord;
-use crate::precursor::calibration::adjusted_observed_neutral_mass;
 use crate::index::SearchIndex;
 use crate::params::SearchParams;
+use crate::precursor::calibration::adjusted_observed_neutral_mass;
 use model::mass::{H2O, ISOTOPE, PROTON};
 use model::spectrum::Spectrum;
 use model::tolerance::Tolerance;
@@ -417,10 +417,8 @@ impl ChunkFragmentIndex {
         let complement_masses: Vec<f64> = match (params.open_search.is_some(), charges.len()) {
             (true, 1) => {
                 let z = f64::from(charges[0]);
-                let obs = adjusted_observed_neutral_mass(
-                    spec.precursor_mz * z - z * PROTON,
-                    shift_ppm,
-                );
+                let obs =
+                    adjusted_observed_neutral_mass(spec.precursor_mz * z - z * PROTON, shift_ppm);
                 vec![obs]
             }
             _ => Vec::new(),
@@ -891,7 +889,13 @@ mod select_top_k_tests {
         for round in 0..200 {
             let n = (next() % 300) as usize;
             let base: Vec<(u32, u16, f32)> = (0..n)
-                .map(|i| (i as u32 * 7 % 1009, (next() % 12) as u16 + 3, (next() % 50) as f32))
+                .map(|i| {
+                    (
+                        i as u32 * 7 % 1009,
+                        (next() % 12) as u16 + 3,
+                        (next() % 50) as f32,
+                    )
+                })
                 .collect();
             let pen = |id: u32| -((id % 13) as f64) * 0.75;
             let keep = |id: u32| id % 5 != 0;

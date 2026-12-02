@@ -11,7 +11,9 @@ fn dia_interference_takes_auto_or_a_fraction_and_seconds() {
     assert_eq!(parse_dia_interference(" 1 : 0 "), Ok(Fixed(1.0, 0.0)));
     assert_eq!(parse_dia_interference("auto"), Ok(Auto));
     assert_eq!(parse_dia_interference("AUTO"), Ok(Auto));
-    for bad in ["0.4", "0:4", "1.5:4", "0.4:-1", "0.4:", "a:4", "auto2", "0.4:inf"] {
+    for bad in [
+        "0.4", "0:4", "1.5:4", "0.4:-1", "0.4:", "a:4", "auto2", "0.4:inf",
+    ] {
         assert!(parse_dia_interference(bad).is_err(), "{bad}");
     }
 }

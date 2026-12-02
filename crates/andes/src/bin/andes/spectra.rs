@@ -4,9 +4,9 @@ use std::sync::mpsc::SyncSender;
 
 use input::{detect_instrument_type, MgfReader, Ms1Link, MzMLReader};
 use model::scan::Ms1Scan;
+use model::tolerance::PrecursorTolerance;
 use model::{activation::ActivationMethod, InstrumentType, Spectrum, Tolerance};
 use search::precursor::calibration::{constants as cal_constants, sample_every_nth};
-use model::tolerance::PrecursorTolerance;
 use search::{
     apply_shift_for_mode, apply_tightened_precursor_tolerance, learn_calibration_stats,
     CalibrationStats, PrecursorCalMode, PreparedSearch, SearchParams, SpecKey,
@@ -558,7 +558,9 @@ pub(crate) fn sample_spectra_strided(
             if level >= 3 {
                 return None;
             }
-            let reader = input::ThermoRawReader::open(path).ok()?.with_ms_level(Some(level));
+            let reader = input::ThermoRawReader::open(path)
+                .ok()?
+                .with_ms_level(Some(level));
             let all: Vec<Spectrum> = reader.filter_map(Result::ok).collect();
             return (!all.is_empty()).then(|| strided(all, want));
         }

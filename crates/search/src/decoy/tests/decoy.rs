@@ -69,8 +69,7 @@ fn short_reversed_sequences_are_not_evidence() {
     let filler: Vec<(String, Vec<u8>)> = (0..18u8)
         .map(|i| (format!("p{i}"), vec![b'M', b'A' + i, b'G', b'K', b'W']))
         .collect();
-    let mut records: Vec<(&str, &[u8])> =
-        filler.iter().map(|(a, s)| (&a[..], &s[..])).collect();
+    let mut records: Vec<(&str, &[u8])> = filler.iter().map(|(a, s)| (&a[..], &s[..])).collect();
     records.push(("d1", b"EI"));
     records.push(("d2", b"IE"));
     records.push(("t1", b"MKTAYIAKQR"));
@@ -374,11 +373,8 @@ fn every_segment_keeps_composition_cuts_and_cleavage_side_residue() {
             let mut changed = 0usize;
             let mut segments = 0usize;
             for (t, s) in db.proteins.iter().zip(&d) {
-                let cuts = compute_cleavage_positions(
-                    &t.sequence,
-                    proteases.primary,
-                    &proteases.extra,
-                );
+                let cuts =
+                    compute_cleavage_positions(&t.sequence, proteases.primary, &proteases.extra);
                 assert_eq!(
                     cuts,
                     compute_cleavage_positions(s, proteases.primary, &proteases.extra),
@@ -424,9 +420,8 @@ fn shuffle_is_deterministic_for_a_fixed_seed() {
         DEFAULT_DECOY_SEED + 1,
         &p,
     );
-    let seqs = |d: &ProteinDb| -> Vec<Vec<u8>> {
-        d.proteins.iter().map(|p| p.sequence.clone()).collect()
-    };
+    let seqs =
+        |d: &ProteinDb| -> Vec<Vec<u8>> { d.proteins.iter().map(|p| p.sequence.clone()).collect() };
     assert_eq!(seqs(&a), seqs(&b));
     assert_ne!(seqs(&a), seqs(&c));
     assert_ne!(
@@ -576,7 +571,9 @@ fn digest(min_length: u32, max_length: u32) -> Proteases {
 }
 
 fn folded(s: &[u8]) -> Vec<u8> {
-    s.iter().map(|&r| if r == b'I' { b'L' } else { r }).collect()
+    s.iter()
+        .map(|&r| if r == b'I' { b'L' } else { r })
+        .collect()
 }
 
 fn peptides_of(seqs: &[Vec<u8>], proteases: &Proteases) -> FxHashSet<Vec<u8>> {
@@ -617,7 +614,11 @@ fn a_missed_cleavage_join_of_short_segments_is_redrawn() {
     let targets = peptides_of(&sequences(&db), &proteases);
     let d = decoys(&db, DecoyStrategy::Reverse, &proteases);
     for (t, s) in db.proteins.iter().zip(&d) {
-        assert!(!targets.contains(&folded(s)), "{}", String::from_utf8_lossy(s));
+        assert!(
+            !targets.contains(&folded(s)),
+            "{}",
+            String::from_utf8_lossy(s)
+        );
         for (a, b) in [(0, 3), (3, 6)] {
             let (mut x, mut y) = (t.sequence[a..b].to_vec(), s[a..b].to_vec());
             assert_eq!(x[2], y[2]);
@@ -683,7 +684,10 @@ fn mutate_changes_joins_of_segments_shorter_than_seven() {
 }
 
 fn ecoli(count: usize) -> ProteinDb {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-fixtures/ecoli.fasta");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-fixtures/ecoli.fasta"
+    );
     let file = std::fs::File::open(path).expect("open ecoli.fasta");
     let mut db = input::fasta::FastaReader::load_all(std::io::BufReader::new(file))
         .expect("read ecoli.fasta");
@@ -691,10 +695,7 @@ fn ecoli(count: usize) -> ProteinDb {
     db
 }
 
-fn search_peptides(
-    db: &ProteinDb,
-    proteases: &Proteases,
-) -> Vec<(usize, usize, Vec<u8>)> {
+fn search_peptides(db: &ProteinDb, proteases: &Proteases) -> Vec<(usize, usize, Vec<u8>)> {
     let aa = model::amino_acid::set::AminoAcidSetBuilder::new_standard()
         .build()
         .expect("standard amino acids");
@@ -770,7 +771,10 @@ fn decoy_peptides_equal_to_targets_are_exactly_the_logged_remainder() {
                 .filter(|(_, _, r)| targets.contains(r))
                 .count();
             assert_eq!(still, left, "[{label} {strategy:?}] found {found}");
-            assert!(left <= found, "[{label} {strategy:?}] {left} of {found} left");
+            assert!(
+                left <= found,
+                "[{label} {strategy:?}] {left} of {found} left"
+            );
             if label == "tryptic" && strategy == DecoyStrategy::Shuffle {
                 assert!(found > 0, "the fixture exercises no collision");
             }
@@ -811,10 +815,19 @@ fn a_further_digest_is_checked_and_an_empty_list_changes_nothing() {
             d.proteins.iter().map(|p| p.sequence.clone()).collect()
         };
         assert_eq!(seqs(&alone), seqs(&same.decoys), "{strategy:?}");
-        let cohort =
-            checked_decoy_db(&db, "XXX", strategy, DEFAULT_DECOY_SEED, &tryptic, &[lysc.clone()]);
+        let cohort = checked_decoy_db(
+            &db,
+            "XXX",
+            strategy,
+            DEFAULT_DECOY_SEED,
+            &tryptic,
+            &[lysc.clone()],
+        );
         let (before, after) = (shared(&alone), shared(&cohort.decoys));
-        assert!(after <= before, "{strategy:?}: Lys-C collisions {before} -> {after}");
+        assert!(
+            after <= before,
+            "{strategy:?}: Lys-C collisions {before} -> {after}"
+        );
         total.0 += before;
         total.1 += after;
         assert!(cohort.left <= cohort.redrawn, "{strategy:?}");

@@ -240,7 +240,14 @@ mod tests {
 
     #[test]
     fn empty_input_gives_no_values() {
-        let q = ranked_q::<Counts>(0, |_, _| {}, |_, _| true, Eval::GroupEnd, Counts::ratio, 1.0);
+        let q = ranked_q::<Counts>(
+            0,
+            |_, _| {},
+            |_, _| true,
+            Eval::GroupEnd,
+            Counts::ratio,
+            1.0,
+        );
         assert!(q.is_empty());
     }
 }

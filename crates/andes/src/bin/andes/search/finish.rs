@@ -9,7 +9,7 @@ use model::Spectrum;
 use rayon::prelude::*;
 use search::TopNQueue;
 
-use super::outputs::{PsmTables, release_at_exit, write_proteoform_table, write_search_tsv};
+use super::outputs::{release_at_exit, write_proteoform_table, write_search_tsv, PsmTables};
 use super::*;
 use crate::cli::Cli;
 use crate::quant::run::QuantCollector;
@@ -776,8 +776,8 @@ pub(super) fn write_pin_and_rescore(
     };
     let fragment_shift_ppm = measurer.recentre_ppm(run_ends.len());
     let ms1_shift_ppm = measurer.ms1_recentre_ppm(run_ends.len());
-    let runs = crate::dia::Runs::new(&run_ends, &fragment_shift_ppm)
-        .with_ms1_shift_ppm(&ms1_shift_ppm);
+    let runs =
+        crate::dia::Runs::new(&run_ends, &fragment_shift_ppm).with_ms1_shift_ppm(&ms1_shift_ppm);
     let mut dia_pass2 = match &predictors {
         Some(p) => predictor_passes(
             &cli,
@@ -926,8 +926,15 @@ fn predictor_passes(
     let Some((predicted, table)) = kept.filter(|_| pooled) else {
         return Ok(None);
     };
-    let pool =
-        crate::dia::llr::add_to_pin(pin, spectra, runs, dia_ms1, table, &predicted, p.tolerance())?;
+    let pool = crate::dia::llr::add_to_pin(
+        pin,
+        spectra,
+        runs,
+        dia_ms1,
+        table,
+        &predicted,
+        p.tolerance(),
+    )?;
     crate::memory::mark_stage("pool scores");
     let nominees_out = cli
         .quant_dir

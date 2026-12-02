@@ -121,9 +121,16 @@ pub enum PercolatorError {
         column: &'static str,
         header: String,
     },
-    MalformedRow { line: String },
-    NonFiniteScore { column: &'static str, value: String },
-    DuplicatePsmId { psm_id: String },
+    MalformedRow {
+        line: String,
+    },
+    NonFiniteScore {
+        column: &'static str,
+        value: String,
+    },
+    DuplicatePsmId {
+        psm_id: String,
+    },
 }
 
 impl std::fmt::Display for PercolatorError {
@@ -777,7 +784,9 @@ pub fn apply_per_run_q(
         Ok(Some(x)) => x,
         Ok(None) => return Ok(None),
         Err(e) => {
-            log::warn!("per-run q-values skipped, the PIN cannot be read ({e}); the q-values stay pooled");
+            log::warn!(
+                "per-run q-values skipped, the PIN cannot be read ({e}); the q-values stay pooled"
+            );
             return Ok(None);
         }
     };

@@ -658,8 +658,20 @@ fn logit_shift(targets: &[f64], decoys: &[f64], k: f64) -> f64 {
             let p = k * pep / (k * pep + 1.0);
             (p, 1.0 - pep)
         };
-        let up: f64 = decoys.iter().map(|&z| { let (p, w) = term(z); (1.0 - p) * w }).sum();
-        let down: f64 = targets.iter().map(|&z| { let (p, w) = term(z); p * w }).sum();
+        let up: f64 = decoys
+            .iter()
+            .map(|&z| {
+                let (p, w) = term(z);
+                (1.0 - p) * w
+            })
+            .sum();
+        let down: f64 = targets
+            .iter()
+            .map(|&z| {
+                let (p, w) = term(z);
+                p * w
+            })
+            .sum();
         up - down
     };
     let (mut lo, mut hi) = (-30.0, 30.0);

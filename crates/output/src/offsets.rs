@@ -351,7 +351,10 @@ fn gauss_log(x: f64, mu: f64, s: f64) -> f64 {
     -0.5 * z * z - s.ln() - 0.5 * (2.0 * std::f64::consts::PI).ln()
 }
 
-fn specificity_matches(spec: &Specificity, (residue, n_term, c_term): &(String, bool, bool)) -> bool {
+fn specificity_matches(
+    spec: &Specificity,
+    (residue, n_term, c_term): &(String, bool, bool),
+) -> bool {
     let site_ok = spec.site == *residue
         || (spec.site == "N-term" && *n_term)
         || (spec.site == "C-term" && *c_term);
@@ -395,7 +398,11 @@ fn single_candidates(db: &UnimodDb) -> Vec<Candidate> {
             specificities: m.specificities.clone(),
         })
         .collect();
-    out.sort_by(|a, b| a.mass.total_cmp(&b.mass).then_with(|| a.label.cmp(&b.label)));
+    out.sort_by(|a, b| {
+        a.mass
+            .total_cmp(&b.mass)
+            .then_with(|| a.label.cmp(&b.label))
+    });
     out
 }
 
@@ -415,7 +422,11 @@ fn scored_candidates(
     pairs: &[Candidate],
 ) -> Vec<Scored> {
     let reach = CANDIDATE_SIGMAS * s;
-    let neutral = if localised.is_empty() { 1.0 } else { SITE_NEUTRAL };
+    let neutral = if localised.is_empty() {
+        1.0
+    } else {
+        SITE_NEUTRAL
+    };
     let mut out: Vec<Scored> = Vec::new();
     let mut push = |label: String, cmass: f64, prior: f64, support: f64| {
         if (delta - cmass).abs() <= reach {
@@ -625,8 +636,14 @@ pub fn build_report(
     let span = pin
         .iter()
         .map(|r| r.delta)
-        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), d| (lo.min(d), hi.max(d)));
-    let span = if span.0.is_finite() { span.1 - span.0 } else { 1.0 };
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), d| {
+            (lo.min(d), hi.max(d))
+        });
+    let span = if span.0.is_finite() {
+        span.1 - span.0
+    } else {
+        1.0
+    };
     let threshold = targets
         .iter()
         .filter_map(|r| target_scores.get(&r.psm_id))
@@ -682,10 +699,12 @@ pub fn build_report(
     let bounds: Vec<(f64, f64)> = raw
         .iter()
         .map(|p| {
-            p.members.iter().map(|&i| deltas[i]).fold(
-                (f64::INFINITY, f64::NEG_INFINITY),
-                |(lo, hi), d| (lo.min(d), hi.max(d)),
-            )
+            p.members
+                .iter()
+                .map(|&i| deltas[i])
+                .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), d| {
+                    (lo.min(d), hi.max(d))
+                })
         })
         .collect();
     let windows = decoy_windows(&bounds, precision);
@@ -732,7 +751,11 @@ pub fn build_report(
             .iter()
             .map(|&i| {
                 let t = targets[i];
-                let s = if t.refined { refined_precision } else { precision };
+                let s = if t.refined {
+                    refined_precision
+                } else {
+                    precision
+                };
                 let localised: Vec<(String, bool, bool)> = site_label(&t.sequence, t.site)
                     .map(|r| vec![(r, t.site == 1, t.site == t.sequence.len())])
                     .unwrap_or_default();
@@ -920,7 +943,11 @@ fn peaks_schema() -> Schema {
     for k in 1..=TOP_EXPLANATIONS {
         fields.push(Field::new(format!("explanation_{k}"), DataType::Utf8, true));
         fields.push(Field::new(format!("mass_{k}"), DataType::Float64, true));
-        fields.push(Field::new(format!("posterior_{k}"), DataType::Float64, true));
+        fields.push(Field::new(
+            format!("posterior_{k}"),
+            DataType::Float64,
+            true,
+        ));
     }
     Schema::new(fields)
 }
@@ -938,7 +965,9 @@ fn psms_schema() -> Schema {
 
 fn peaks_batch(schema: &Arc<Schema>, peaks: &[OffsetPeak]) -> Result<RecordBatch, String> {
     let u32s = |f: &dyn Fn(&OffsetPeak) -> usize| -> ArrayRef {
-        Arc::new(UInt32Array::from_iter_values(peaks.iter().map(|p| f(p) as u32)))
+        Arc::new(UInt32Array::from_iter_values(
+            peaks.iter().map(|p| f(p) as u32),
+        ))
     };
     let f64s = |f: &dyn Fn(&OffsetPeak) -> f64| -> ArrayRef {
         Arc::new(Float64Array::from_iter_values(peaks.iter().map(f)))
@@ -976,14 +1005,21 @@ fn peaks_batch(schema: &Arc<Schema>, peaks: &[OffsetPeak]) -> Result<RecordBatch
 fn psms_batch(schema: &Arc<Schema>, rows: &[PsmAssignment]) -> Result<RecordBatch, String> {
     let text = |v: &str| (!v.is_empty()).then(|| v.to_string());
     let cols: Vec<ArrayRef> = vec![
-        Arc::new(StringArray::from_iter_values(rows.iter().map(|a| a.psm_id.as_str()))),
+        Arc::new(StringArray::from_iter_values(
+            rows.iter().map(|a| a.psm_id.as_str()),
+        )),
         Arc::new(Float64Array::from_iter_values(rows.iter().map(|a| a.delta))),
-        Arc::new(UInt32Array::from_iter(rows.iter().map(|a| a.peak.map(|p| p as u32)))),
-        Arc::new(StringArray::from_iter(rows.iter().map(|a| text(&a.residue)))),
-        Arc::new(StringArray::from_iter(rows.iter().map(|a| text(&a.explanation)))),
+        Arc::new(UInt32Array::from_iter(
+            rows.iter().map(|a| a.peak.map(|p| p as u32)),
+        )),
+        Arc::new(StringArray::from_iter(
+            rows.iter().map(|a| text(&a.residue)),
+        )),
+        Arc::new(StringArray::from_iter(
+            rows.iter().map(|a| text(&a.explanation)),
+        )),
         Arc::new(Float64Array::from_iter(
-            rows.iter()
-                .map(|a| a.peak.map(|_| a.posterior)),
+            rows.iter().map(|a| a.peak.map(|_| a.posterior)),
         )),
     ];
     RecordBatch::try_new(schema.clone(), cols).map_err(|e| e.to_string())
@@ -1135,7 +1171,10 @@ pub fn summary_block(report: &OffsetReport) -> String {
         ("  unexplained offset", unexplained),
         ("  outside every peak", outside),
     ] {
-        s.push_str(&line(label, format!("{}  ({})", thousands(n), share(n, total))));
+        s.push_str(&line(
+            label,
+            format!("{}  ({})", thousands(n), share(n, total)),
+        ));
     }
     s.push_str(&line(
         "Offset peaks",

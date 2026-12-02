@@ -929,8 +929,10 @@ mod tests {
         let aa = AminoAcid::standard(b'K').unwrap().with_mod(stacked);
         let mut got = ModRecord::of_residue(0, 9, &aa);
         got.sort_by_key(|r| r.position);
-        let want: Vec<(i32, Option<char>, Option<&str>)> =
-            vec![(0, None, Some("UNIMOD:737")), (1, Some('K'), Some("UNIMOD:737"))];
+        let want: Vec<(i32, Option<char>, Option<&str>)> = vec![
+            (0, None, Some("UNIMOD:737")),
+            (1, Some('K'), Some("UNIMOD:737")),
+        ];
         let seen: Vec<(i32, Option<char>, Option<&str>)> = got
             .iter()
             .map(|r| (r.position, r.amino_acid, r.accession.as_deref()))

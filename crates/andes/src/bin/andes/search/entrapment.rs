@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use output::fdr::entrapment::{self, Discovery, Estimate, Level};
-use search::decoy::entrapment::{EntrapmentLookup, is_entrapment_accession};
+use search::decoy::entrapment::{is_entrapment_accession, EntrapmentLookup};
 
 use crate::cli::Cli;
 

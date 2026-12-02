@@ -272,7 +272,8 @@ pub(crate) fn precursor_q_by_class(
             .position(|c| *c == n)
             .ok_or_else(|| format!("{}: PIN has no {n} column", pin.display()))
     };
-    let (c_id, c_pep, c_label, c_class) = (at("SpecId")?, at("Peptide")?, at("Label")?, at(class_col)?);
+    let (c_id, c_pep, c_label, c_class) =
+        (at("SpecId")?, at("Peptide")?, at("Label")?, at(class_col)?);
     let charge_cols: Vec<(usize, u8)> = h
         .iter()
         .enumerate()
@@ -291,7 +292,11 @@ pub(crate) fn precursor_q_by_class(
             return Err(err(&"short PIN row"));
         }
         let decoy = x[c_label].trim() == "-1";
-        let psm = if decoy { decoys.get(x[c_id]) } else { targets.get(x[c_id]) };
+        let psm = if decoy {
+            decoys.get(x[c_id])
+        } else {
+            targets.get(x[c_id])
+        };
         let Some(score) = psm.and_then(|p| p.score) else {
             continue;
         };

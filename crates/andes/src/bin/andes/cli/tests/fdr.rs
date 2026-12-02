@@ -207,5 +207,7 @@ fn the_crosslink_rescoring_seed_defaults_to_the_pooled_percolator_seed_and_can_b
         .unwrap()
         .args;
     assert_eq!(x.rescore_seed, 7);
-    assert!(XlFdrWrap::try_parse_from(base.iter().copied().chain(["--rescore-seed", "0"])).is_err());
+    assert!(
+        XlFdrWrap::try_parse_from(base.iter().copied().chain(["--rescore-seed", "0"])).is_err()
+    );
 }

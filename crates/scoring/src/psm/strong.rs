@@ -64,8 +64,9 @@ fn predict_frag_values_memo(
     feats: &[[f32; crate::features::fragment::N_FRAG_FEATURES]],
 ) -> Vec<f32> {
     let model_id = frag_model.trees.as_ptr() as usize ^ frag_model.trees.len().rotate_left(48);
-    let key =
-        |f: &[f32; crate::features::fragment::N_FRAG_FEATURES]| -> FragRowKey { f.map(f32::to_bits) };
+    let key = |f: &[f32; crate::features::fragment::N_FRAG_FEATURES]| -> FragRowKey {
+        f.map(f32::to_bits)
+    };
     FRAG_MEMO.with(|cell| {
         let mut memo = cell.borrow_mut();
         if memo.0 != model_id {
@@ -108,8 +109,8 @@ fn predicted_linear_intensity(g: &GbdtPeakModel, feats: &[f32]) -> f64 {
 }
 
 use crate::features::fragment::extract_frag_features;
-use crate::gbdt::GbdtPeakModel;
 use crate::features::ion::extract_ion_features;
+use crate::gbdt::GbdtPeakModel;
 use crate::psm::ions::{predict_by_ions, IonKind, PredictedIon};
 use crate::psm::ScoredSpectrum;
 

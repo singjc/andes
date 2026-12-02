@@ -213,8 +213,14 @@ pub(crate) fn detect_inputs(
 
 /// What input detection reads from the spectrum files.
 struct ReadProbes {
-    first: (Option<model::ActivationMethod>, Option<model::InstrumentType>),
-    others: Vec<(Option<model::ActivationMethod>, Option<model::InstrumentType>)>,
+    first: (
+        Option<model::ActivationMethod>,
+        Option<model::InstrumentType>,
+    ),
+    others: Vec<(
+        Option<model::ActivationMethod>,
+        Option<model::InstrumentType>,
+    )>,
     ms2_meta: input::Ms2MetaSample,
     sample: Option<Vec<model::Spectrum>>,
     /// The MS3 sample when it was read ahead (`None`: not read).
@@ -240,7 +246,10 @@ fn read_probes(
         let want_sample = want_label || (want_peak_evidence && first_meta.1.is_none());
         return ReadProbes {
             first: first_meta,
-            others: others.iter().map(|p| detect_acquisition_metadata(p)).collect(),
+            others: others
+                .iter()
+                .map(|p| detect_acquisition_metadata(p))
+                .collect(),
             ms2_meta: sample_ms2_meta(first, is_mzml, is_raw, is_d),
             sample: want_sample
                 .then(|| sample_spectra(first, is_mzml, is_mgf, is_raw, ms_level))

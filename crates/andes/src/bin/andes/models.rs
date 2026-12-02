@@ -65,8 +65,10 @@ pub(crate) fn build_aa_set(
     variable: Option<&ModList>,
 ) -> Result<model::AminoAcidSet, Box<dyn std::error::Error>> {
     let fixed = fixed.map_or_else(default_fixed_mods, |l| l.0.clone());
-    let variable =
-        variable.map_or_else(|| builtin_mods(TRAINING_VARIABLE_MODS, false), |l| l.0.clone());
+    let variable = variable.map_or_else(
+        || builtin_mods(TRAINING_VARIABLE_MODS, false),
+        |l| l.0.clone(),
+    );
     Ok(AminoAcidSetBuilder::new_standard()
         .add_mods(fixed)
         .add_mods(variable)

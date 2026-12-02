@@ -46,8 +46,7 @@ fn a_peptide_of_two_proteins_lists_both_whatever_its_flanks() {
     };
     assert_eq!(shared(&table).len(), 2);
     let scorer = crate::engine::coisolation::tests::tiny_scorer();
-    let prepared =
-        PreparedSearch::prepare_in_memory(&idx, &params, &scorer, 0.02, "XXX_").unwrap();
+    let prepared = PreparedSearch::prepare_in_memory(&idx, &params, &scorer, 0.02, "XXX_").unwrap();
     let table = XlCandidates::from_index(&prepared, &linker("DSSO"));
     assert_eq!(shared(&table).len(), 2, "{:?}", shared(&table));
 }
@@ -183,8 +182,7 @@ fn by_ions_and_peak_removal() {
 fn the_csm_score_adds_a_share_of_the_gap_to_the_next_pair() {
     assert_eq!(combined_pair_score(40.0, None), 40.0);
     assert!(
-        (combined_pair_score(40.0, Some(30.0)) - (40.0 + PAIR_DELTA_WEIGHT * 10.0)).abs()
-            < 1e-6
+        (combined_pair_score(40.0, Some(30.0)) - (40.0 + PAIR_DELTA_WEIGHT * 10.0)).abs() < 1e-6
     );
     assert_eq!(combined_pair_score(40.0, Some(45.0)), 40.0);
     assert!(combined_pair_score(40.0, Some(10.0)) > combined_pair_score(40.0, Some(39.0)));
@@ -391,8 +389,7 @@ fn two_peptides_linked_at_the_same_or_the_next_residue_of_one_protein_are_flagge
     let aa = AminoAcidSetBuilder::new_standard().build().unwrap();
     let params = crate::params::SearchParams::default_tryptic(aa);
     let scorer = crate::engine::coisolation::tests::tiny_scorer();
-    let prepared =
-        PreparedSearch::prepare_in_memory(&idx, &params, &scorer, 0.02, "XXX_").unwrap();
+    let prepared = PreparedSearch::prepare_in_memory(&idx, &params, &scorer, 0.02, "XXX_").unwrap();
     let table = XlCandidates::from_index(&prepared, &linker("DSS"));
     let sited: Vec<(&XlPeptide, LinkSite, i64)> = table
         .peptides()

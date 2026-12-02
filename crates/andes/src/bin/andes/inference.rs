@@ -240,18 +240,15 @@ pub(crate) fn infer_from_maps(
                 None,
                 &fixed_terminal,
             )
-                .knockoff_rows,
+            .knockoff_rows,
         );
     }
     log::debug!(target: "inference", "site claims done");
     let cutoffs = output::Cutoffs::new(&targets, &idx, a.psm_fdr, proteoform_fdr);
     log::debug!(target: "inference", "class cutoffs computed");
-    Ok(output::infer_protein_groups(
-        &targets,
-        decoys,
-        &idx,
-        |id| targets[id].q_value <= cutoffs.of(id) && !knockoffs.contains(id),
-    ))
+    Ok(output::infer_protein_groups(&targets, decoys, &idx, |id| {
+        targets[id].q_value <= cutoffs.of(id) && !knockoffs.contains(id)
+    }))
 }
 
 pub(crate) fn run_inference(a: InferenceArgs) -> Result<(), Box<dyn std::error::Error>> {
@@ -396,7 +393,11 @@ mod tests {
             "d.txt",
             &["s_4_1\t-1.0\t0.5\t0.9\tK.GGPGSGGAGK.L\tXXX_sp:P1"],
         );
-        let mut argv: Vec<String> = ["andes"].iter().chain(args).map(|s| s.to_string()).collect();
+        let mut argv: Vec<String> = ["andes"]
+            .iter()
+            .chain(args)
+            .map(|s| s.to_string())
+            .collect();
         if let Some(content) = config {
             let path = dir.path().join("run.yaml");
             std::fs::write(&path, content).unwrap();
@@ -416,7 +417,8 @@ mod tests {
 
     #[test]
     fn annotated_site_mods_on_knockoff_sites_count_for_no_group() {
-        let config = "search:\n  variable_mods:\n    - {name: Phospho, sites: S, restrict_to: annotated}\n";
+        let config =
+            "search:\n  variable_mods:\n    - {name: Phospho, sites: S, restrict_to: annotated}\n";
         assert_eq!(counted_with(&[], Some(config)), (2, 2));
         assert_eq!(
             counted_with(&["--variable-mods", "Phospho (S)"], Some(config)),
@@ -426,7 +428,10 @@ mod tests {
 
     #[test]
     fn knockoff_site_placements_count_without_an_annotated_site_mod() {
-        assert_eq!(counted_with(&["--variable-mods", "Phospho (S)"], None), (3, 3));
+        assert_eq!(
+            counted_with(&["--variable-mods", "Phospho (S)"], None),
+            (3, 3)
+        );
         assert_eq!(counted_with(&[], None), (3, 3));
     }
 }

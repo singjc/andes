@@ -227,7 +227,10 @@ fn sciex_matches_reference_mzml_when_env_provided() {
         .copied()
         .filter(|t| !w_by_title.contains_key(t))
         .collect();
-    assert!(missing.is_empty(), "reference spectra the native reader lacks: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "reference spectra the native reader lacks: {missing:?}"
+    );
     let last_cycle = w_specs.iter().filter_map(|s| cycle_of(&s.title)).max();
     let extra: Vec<&model::Spectrum> = w_specs
         .iter()
@@ -248,10 +251,15 @@ fn sciex_matches_reference_mzml_when_env_provided() {
     let w_ms1_by_id: std::collections::HashMap<&str, _> =
         w_ms1.iter().map(|s| (s.id.as_str(), s)).collect();
     assert!(
-        m_ms1.iter().all(|m| w_ms1_by_id.contains_key(m.id.as_str())),
+        m_ms1
+            .iter()
+            .all(|m| w_ms1_by_id.contains_key(m.id.as_str())),
         "reference MS1 scans the native reader lacks"
     );
-    assert!(w_ms1.len() - m_ms1.len() <= 1, "more than the final cycle's MS1 scan is extra");
+    assert!(
+        w_ms1.len() - m_ms1.len() <= 1,
+        "more than the final cycle's MS1 scan is extra"
+    );
     #[derive(Default)]
     struct Agreement {
         total: usize,

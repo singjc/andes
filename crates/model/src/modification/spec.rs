@@ -349,7 +349,11 @@ pub fn suggest(db: &UnimodDb, token: &str) -> Vec<String> {
             }
         })
         .collect();
-    scored.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.len().cmp(&b.1.len())).then(a.1.cmp(b.1)));
+    scored.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then(a.1.len().cmp(&b.1.len()))
+            .then(a.1.cmp(b.1))
+    });
     let mut out: Vec<String> = Vec::new();
     for (_, name) in scored {
         if !out.iter().any(|o| o == name) {
@@ -476,7 +480,10 @@ xref: delta_mono_mass "6.020129"
         assert_eq!(one("Acetyl (N-term)"), vec![(Wildcard, NTerm)]);
         assert_eq!(one("Acetyl (Any N-term)"), vec![(Wildcard, NTerm)]);
         assert_eq!(one("Acetyl (C-term)"), vec![(Wildcard, CTerm)]);
-        assert_eq!(one("Gln->pyro-Glu (N-term Q)"), vec![(Specific(b'Q'), NTerm)]);
+        assert_eq!(
+            one("Gln->pyro-Glu (N-term Q)"),
+            vec![(Specific(b'Q'), NTerm)]
+        );
         assert_eq!(
             one("Acetyl (Protein N-term MS)"),
             vec![(Specific(b'M'), ProtNTerm), (Specific(b'S'), ProtNTerm)]
@@ -512,9 +519,15 @@ xref: delta_mono_mass "6.020129"
     fn malformed_items_are_errors() {
         let db = db();
         let err = |s: &str| parse_mod_list_with(s, false, &db).unwrap_err();
-        assert!(matches!(err("Oxidation"), ModSpecError::MissingSites { .. }));
+        assert!(matches!(
+            err("Oxidation"),
+            ModSpecError::MissingSites { .. }
+        ));
         assert!(matches!(err("(M)"), ModSpecError::MissingName { .. }));
-        assert!(matches!(err("Oxidation M)"), ModSpecError::Unbalanced { .. }));
+        assert!(matches!(
+            err("Oxidation M)"),
+            ModSpecError::Unbalanced { .. }
+        ));
         for bad in [
             "Oxidation (m)",
             "Oxidation ()",
@@ -546,7 +559,10 @@ xref: delta_mono_mass "6.020129"
             .unwrap_err()
             .to_string();
         assert!(msg.contains("did you mean Oxidation?"), "{msg}");
-        assert_eq!(suggest(&db, "Carbamido"), vec!["Carbamidomethyl".to_string()]);
+        assert_eq!(
+            suggest(&db, "Carbamido"),
+            vec!["Carbamidomethyl".to_string()]
+        );
         assert_eq!(suggest(&db, "GlyGl"), vec!["GlyGly".to_string()]);
         let msg = parse_mod_list_with("Frobnicate (K)", false, &db)
             .unwrap_err()
@@ -694,7 +710,10 @@ xref: delta_mono_mass "6.020129"
         };
         let m = &decl.resolve(true, &UnimodDb::default()).unwrap()[0];
         assert_eq!((m.name.as_str(), m.mass_delta), ("MyTag", 12.3456));
-        assert_eq!((m.residue, m.location), (ResidueSpec::Wildcard, ModLocation::NTerm));
+        assert_eq!(
+            (m.residue, m.location),
+            (ResidueSpec::Wildcard, ModLocation::NTerm)
+        );
         assert!(m.fixed && m.accession.is_none());
         let decl = ModDecl {
             name: Some("Phospho".into()),
@@ -759,7 +778,11 @@ xref: delta_mono_mass "6.020129"
         ] {
             let m = &parse_mod_list(list, false).unwrap()[0];
             assert_eq!(m.name, name, "{list}");
-            assert!((m.mass_delta - mass).abs() < 1e-6, "{list}: {}", m.mass_delta);
+            assert!(
+                (m.mass_delta - mass).abs() < 1e-6,
+                "{list}: {}",
+                m.mass_delta
+            );
         }
     }
 

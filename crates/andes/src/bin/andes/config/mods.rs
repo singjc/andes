@@ -74,7 +74,8 @@ fn mod_decl(map: &serde_yaml::Mapping) -> Result<model::modification::spec::ModD
     match (sites, d.name.clone(), d.mass) {
         (Some(s), _, _) => d.sites = s,
         (None, Some(name), None) => {
-            let parsed = model::modification::spec::ModDecl::parse(&name).map_err(|e| e.to_string())?;
+            let parsed =
+                model::modification::spec::ModDecl::parse(&name).map_err(|e| e.to_string())?;
             d.name = parsed.name;
             d.sites = parsed.sites;
         }

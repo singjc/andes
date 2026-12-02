@@ -681,7 +681,11 @@ pub(crate) fn run_xl(
     let ms2_rows = ms2_model.as_ref().map(|m| {
         let t = std::time::Instant::now();
         let rows = m.rows(spectra_for_xl, &results, &runs);
-        let missing = rows.iter().flatten().filter(|r| r[r.len() - 1] > 0.0).count();
+        let missing = rows
+            .iter()
+            .flatten()
+            .filter(|r| r[r.len() - 1] > 0.0)
+            .count();
         log::info!(
             target: "xl",
             "fragment-intensity features for {} CSMs ({missing} with a peptide the model \
@@ -1036,10 +1040,7 @@ mod tests {
         let d = xl_default_variable_mods(None, std::slice::from_ref(&x))
             .unwrap()
             .0;
-        assert_eq!(
-            d.len(),
-            crate::models::default_variable_mods().len() + 2
-        );
+        assert_eq!(d.len(), crate::models::default_variable_mods().len() + 2);
         assert!(d.iter().any(|m| m.name == "Xlink:DSS[156]"));
         let explicit = crate::cli::parse_variable_mods("Oxidation (M)").unwrap();
         assert!(xl_default_variable_mods(Some(&explicit), std::slice::from_ref(&x)).is_none());

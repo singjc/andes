@@ -1,6 +1,6 @@
+use model::crosslinkers::{Reagent, ReagentTable};
 use model::modification::{ModLocation, ResidueSpec};
 use model::unimod::UnimodDb;
-use model::crosslinkers::{Reagent, ReagentTable};
 
 use crate::crosslinker::{Cleavage, Crosslinker, LinkEnd, Monolink, Stub, MAX_STUBS};
 
@@ -536,7 +536,8 @@ fn parse_end(spec: &str, sites: &str, end: &str) -> Result<LinkEnd, XlSpecError>
         if item.is_empty() {
             return Err(bad("an empty site".into()));
         }
-        let parsed = model::modification::spec::parse_sites(spec, item).map_err(|e| bad(e.to_string()))?;
+        let parsed =
+            model::modification::spec::parse_sites(spec, item).map_err(|e| bad(e.to_string()))?;
         for (residue, location) in parsed {
             match (residue, location) {
                 (ResidueSpec::Specific(r), ModLocation::Anywhere) => {

@@ -28,7 +28,9 @@ const ROUND_Q: [f64; 3] = [f64::INFINITY, 0.05, 0.01];
 /// anew (3-raw study, 5 seeds: N at 1 % entrapment FDP within seed spread, finalize -25 %).
 const WARM_ROUNDS: u32 = 200;
 const MISSING_DIA_LLR: f32 = -99.0;
-const PASS1_SKIP: [&str; 6] = ["SpecId", "Label", "ScanNr", "Peptide", "Proteins", "FileName"];
+const PASS1_SKIP: [&str; 6] = [
+    "SpecId", "Label", "ScanNr", "Peptide", "Proteins", "FileName",
+];
 
 fn params() -> TrainParams {
     TrainParams {
@@ -527,7 +529,11 @@ pub(crate) fn write_precursor_pin_with(
     }
     head.extend(names.iter().cloned());
     head.extend(p1.names.iter().cloned());
-    head.extend([PRESENT_COLUMN.to_string(), "Peptide".into(), "Proteins".into()]);
+    head.extend([
+        PRESENT_COLUMN.to_string(),
+        "Peptide".into(),
+        "Proteins".into(),
+    ]);
     writeln!(out, "{}", head.join("\t")).map_err(|e| err(&e))?;
     let zeros = vec![0f32; p1.names.len()];
     let mut ids = PrecursorPin {
@@ -783,8 +789,12 @@ mod tests {
             features: Vec::new(),
             ..Default::default()
         };
-        let own: rustc_hash::FxHashMap<&str, u32> =
-            t.spec_id.iter().zip(&t.run).map(|(s, &r)| (s.as_str(), r)).collect();
+        let own: rustc_hash::FxHashMap<&str, u32> = t
+            .spec_id
+            .iter()
+            .zip(&t.run)
+            .map(|(s, &r)| (s.as_str(), r))
+            .collect();
         let p1 = read_pass1(&pin, &own).unwrap();
         assert_eq!(p1.names, ["p1_dia_llr", "p1_x"]);
         assert_eq!(p1.run_file[&0], "a");
@@ -792,20 +802,32 @@ mod tests {
         let rows = p1.of_rows(&t);
         assert_eq!(rows[0].unwrap(), &vec![4.0, 3.0], "run b's best row");
         assert_eq!(rows[1].unwrap(), &vec![5.0, 1.0], "run a's own row");
-        assert_eq!(rows[2].unwrap(), &vec![4.0, 3.0], "a row scored in run b reads run b");
+        assert_eq!(
+            rows[2].unwrap(),
+            &vec![4.0, 3.0],
+            "a row scored in run b reads run b"
+        );
     }
 
     #[test]
     fn fold_key_keeps_decoy_with_its_target() {
         let p = "XXX_";
         let target = fold_key("PEPTIDEK", "P1", p);
-        assert_eq!(target, fold_key("PEPTLDEK", "XXX_P1", p), "one-residue mutant decoy");
+        assert_eq!(
+            target,
+            fold_key("PEPTLDEK", "XXX_P1", p),
+            "one-residue mutant decoy"
+        );
         assert_eq!(target, fold_key("EDITPEPK", "XXX_P1", p), "reversed decoy");
         assert_ne!(target, fold_key("PEPTIDEK", "P2", p));
         let shared = fold_key("SHAREDPEPK", "P2;P1", p);
         assert_eq!(shared, fold_key("SHAREDPEPK", "P1;P2", p));
         assert_eq!(shared, fold_key("SHAREDPEPK", "P1\tP2", p));
-        assert_eq!(shared, fold_key("SHARLDPEPK", "XXX_P1;XXX_P2", p), "mutant of a shared peptide");
+        assert_eq!(
+            shared,
+            fold_key("SHARLDPEPK", "XXX_P1;XXX_P2", p),
+            "mutant of a shared peptide"
+        );
         assert_eq!(shared, target, "every peptide of P1 shares its fold");
         assert_eq!(fold_key("PEPTIDEK", "", p), fold_key("KEDITPEP", "", p));
     }
@@ -869,7 +891,9 @@ mod tests {
         let n = 3000u64;
         let target: Vec<bool> = (0..n).map(|i| mix(i) % 2 == 0).collect();
         let key: Vec<u64> = (0..n).map(|i| mix(i + 77_777)).collect();
-        let x: Vec<f32> = (0..n).map(|i| (mix(i + 5_000_000) % 10_000) as f32).collect();
+        let x: Vec<f32> = (0..n)
+            .map(|i| (mix(i + 5_000_000) % 10_000) as f32)
+            .collect();
         let r = learned_score(&x, &["noise".to_string()], &target, &key, 7);
         let Some(s) = r.score else {
             assert!(r.degenerate_folds > 0, "no score without a degenerate fold");
@@ -881,12 +905,21 @@ mod tests {
             for j in (0..n as usize).step_by(13) {
                 if target[i] && !target[j] {
                     tot += 1.0;
-                    hit += if s[i] > s[j] { 1.0 } else if s[i] == s[j] { 0.5 } else { 0.0 };
+                    hit += if s[i] > s[j] {
+                        1.0
+                    } else if s[i] == s[j] {
+                        0.5
+                    } else {
+                        0.0
+                    };
                 }
             }
         }
         let auc = hit / tot;
-        assert!((auc - 0.5).abs() < 0.06, "out-of-fold AUC of a noise feature {auc}");
+        assert!(
+            (auc - 0.5).abs() < 0.06,
+            "out-of-fold AUC of a noise feature {auc}"
+        );
     }
 
     #[test]
@@ -923,7 +956,10 @@ mod tests {
             .collect();
         let r = learned_score(&x, &["signal".to_string()], &target, &key, 7);
         let s = r.score.expect("round 0 trains on every target");
-        assert!(r.degenerate_folds > 0, "round 1 has too few positives per fold");
+        assert!(
+            r.degenerate_folds > 0,
+            "round 1 has too few positives per fold"
+        );
         assert_no_constant_fold(&s, &key, 7);
     }
 
@@ -947,7 +983,13 @@ mod tests {
             charge: vec![2; rows],
             peptide: (0..rows).map(|i| format!("K.PEPT{i}K.A")).collect(),
             proteins: (0..rows)
-                .map(|i| if i % 2 == 1 { "XXX_P1".into() } else { "P1".into() })
+                .map(|i| {
+                    if i % 2 == 1 {
+                        "XXX_P1".into()
+                    } else {
+                        "P1".into()
+                    }
+                })
                 .collect(),
             seq: vec!["PEPTIDEK".into(); rows],
             prec_mz: vec![500.0; rows],
@@ -1003,7 +1045,11 @@ mod tests {
         let mut d = 0usize;
         for r in 1..=n {
             v.push((-(r as f64), false));
-            let want = if r == 1 { top } else { top + (c * (r * r) as f64) as usize };
+            let want = if r == 1 {
+                top
+            } else {
+                top + (c * (r * r) as f64) as usize
+            };
             while d < want {
                 v.push((-(r as f64) - 0.5, true));
                 d += 1;
@@ -1035,10 +1081,16 @@ mod tests {
     #[test]
     fn the_precursor_pin_must_win_by_more_than_the_decoy_noise_at_both_q() {
         let pass1 = curve(12_000, 1e-6, 0);
-        assert!(pass1_preferred(&pass1, &pass1).is_some(), "a tie keeps pass 1");
+        assert!(
+            pass1_preferred(&pass1, &pass1).is_some(),
+            "a tie keeps pass 1"
+        );
         let close = curve(12_000, 0.95e-6, 0);
         for q in SELECT_Q {
-            assert!(tdc_counts(&close, q).0 > tdc_counts(&pass1, q).0, "ahead at q {q}");
+            assert!(
+                tdc_counts(&close, q).0 > tdc_counts(&pass1, q).0,
+                "ahead at q {q}"
+            );
         }
         let why = pass1_preferred(&pass1, &close).expect("within the decoy noise");
         assert!(why.contains("fewer than pass 1"), "{why}");
@@ -1049,7 +1101,11 @@ mod tests {
         assert_eq!(tdc_counts(&top_heavy, 0.005).0, 0);
         let why = pass1_preferred(&pass1, &top_heavy).expect("behind at q 0.005");
         assert!(why.contains("at q <= 0.005"), "{why}");
-        assert_eq!(pass1_preferred(&[], &clean(150)), None, "pass 1 has none at q 0.005");
+        assert_eq!(
+            pass1_preferred(&[], &clean(150)),
+            None,
+            "pass 1 has none at q 0.005"
+        );
     }
 
     #[test]
@@ -1062,14 +1118,17 @@ mod tests {
         assert!(rescore_precursors(&pin, &pass2(8), 42, &clean(200), &none, never, None).is_err());
         assert!(!precursor_pin_path(&pin).exists());
         let before = std::fs::read_to_string(&pin).unwrap();
-        let fewer = |_: &Path| -> Result<Rescored, String> {
-            Ok(rescored_with(&[0.0, 1.0, 2.0], &[0.5]))
-        };
+        let fewer =
+            |_: &Path| -> Result<Rescored, String> { Ok(rescored_with(&[0.0, 1.0, 2.0], &[0.5])) };
         let why = rescore_precursors(&pin, &pass2(250), 42, &clean(100), &none, fewer, None)
             .err()
             .unwrap();
         assert!(why.contains("fewer than pass 1"), "{why}");
-        assert_eq!(std::fs::read_to_string(&pin).unwrap(), before, "pass-1 PIN untouched");
+        assert_eq!(
+            std::fs::read_to_string(&pin).unwrap(),
+            before,
+            "pass-1 PIN untouched"
+        );
         let head = std::fs::read_to_string(precursor_pin_path(&pin)).unwrap();
         assert!(!head.starts_with("SpecId\tLabel\tScanNr\tFileName\tdia_gb_score"));
         let failing = |_: &Path| -> Result<Rescored, String> { Err("Percolator failed".into()) };
@@ -1100,12 +1159,15 @@ mod tests {
         assert!(!r.ids.targets.contains(&"s3".to_string()));
         assert!(!r.ids.decoys.contains(&"s4".to_string()));
         let text = std::fs::read_to_string(precursor_pin_path(&pin)).unwrap();
-        assert!(!text.lines().any(|l| l.starts_with("s3\t") || l.starts_with("s4\t")));
-        assert!(!r.ids.learned, "8 rows are too few to train the learned score");
+        assert!(!text
+            .lines()
+            .any(|l| l.starts_with("s3\t") || l.starts_with("s4\t")));
+        assert!(
+            !r.ids.learned,
+            "8 rows are too few to train the learned score"
+        );
         assert_eq!(r.replaced.len(), 2);
-        let degenerate = |_: &Path| -> Result<Rescored, String> {
-            Ok(rescored(&[1.0; 4]))
-        };
+        let degenerate = |_: &Path| -> Result<Rescored, String> { Ok(rescored(&[1.0; 4])) };
         let why = rescore_precursors(&pin, &pass2(8), 42, &[], &none, degenerate, None)
             .err()
             .unwrap();

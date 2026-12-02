@@ -10,9 +10,9 @@ pub(crate) mod score;
 pub(crate) mod study;
 pub(crate) mod transfer;
 
-pub(crate) use qvalue::{precursor_q, precursor_q_by_class};
 #[cfg(test)]
 use qvalue::{classwise_q_values, curve_at, precursor_q_values, q_curve};
+pub(crate) use qvalue::{precursor_q, precursor_q_by_class};
 
 use std::collections::HashMap;
 use std::path::Path;

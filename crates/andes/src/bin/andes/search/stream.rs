@@ -139,8 +139,7 @@ fn parse_streamed(settings: StreamSettings, tx: SyncSender<Vec<Spectrum>>) -> St
     } = settings;
     if file_is_mzml {
         let mut reader = MzMLReader::new(
-            input::open_buf_maybe_gz(&spectrum_path)
-                .map_err(|e| format!("open mzML: {e}"))?,
+            input::open_buf_maybe_gz(&spectrum_path).map_err(|e| format!("open mzML: {e}"))?,
         )
         .with_ms_level_range(ms_level_u32, ms_level_u32)
         .with_run_ms1_capture(capture_ms1)
@@ -234,8 +233,7 @@ fn parse_streamed(settings: StreamSettings, tx: SyncSender<Vec<Spectrum>>) -> St
         }
     } else {
         let reader = MgfReader::new(
-            input::open_buf_maybe_gz(&spectrum_path)
-                .map_err(|e| format!("open MGF: {e}"))?,
+            input::open_buf_maybe_gz(&spectrum_path).map_err(|e| format!("open MGF: {e}"))?,
         );
         Ok((
             send_chunks(reader, CHUNK_SIZE, remaining_cap, tx),

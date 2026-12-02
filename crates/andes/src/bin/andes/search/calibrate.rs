@@ -4,6 +4,7 @@
 use model::Spectrum;
 use search::fragments::index::{index_chunk_len, index_order_mass};
 use search::precursor::monoisotopic::{MonoCorrection, MonoParams};
+use search::tdc::CalibrationScore;
 use search::{PreparedSearch, SearchParams, TopNQueue};
 
 use super::GlycoIsotopeOverride;
@@ -69,26 +70,27 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
         .collect();
     order.sort_unstable();
     let mut tops: Vec<(u32, f64)> = Vec::new();
+    let mut top_spectra: Vec<(usize, u8)> = Vec::new();
     let learn_margin = prepared.dia_ms1_gate_tol_ppm();
     let mut excess: Vec<Option<f32>> = Vec::new();
     let mut labels: Vec<search::tdc::ScoredLabel> = Vec::new();
     let mut anchors: Vec<(f64, f64)> = Vec::new();
     let mut searched = 0;
     for n in dia_rt_cal_sizes(spectra.len()) {
-        let mut part: Vec<&Spectrum> = order[searched..n]
-            .iter()
-            .map(|&(_, i)| &spectra[i])
-            .collect();
-        part.sort_by(|a, b| index_order_mass(a).total_cmp(&index_order_mass(b)));
-        let part: Vec<Spectrum> = part.into_iter().cloned().collect();
+        let mut part_ix: Vec<usize> = order[searched..n].iter().map(|&(_, i)| i).collect();
+        part_ix.sort_by(|&a, &b| {
+            index_order_mass(&spectra[a]).total_cmp(&index_order_mass(&spectra[b]))
+        });
+        let part: Vec<Spectrum> = part_ix.iter().map(|&i| spectra[i].clone()).collect();
         let mut start = 0;
         while start < part.len() {
             let take = index_chunk_len(&part[start..], index_order_mass, span_da);
             let chunk = &part[start..start + take];
             let queues = prepared.run_chunk_for_top(chunk, searched + start, prepared.params);
-            for (s, q) in chunk.iter().zip(queues) {
+            for ((s, q), &si) in chunk.iter().zip(queues).zip(&part_ix[start..start + take]) {
                 if let Some(p) = q.peek_top() {
                     let idx = p.primary_candidate_idx();
+                    top_spectra.push((si, p.charge_used));
                     let rt = s
                         .rt_seconds
                         .filter(|t| t.is_finite())
@@ -96,8 +98,7 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                     tops.push((idx, rt));
                     excess.push(learn_margin.and_then(|tol_ppm| {
                         let z = f64::from(p.charge_used);
-                        let mz = prepared.candidate_peptide(idx).mass() / z
-                            + model::mass::PROTON;
+                        let mz = prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
                         prepared.dia_ms1_mobility_excess(s, mz, tol_ppm)
                     }));
                     labels.push(search::tdc::ScoredLabel {
@@ -121,14 +122,51 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
             break;
         }
     }
+    let q = search::tdc::qvalues(&labels);
+    let mut confident: Vec<bool> = labels
+        .iter()
+        .zip(&q)
+        .map(|(l, q)| !l.is_decoy && *q <= DIA_RT_CAL_Q)
+        .collect();
+    let mut ranked_by = CalibrationScore::Search;
+    if anchors.len() < search::dia::MIN_ANCHORS {
+        let (by_llr, by) = search::tdc::calibration_targets(
+            &labels,
+            || {
+                let items: Vec<(&Spectrum, u32, u8)> = top_spectra
+                    .iter()
+                    .zip(&tops)
+                    .map(|(&(si, z), top)| (&spectra[si], top.0, z))
+                    .collect();
+                prepared.rich_ion_llrs(&items)
+            },
+            DIA_RT_CAL_Q,
+            search::dia::MIN_ANCHORS,
+        );
+        if by == CalibrationScore::RichIonLlr {
+            ranked_by = by;
+            confident = vec![false; labels.len()];
+            for i in by_llr {
+                confident[i] = true;
+            }
+            anchors = tops
+                .iter()
+                .zip(&confident)
+                .filter(|(top, c)| **c && top.1.is_finite())
+                .map(|(top, _)| (f64::from(model(&prepared.candidate_peptide(top.0))), top.1))
+                .collect();
+        }
+    }
+    let ranked = match ranked_by {
+        CalibrationScore::Search => String::new(),
+        by => format!(", ranked by {} (the search score gave too few)", by.name()),
+    };
     if learn_margin.is_some() {
-        let q = search::tdc::qvalues(&labels);
         let mut d: Vec<f32> = excess
             .iter()
-            .zip(&labels)
-            .zip(&q)
-            .filter(|((_, l), q)| !l.is_decoy && **q <= DIA_RT_CAL_Q)
-            .filter_map(|((e, _), _)| *e)
+            .zip(&confident)
+            .filter(|(_, c)| **c)
+            .filter_map(|(e, _)| *e)
             .collect();
         d.sort_by(f32::total_cmp);
         let at = |f: f64| d[((d.len() - 1) as f64 * f).round() as usize];
@@ -154,8 +192,8 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
         Some(prior) => {
             log::info!(
                 target: "dia-rt-rank",
-                "RT prior from {searched} of {} spectra: {} anchors at q <= {DIA_RT_CAL_Q} ({} \
-                 within the trimming band), {} knots, sigma {:.3} min; the vote cut ranks by \
+                "RT prior from {searched} of {} spectra: {} anchors at q <= {DIA_RT_CAL_Q}{ranked} \
+                 ({} within the trimming band), {} knots, sigma {:.3} min; the vote cut ranks by \
                  votes and RT [{:.1}s]",
                 spectra.len(),
                 prior.anchors(),
@@ -168,8 +206,8 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
         }
         None => log::info!(
             target: "dia-rt-rank",
-            "no RT prior: {} anchors at q <= {DIA_RT_CAL_Q} from {searched} sample spectra (at \
-             least {} needed); the vote cut ranks by votes [{:.1}s]",
+            "no RT prior: {} anchors at q <= {DIA_RT_CAL_Q}{ranked} from {searched} sample \
+             spectra (at least {} needed); the vote cut ranks by votes [{:.1}s]",
             anchors.len(),
             search::dia::MIN_ANCHORS,
             t.elapsed().as_secs_f64()
@@ -298,7 +336,10 @@ impl FragmentErrorMeasurer {
         let queues = sample_queues(prepared, &sample, prepared.params, index_span_da);
         let mut result = search::fragments::error::measure_on_queues(prepared, &sample, &queues);
         if prepared.params.dia
-            && matches!(result, Err(search::fragments::error::NotMeasured::TooFewPsms { .. }))
+            && matches!(
+                result,
+                Err(search::fragments::error::NotMeasured::TooFewPsms { .. })
+            )
         {
             let wide = mid_mass_sample(&refs, DIA_OFFSET_SCAN_SPECTRA);
             if let Some(m) = measure_dia_offset_scan(prepared, &wide, index_span_da) {
@@ -386,7 +427,10 @@ fn trial_fragment_model(offset_ppm: f64) -> scoring_crate::psm::FragmentErrorMod
 pub(super) fn trial_fragment_offsets(window_ppm: f64) -> (f64, Vec<f64>) {
     let step = trial_fragment_model(0.0).feature_tolerance_ppm();
     let steps = (window_ppm / step).floor() as i32;
-    (step, (-steps..=steps).map(|k| f64::from(k) * step).collect())
+    (
+        step,
+        (-steps..=steps).map(|k| f64::from(k) * step).collect(),
+    )
 }
 
 /// The fragment error of a DIA run whose masses sit too far off for the plain measurement: the

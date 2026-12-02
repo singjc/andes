@@ -245,13 +245,11 @@ fn build_batch(
             Some((_, l, value)) => {
                 label.append_value(l);
                 intensity.append_option(value.total_intensity.map(|v| v as f32));
-                let named: Vec<(&str, f64)> = [
-                    (TOTAL_INTENSITY, value.total_intensity),
-                    (TOP3, value.top3),
-                ]
-                .into_iter()
-                .filter_map(|(n, v)| v.map(|v| (n, v)))
-                .collect();
+                let named: Vec<(&str, f64)> =
+                    [(TOTAL_INTENSITY, value.total_intensity), (TOP3, value.top3)]
+                        .into_iter()
+                        .filter_map(|(n, v)| v.map(|v| (n, v)))
+                        .collect();
                 if named.is_empty() {
                     additional.append(false);
                 } else {
@@ -625,21 +623,45 @@ mod tests {
         };
         let mut q = ProteinQuant::new();
         let l: Vec<String> = vec!["TMT126".into(), "TMT127N".into()];
-        for (pep, v) in [("A", [40.0, 4.0]), ("B", [30.0, 0.0]), ("C", [20.0, 2.0]), ("D", [10.0, 1.0])] {
+        for (pep, v) in [
+            ("A", [40.0, 4.0]),
+            ("B", [30.0, 0.0]),
+            ("C", [20.0, 2.0]),
+            ("D", [10.0, 1.0]),
+        ] {
             q.add("P1", "plex2", "p2_f1", pep, &l, &v).unwrap();
         }
         q.add("P1", "plex1", "p1_f2", "A", &l, &[5.0, 6.0]).unwrap();
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("exp.pg.parquet");
-        write_pg_parquet(&path, &inf, &["p1_f2".into(), "p2_f1".into()], false, 0.01, None, Some(&q)).unwrap();
+        write_pg_parquet(
+            &path,
+            &inf,
+            &["p1_f2".into(), "p2_f1".into()],
+            false,
+            0.01,
+            None,
+            Some(&q),
+        )
+        .unwrap();
         let file = std::fs::File::open(&path).unwrap();
         let builder = ParquetRecordBatchReaderBuilder::try_new(file).unwrap();
-        assert_eq!(builder.schema().metadata()["andes_protein_quant_version"], PROTEIN_QUANT_VERSION);
+        assert_eq!(
+            builder.schema().metadata()["andes_protein_quant_version"],
+            PROTEIN_QUANT_VERSION
+        );
         let batch = builder.build().unwrap().next().unwrap().unwrap();
-        assert_eq!(batch.num_rows(), 6, "P1: 2 plexes x 2 channels; P2 and the decoy: one row each");
+        assert_eq!(
+            batch.num_rows(),
+            6,
+            "P1: 2 plexes x 2 channels; P2 and the decoy: one row each"
+        );
         let col = |n: &str| batch.column(batch.schema().index_of(n).unwrap()).clone();
         let ids = col("pg_id");
-        assert_eq!(ids.as_any().downcast_ref::<Int64Array>().unwrap().values(), &[1, 2, 3, 4, 5, 6]);
+        assert_eq!(
+            ids.as_any().downcast_ref::<Int64Array>().unwrap().values(),
+            &[1, 2, 3, 4, 5, 6]
+        );
         let label = col("label");
         let label = label.as_any().downcast_ref::<StringArray>().unwrap();
         assert_eq!(
@@ -650,22 +672,53 @@ mod tests {
         let runs = col("grouped_runs");
         let runs = runs.as_any().downcast_ref::<ListArray>().unwrap();
         let first = runs.value(0);
-        assert_eq!(first.as_any().downcast_ref::<StringArray>().unwrap().value(0), "p1_f2");
-        assert_eq!(runs.value(4).len(), 2, "an identification row keeps every run");
+        assert_eq!(
+            first
+                .as_any()
+                .downcast_ref::<StringArray>()
+                .unwrap()
+                .value(0),
+            "p1_f2"
+        );
+        assert_eq!(
+            runs.value(4).len(),
+            2,
+            "an identification row keeps every run"
+        );
         let it = col("intensity");
-        let it = it.as_any().downcast_ref::<arrow::array::Float32Array>().unwrap();
+        let it = it
+            .as_any()
+            .downcast_ref::<arrow::array::Float32Array>()
+            .unwrap();
         assert_eq!((it.value(0), it.value(1)), (5.0, 6.0));
         assert_eq!((it.value(2), it.value(3)), (100.0, 7.0));
         let ai = col("additional_intensities");
         let ai = ai.as_any().downcast_ref::<ListArray>().unwrap();
         let entry = ai.value(3);
         let entry = entry.as_any().downcast_ref::<StructArray>().unwrap();
-        let pairs = entry.column(1).as_any().downcast_ref::<ListArray>().unwrap().value(0);
+        let pairs = entry
+            .column(1)
+            .as_any()
+            .downcast_ref::<ListArray>()
+            .unwrap()
+            .value(0);
         let pairs = pairs.as_any().downcast_ref::<StructArray>().unwrap();
-        let names = pairs.column(0).as_any().downcast_ref::<StringArray>().unwrap();
-        let values = pairs.column(1).as_any().downcast_ref::<arrow::array::Float32Array>().unwrap();
+        let names = pairs
+            .column(0)
+            .as_any()
+            .downcast_ref::<StringArray>()
+            .unwrap();
+        let values = pairs
+            .column(1)
+            .as_any()
+            .downcast_ref::<arrow::array::Float32Array>()
+            .unwrap();
         assert_eq!((names.value(0), values.value(0)), (TOTAL_INTENSITY, 7.0));
-        assert_eq!((names.value(1), values.value(1)), (TOP3, 3.0), "TMT127N averages A and C of the top three A, B, C; B has no value");
+        assert_eq!(
+            (names.value(1), values.value(1)),
+            (TOP3, 3.0),
+            "TMT127N averages A and C of the top three A, B, C; B has no value"
+        );
         assert!(ai.is_null(4));
     }
 }

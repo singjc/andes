@@ -10,11 +10,11 @@ use scoring_crate::RankScorer;
 use crate::candidates::Candidate;
 use crate::decoy::{build_search_db, whole_sequence_decoy_db, DecoyStrategy};
 use crate::engine::PreparedSearch;
+use crate::index::SearchIndex;
+use crate::params::SearchParams;
 use crate::psm::TopNQueue;
 use crate::refinement::config::RefineConfig;
 pub use crate::refinement::mods::{mod_count_and_class, refinement_aa_set};
-use crate::index::SearchIndex;
-use crate::params::SearchParams;
 use crate::tdc::{confident_target_indices, ScoredLabel};
 
 #[allow(dead_code)]
@@ -511,11 +511,8 @@ pub fn run_refinement(
                 continue;
             }
             let pep = &refine_candidates[psm.primary_candidate_idx() as usize].peptide;
-            if crate::mimics::fits_better(
-                pep,
-                crate::mimics::mod_shift_da(pep),
-                psm.mass_error_ppm,
-            ) {
+            if crate::mimics::fits_better(pep, crate::mimics::mod_shift_da(pep), psm.mass_error_ppm)
+            {
                 isotope_mimics += 1;
                 continue;
             }

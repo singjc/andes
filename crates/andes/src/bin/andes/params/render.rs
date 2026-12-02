@@ -427,7 +427,10 @@ fn default_cell(arg: &Arg, p: &ParamSpec) -> String {
 /// The short help, then the paragraphs the long help adds after it, whitespace collapsed.
 fn description(arg: &Arg) -> String {
     let mut text = collapsed(&help_of(arg));
-    let long = arg.get_long_help().map(ToString::to_string).unwrap_or_default();
+    let long = arg
+        .get_long_help()
+        .map(ToString::to_string)
+        .unwrap_or_default();
     for paragraph in long.split("\n\n").skip(1) {
         let paragraph = collapsed(paragraph);
         if !paragraph.is_empty() {
@@ -454,7 +457,10 @@ fn heading_rank(heading: &str) -> usize {
 pub fn docs_reference() -> String {
     let cmd = command();
     let mut tables: Vec<(String, Vec<String>)> = Vec::new();
-    for arg in cmd.get_arguments().filter(|a| !is_builtin(a) && !a.is_hide_set()) {
+    for arg in cmd
+        .get_arguments()
+        .filter(|a| !is_builtin(a) && !a.is_hide_set())
+    {
         let Some(p) = PARAMS.iter().find(|p| arg.get_id() == p.id) else {
             continue;
         };

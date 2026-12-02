@@ -97,10 +97,12 @@ pub(crate) fn run(args: DatabaseCmdArgs) -> Result<(), Box<dyn std::error::Error
             .iter()
             .any(|d| d.is_non_specific() || d.num_tolerable_termini < 2)
     {
-        return Err("--decoy-strategy mutate needs fully specific digests: a semi- or \
+        return Err(
+            "--decoy-strategy mutate needs fully specific digests: a semi- or \
                     non-specific search reads sub-sequences of each decoy segment, and the ones \
                     without the changed residue are also target peptides."
-            .into());
+                .into(),
+        );
     }
     if input::DatabaseFormat::of_path(&args.fasta) != input::DatabaseFormat::Fasta {
         return Err(format!(
@@ -114,7 +116,9 @@ pub(crate) fn run(args: DatabaseCmdArgs) -> Result<(), Box<dyn std::error::Error
     let marked = targets
         .proteins
         .iter()
-        .filter(|p| search::decoy::is_decoy_accession_affix(&p.accession, &args.decoy_prefix, suffix))
+        .filter(|p| {
+            search::decoy::is_decoy_accession_affix(&p.accession, &args.decoy_prefix, suffix)
+        })
         .count();
     if marked > 0 {
         return Err(format!(
@@ -174,9 +178,9 @@ pub(crate) fn run(args: DatabaseCmdArgs) -> Result<(), Box<dyn std::error::Error
     let mut rows = Vec::new();
     for d in &digests {
         let by_length = search::decoy::peptide_overlap(&targets, &built.decoys, d);
-        let (n, shared) = by_length
-            .iter()
-            .fold((0, 0), |(n, s), r| (n + r.decoy_peptides, s + r.shared_peptides));
+        let (n, shared) = by_length.iter().fold((0, 0), |(n, s), r| {
+            (n + r.decoy_peptides, s + r.shared_peptides)
+        });
         log::info!(target: "database",
             "{}: {shared} of {n} distinct decoy peptides equal a target peptide (I = L, {:.4} %)",
             describe(std::slice::from_ref(d)),
@@ -272,8 +276,8 @@ pub(crate) fn prebuilt_settings(
         return Ok(None);
     }
     let s = decoys::read_settings(&path)?;
-    let fasta = search::decoy::file_sha256(database)
-        .map_err(|e| format!("{}: {e}", database.display()))?;
+    let fasta =
+        search::decoy::file_sha256(database).map_err(|e| format!("{}: {e}", database.display()))?;
     if fasta != s.fasta_sha256 {
         return Err(format!(
             "{} changed after andes database wrote it (its SHA-256 is not the one in {}); \
@@ -293,7 +297,11 @@ pub(crate) fn prebuilt_settings(
         s.decoy_strategy.clone(),
         search.strategy.name().to_string(),
     );
-    field("--decoy-seed", s.decoy_seed.to_string(), search.seed.to_string());
+    field(
+        "--decoy-seed",
+        s.decoy_seed.to_string(),
+        search.seed.to_string(),
+    );
     field(
         "--decoy-prefix",
         s.decoy_prefix.clone(),
@@ -313,8 +321,16 @@ pub(crate) fn prebuilt_settings(
             b.specificity.clone(),
             run.specificity.clone(),
         );
-        field("--min-length", b.min_length.to_string(), run.min_length.to_string());
-        field("--max-length", b.max_length.to_string(), run.max_length.to_string());
+        field(
+            "--min-length",
+            b.min_length.to_string(),
+            run.min_length.to_string(),
+        );
+        field(
+            "--max-length",
+            b.max_length.to_string(),
+            run.max_length.to_string(),
+        );
         field(
             "--max-missed-cleavages",
             b.max_missed_cleavages.to_string(),
@@ -368,8 +384,7 @@ mod tests {
         let fasta = dir.join("td.fasta");
         std::fs::write(&fasta, ">P1\nPEPTIDEK\n>XXX_P1\nEDITPEPK\n").unwrap();
         let sha = search::decoy::file_sha256(&fasta).unwrap();
-        decoys::write_settings(&decoys::settings_path(&fasta), &settings(sha))
-            .unwrap();
+        decoys::write_settings(&decoys::settings_path(&fasta), &settings(sha)).unwrap();
         fasta
     }
 
@@ -422,13 +437,19 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let fasta = written(dir.path());
         let e = check(&fasta, DecoyStrategy::Shuffle, &Proteases::default()).unwrap_err();
-        assert!(e.contains("--decoy-strategy: database reverse, search shuffle"), "{e}");
+        assert!(
+            e.contains("--decoy-strategy: database reverse, search shuffle"),
+            "{e}"
+        );
         let glyco = Proteases {
             max_missed_cleavages: 3,
             ..Proteases::default()
         };
         let e = check(&fasta, DecoyStrategy::Reverse, &glyco).unwrap_err();
-        assert!(e.contains("--max-missed-cleavages: database 2, search 3"), "{e}");
+        assert!(
+            e.contains("--max-missed-cleavages: database 2, search 3"),
+            "{e}"
+        );
         assert!(!e.contains("--enzyme:"), "{e}");
         assert!(e.contains("1 further digest"), "{e}");
     }

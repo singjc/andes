@@ -298,10 +298,7 @@ fn apply_offset_group_fdr(
                 .map(|c| format!("{} {}/{} {}", c.class, c.targets, c.decoys, c.method.name()))
                 .collect();
             if counts.len() > LOGGED_OFFSET_GROUPS {
-                line.push(format!(
-                    "and {} more",
-                    counts.len() - LOGGED_OFFSET_GROUPS
-                ));
+                line.push(format!("and {} more", counts.len() - LOGGED_OFFSET_GROUPS));
             }
             log::info!(
                 target: "rescore",

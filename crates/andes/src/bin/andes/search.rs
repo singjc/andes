@@ -4,8 +4,8 @@
 
 mod calibrate;
 mod collect;
-mod files;
 mod entrapment;
+mod files;
 mod finish;
 mod outputs;
 mod rescored;
@@ -204,7 +204,9 @@ pub(crate) fn run(
     prepared.params = &params;
     let file_calibrations = setup::file_calibrations(&file_params, &run_ends);
 
-    trace.clock.stage(if cli.refine { "refine" } else { "post-search" });
+    trace
+        .clock
+        .stage(if cli.refine { "refine" } else { "post-search" });
     let Some((spectra, mut queues, refine_output)) = post_search(
         &PostSearch {
             t_phase,

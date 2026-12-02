@@ -15,9 +15,9 @@ use model::mass::{ISOTOPE, PROTON};
 use model::spectrum::Spectrum;
 use model::tolerance::{PrecursorTolerance, Tolerance};
 use search::candidates::Candidate;
-use search::psm::{PsmMatch, TopNQueue};
 use search::index::SearchIndex;
 use search::params::SearchParams;
+use search::psm::{PsmMatch, TopNQueue};
 
 use crate::percolator::PercolatorPsm;
 use crate::pin::{
@@ -85,7 +85,14 @@ pub fn write_qpx(
     }
     std::fs::create_dir_all(out_dir)?;
 
-    let competed_away = omitted_psm_rows(spectra, queues, candidates, rescore, rescore_decoys, excluded)?;
+    let competed_away = omitted_psm_rows(
+        spectra,
+        queues,
+        candidates,
+        rescore,
+        rescore_decoys,
+        excluded,
+    )?;
 
     let mut row_offset = 0usize;
     let batches = spectra
@@ -493,13 +500,15 @@ fn build_psms_batch(
             sequence.append_value(bare_sequence(cand));
             peptidoform.append_value(peptidoform_string(cand));
             let localized = ipf.and_then(|m| {
-                m.get(&format_spec_id(&spec_id_str, scan_num, ranks[hit], hit, multi_row))
+                m.get(&format_spec_id(
+                    &spec_id_str,
+                    scan_num,
+                    ranks[hit],
+                    hit,
+                    multi_row,
+                ))
             });
-            append_modifications_scored(
-                &mut modifications,
-                cand,
-                localized.map(|l| &l.site_probs),
-            );
+            append_modifications_scored(&mut modifications, cand, localized.map(|l| &l.site_probs));
             precursor_charge.append_value(psm.charge_used as i32);
             match matched {
                 Some(p) => pep.append_value(p.pep),
@@ -1431,11 +1440,19 @@ mod rescore_join_tests {
         let list: ListArray = b.finish();
         let structs = list.value(0);
         let structs = structs.as_any().downcast_ref::<StructArray>().unwrap();
-        let positions = structs.column(2).as_any().downcast_ref::<ListArray>().unwrap();
+        let positions = structs
+            .column(2)
+            .as_any()
+            .downcast_ref::<ListArray>()
+            .unwrap();
         let score_of = |i: usize| {
             let entry = positions.value(i);
             let entry = entry.as_any().downcast_ref::<StructArray>().unwrap();
-            let scores = entry.column(2).as_any().downcast_ref::<ListArray>().unwrap();
+            let scores = entry
+                .column(2)
+                .as_any()
+                .downcast_ref::<ListArray>()
+                .unwrap();
             if scores.is_null(0) {
                 return None;
             }
@@ -1450,7 +1467,10 @@ mod rescore_join_tests {
             Some((name.value(0).to_string(), v.value(0)))
         };
         assert_eq!(score_of(0), None);
-        assert_eq!(score_of(1), Some(("ipf_site_probability".to_string(), 0.97)));
+        assert_eq!(
+            score_of(1),
+            Some(("ipf_site_probability".to_string(), 0.97))
+        );
         assert_eq!(score_of(2), None);
     }
 }

@@ -184,9 +184,10 @@ fn ms1_linked_parallel_read_matches_the_chunked_reader() {
         );
         for piece in [1_000u64, 7_919, 65_536, 1 << 30] {
             for threads in [1, 3] {
-                let read = read_ms1_linked_in_pieces(&path, threads, (context, noise, false), piece)
-                    .expect("read")
-                    .expect("no parse error");
+                let read =
+                    read_ms1_linked_in_pieces(&path, threads, (context, noise, false), piece)
+                        .expect("read")
+                        .expect("no parse error");
                 let what = format!("piece {piece}, {threads} threads");
                 let got: Vec<String> = read.spectra.iter().map(|s| format!("{s:?}")).collect();
                 assert_eq!(got, spectra, "{what}");
@@ -253,7 +254,10 @@ fn ms1_linked_piece_read_with_ms3_matches_the_streamed_reader() {
         .with_product_scan_capture(true)
         .with_scan_context_capture(true)
         .with_noise_capture(true);
-    let spectra: Vec<String> = reader.by_ref().map(|s| format!("{:?}", s.expect("parse"))).collect();
+    let spectra: Vec<String> = reader
+        .by_ref()
+        .map(|s| format!("{:?}", s.expect("parse")))
+        .collect();
     let run_ms1 = reader.take_run_ms1();
     let products = reader.take_product_scans();
     let contexts = reader.take_scan_contexts();

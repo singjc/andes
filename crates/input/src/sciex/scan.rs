@@ -448,7 +448,10 @@ mod tests {
         blk.extend_from_slice(&[0xff, 0xff, 0xff, 0xff]);
         let pts = decode_scan_block(&blk);
         let ticks: Vec<u32> = pts.iter().map(|p| p.tick).collect();
-        assert_eq!(ticks, vec![0xFFFF_FFF0, 0xFFFF_FFF4, 0xFFFF_FFF8, 0xFFFF_FFFC]);
+        assert_eq!(
+            ticks,
+            vec![0xFFFF_FFF0, 0xFFFF_FFF4, 0xFFFF_FFF8, 0xFFFF_FFFC]
+        );
         assert!(ticks.windows(2).all(|w| w[0] < w[1]));
         let cal = TofCalParams {
             a: 0.0007018860047,

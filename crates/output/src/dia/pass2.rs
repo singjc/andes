@@ -102,7 +102,11 @@ pub fn write_pass2(path: &Path, t: &Pass2Table) -> Result<(), String> {
 }
 
 /// Writes a pass-2 table with extra key-value metadata (e.g. the rescoring settings of a run).
-pub fn write_pass2_with(path: &Path, t: &Pass2Table, meta: &[(&str, String)]) -> Result<(), String> {
+pub fn write_pass2_with(
+    path: &Path,
+    t: &Pass2Table,
+    meta: &[(&str, String)],
+) -> Result<(), String> {
     let sch = schema(&t.features);
     let n = t.len();
     for (name, len) in [
@@ -228,18 +232,31 @@ pub fn read_pass2_keys(path: &Path, features: [&str; 2]) -> Result<Pass2Keys, St
     let mut t = Pass2Keys::default();
     for b in reader {
         let b = b.map_err(|e| err(&e))?;
-        let bad = |n: &str| format!("{}: column {n} is missing or has the wrong type", path.display());
+        let bad = |n: &str| {
+            format!(
+                "{}: column {n} is missing or has the wrong type",
+                path.display()
+            )
+        };
         let get = |n: &str| b.column_by_name(n).map(|c| c.as_any());
-        let decoy = get("decoy").and_then(|c| c.downcast_ref::<BooleanArray>()).ok_or_else(|| bad("decoy"))?;
-        let charge = get("charge").and_then(|c| c.downcast_ref::<UInt8Array>()).ok_or_else(|| bad("charge"))?;
-        let pep = get("peptide").and_then(|c| c.downcast_ref::<StringArray>()).ok_or_else(|| bad("peptide"))?;
+        let decoy = get("decoy")
+            .and_then(|c| c.downcast_ref::<BooleanArray>())
+            .ok_or_else(|| bad("decoy"))?;
+        let charge = get("charge")
+            .and_then(|c| c.downcast_ref::<UInt8Array>())
+            .ok_or_else(|| bad("charge"))?;
+        let pep = get("peptide")
+            .and_then(|c| c.downcast_ref::<StringArray>())
+            .ok_or_else(|| bad("peptide"))?;
         for i in 0..b.num_rows() {
             t.decoy.push(decoy.value(i));
             t.charge.push(charge.value(i));
             t.peptide.push(pep.value(i).to_string());
         }
         for (k, n) in features.iter().enumerate() {
-            let a = get(n).and_then(|c| c.downcast_ref::<Float32Array>()).ok_or_else(|| bad(n))?;
+            let a = get(n)
+                .and_then(|c| c.downcast_ref::<Float32Array>())
+                .ok_or_else(|| bad(n))?;
             t.features[k].extend(a.values().iter().copied());
         }
     }
@@ -287,14 +304,30 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         };
         let down = |n: &str| col(n).map(|c| c.as_any());
         let bad = |n: &str| format!("{}: column {n} has the wrong type", path.display());
-        let sid = down("spec_id")?.downcast_ref::<StringArray>().ok_or_else(|| bad("spec_id"))?;
-        let run = down("run")?.downcast_ref::<UInt32Array>().ok_or_else(|| bad("run"))?;
-        let decoy = down("decoy")?.downcast_ref::<BooleanArray>().ok_or_else(|| bad("decoy"))?;
-        let charge = down("charge")?.downcast_ref::<UInt8Array>().ok_or_else(|| bad("charge"))?;
-        let pep = down("peptide")?.downcast_ref::<StringArray>().ok_or_else(|| bad("peptide"))?;
-        let prot = down("proteins")?.downcast_ref::<StringArray>().ok_or_else(|| bad("proteins"))?;
-        let seq = down("seq")?.downcast_ref::<StringArray>().ok_or_else(|| bad("seq"))?;
-        let mz = down("prec_mz")?.downcast_ref::<Float64Array>().ok_or_else(|| bad("prec_mz"))?;
+        let sid = down("spec_id")?
+            .downcast_ref::<StringArray>()
+            .ok_or_else(|| bad("spec_id"))?;
+        let run = down("run")?
+            .downcast_ref::<UInt32Array>()
+            .ok_or_else(|| bad("run"))?;
+        let decoy = down("decoy")?
+            .downcast_ref::<BooleanArray>()
+            .ok_or_else(|| bad("decoy"))?;
+        let charge = down("charge")?
+            .downcast_ref::<UInt8Array>()
+            .ok_or_else(|| bad("charge"))?;
+        let pep = down("peptide")?
+            .downcast_ref::<StringArray>()
+            .ok_or_else(|| bad("peptide"))?;
+        let prot = down("proteins")?
+            .downcast_ref::<StringArray>()
+            .ok_or_else(|| bad("proteins"))?;
+        let seq = down("seq")?
+            .downcast_ref::<StringArray>()
+            .ok_or_else(|| bad("seq"))?;
+        let mz = down("prec_mz")?
+            .downcast_ref::<Float64Array>()
+            .ok_or_else(|| bad("prec_mz"))?;
         for i in 0..b.num_rows() {
             t.spec_id.push(sid.value(i).to_string());
             t.run.push(run.value(i));
@@ -306,7 +339,9 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
             t.prec_mz.push(mz.value(i));
         }
         for (n, v) in t.features.iter_mut() {
-            let a = down(n)?.downcast_ref::<Float32Array>().ok_or_else(|| bad(n))?;
+            let a = down(n)?
+                .downcast_ref::<Float32Array>()
+                .ok_or_else(|| bad(n))?;
             v.extend(a.values().iter().copied());
             debug_assert_eq!(a.null_count(), 0);
         }
@@ -316,7 +351,10 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         ] {
             match b.column_by_name(n) {
                 Some(c) => {
-                    let a = c.as_any().downcast_ref::<Float64Array>().ok_or_else(|| bad(n))?;
+                    let a = c
+                        .as_any()
+                        .downcast_ref::<Float64Array>()
+                        .ok_or_else(|| bad(n))?;
                     v.extend((0..a.len()).map(|i| a.is_valid(i).then(|| a.value(i))));
                 }
                 None => v.extend(std::iter::repeat_n(None, b.num_rows())),
@@ -346,7 +384,11 @@ mod tests {
             run: vec![0, 0, 1],
             decoy: vec![false, true, false],
             charge: vec![2, 3, 2],
-            peptide: vec!["-.PEPTIDEK.-".into(), "-.EPTPIDEK.-".into(), "-.PEPTIDEK.-".into()],
+            peptide: vec![
+                "-.PEPTIDEK.-".into(),
+                "-.EPTPIDEK.-".into(),
+                "-.PEPTIDEK.-".into(),
+            ],
             proteins: vec!["P1".into(), "XXX_P1".into(), "P1".into()],
             seq: vec!["PEPTIDEK".into(), "EPTPIDEK".into(), "PEPTIDEK".into()],
             prec_mz: vec![464.7, 310.1, 464.7],
@@ -394,7 +436,11 @@ mod tests {
         assert_eq!(r.features.len(), 1);
         assert_eq!(r.feature("p2_rtstar").unwrap(), &[10.1, 11.0, 10.2]);
         assert_eq!(r.len(), 3);
-        assert_eq!(r.quant_frag, table().quant_frag, "quantities are read with any projection");
+        assert_eq!(
+            r.quant_frag,
+            table().quant_frag,
+            "quantities are read with any projection"
+        );
     }
 
     #[test]
@@ -412,6 +458,9 @@ mod tests {
         assert_eq!(r.quant_ms1, vec![None; 3]);
         assert_eq!(r.quant_n_frag, vec![0; 3]);
         t.quant_frag = vec![Some(1.0)];
-        assert!(write_pass2(&p, &t).is_err(), "a quantity column of the wrong length");
+        assert!(
+            write_pass2(&p, &t).is_err(),
+            "a quantity column of the wrong length"
+        );
     }
 }

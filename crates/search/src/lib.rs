@@ -24,20 +24,18 @@ pub mod tdc;
 
 pub use candidates::enumerate_candidates;
 pub use decoy::{decoy_db, normalize_decoy_prefix, DEFAULT_DECOY_PREFIX};
-pub use precursor::prepass::{
-    apply_shift_for_mode, apply_tightened_precursor_tolerance, build_spec_keys,
-    learn_calibration_stats, prepass_search_params, run_by_file, CalibrationStats,
-    FileCalibration, SpecKey,
-};
-pub use engine::{
-    coisolation_pass, match_spectra, PreparedSearch, ScorerLoader,
-};
+pub use engine::{coisolation_pass, match_spectra, PreparedSearch, ScorerLoader};
+pub use index::SearchIndex;
+pub use params::{ScoreMode, SearchParams};
 pub use precursor::calibration::{
     adjusted_observed_neutral_mass, robust_sigma_ppm, tightened_tolerance_ppm, PrecursorCalMode,
 };
 pub use precursor::matching::{matches_precursor, MassError};
+pub use precursor::prepass::{
+    apply_shift_for_mode, apply_tightened_precursor_tolerance, build_spec_keys,
+    learn_calibration_stats, prepass_search_params, run_by_file, CalibrationStats, FileCalibration,
+    SpecKey,
+};
 pub use psm::{PsmFeatures, PsmMatch, TopNQueue};
 pub use refinement::config::{RefineConfig, RefineMod};
-pub use index::SearchIndex;
-pub use params::{ScoreMode, SearchParams};
 pub use tdc::{confident_target_indices, ScoredLabel};

@@ -625,7 +625,11 @@ mod tests {
         assert!(forms.len() <= MAX_PLACEMENTS && forms.len() > 1);
         assert!(forms.iter().any(|p| same_form(p, &input)));
         let disp = |sites: &[usize]| -> usize {
-            sites.iter().zip([8usize, 10, 12, 14]).map(|(s, o)| s.abs_diff(o)).sum()
+            sites
+                .iter()
+                .zip([8usize, 10, 12, 14])
+                .map(|(s, o)| s.abs_diff(o))
+                .sum()
         };
         let kept: std::collections::HashSet<Vec<usize>> =
             forms.iter().map(modified_sites).collect();

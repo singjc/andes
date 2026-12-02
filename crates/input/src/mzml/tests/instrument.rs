@@ -316,7 +316,10 @@ fn the_generic_sciex_model_with_a_declared_tof_analyzer_is_tof() {
     let ic = sciex_ic_with_analyzers(
         "MS:1000121",
         "SCIEX instrument model",
-        &[("MS:1000081", "quadrupole"), ("MS:1000084", "time-of-flight")],
+        &[
+            ("MS:1000081", "quadrupole"),
+            ("MS:1000084", "time-of-flight"),
+        ],
     );
     assert_eq!(detected(&ic), Some(InstrumentType::TOF));
 }
@@ -339,7 +342,10 @@ fn a_qtrap_6500_model_is_not_tof_and_a_tripletof_6600_model_is() {
     let ic = sciex_ic_with_analyzers(
         "MS:1002533",
         "TripleTOF 6600",
-        &[("MS:1000081", "quadrupole"), ("MS:1000084", "time-of-flight")],
+        &[
+            ("MS:1000081", "quadrupole"),
+            ("MS:1000084", "time-of-flight"),
+        ],
     );
     assert_eq!(detected(&ic), Some(InstrumentType::TOF));
 }

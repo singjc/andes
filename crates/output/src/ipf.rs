@@ -50,7 +50,11 @@ pub fn localize_psms(
             let total: f64 = loc.forms.iter().sum();
             let mut site_prob: std::collections::BTreeMap<(u16, &str), f64> = Default::default();
             for (k, sites) in e.forms.iter().enumerate() {
-                let w = if total > 0.0 { loc.forms[k] / total } else { 0.0 };
+                let w = if total > 0.0 {
+                    loc.forms[k] / total
+                } else {
+                    0.0
+                };
                 for (&s, m) in sites.iter().zip(&e.mods[k]) {
                     *site_prob.entry((s + 1, m.name.as_str())).or_default() += w;
                 }
@@ -152,7 +156,13 @@ pub fn sites_label(sites: &[(u16, String)], r: &IpfRow) -> String {
     let named = mixed_mods(r);
     sites
         .iter()
-        .map(|(s, m)| if named { format!("{s}[{m}]") } else { s.to_string() })
+        .map(|(s, m)| {
+            if named {
+                format!("{s}[{m}]")
+            } else {
+                s.to_string()
+            }
+        })
         .collect::<Vec<_>>()
         .join(";")
 }
@@ -275,12 +285,26 @@ mod tests {
         }
         let (rows, _) = localize_psms(&map, &evidence, false);
         let r = rows.iter().find(|r| r.psm_id == "r_0").unwrap();
-        assert_eq!(r.reported_sites, vec![(2, "Methyl".into()), (5, "Dimethyl".into())]);
-        assert_eq!(r.best_sites, vec![(2, "Dimethyl".into()), (5, "Methyl".into())]);
+        assert_eq!(
+            r.reported_sites,
+            vec![(2, "Methyl".into()), (5, "Dimethyl".into())]
+        );
+        assert_eq!(
+            r.best_sites,
+            vec![(2, "Dimethyl".into()), (5, "Methyl".into())]
+        );
         let prob = |s: u16, m: &str| {
-            r.site_probs.iter().find(|x| x.0 == s && x.1 == m).map(|x| x.2).unwrap()
+            r.site_probs
+                .iter()
+                .find(|x| x.0 == s && x.1 == m)
+                .map(|x| x.2)
+                .unwrap()
         };
-        assert!(prob(2, "Dimethyl") > 0.9 && prob(2, "Methyl") < 0.1, "{:?}", r.site_probs);
+        assert!(
+            prob(2, "Dimethyl") > 0.9 && prob(2, "Methyl") < 0.1,
+            "{:?}",
+            r.site_probs
+        );
         assert!((prob(2, "Dimethyl") + prob(2, "Methyl") - 1.0).abs() < 1e-9);
         assert_eq!(sites_label(&r.best_sites, r), "2[Dimethyl];5[Methyl]");
         let q = qpx_map(&rows);

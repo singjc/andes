@@ -45,9 +45,7 @@ pub(crate) fn optimize_parameters(
     ) {
         Ok(p) => p,
         Err(e) => {
-            log::warn!(
-                "cannot prepare the sample search: {e}; keeping the resolved parameters"
-            );
+            log::warn!("cannot prepare the sample search: {e}; keeping the resolved parameters");
             return;
         }
     };
@@ -201,14 +199,17 @@ fn evaluate(
     prepared.sync_materialized_candidates();
     let pin = rescorer.dir.join("optimize.pin");
     let mut file = std::io::BufWriter::new(std::fs::File::create(&pin).ok()?);
-    output::write_pin_to(&mut file, sample, &queues, &prepared.candidates, params, idx).ok()?;
+    output::write_pin_to(
+        &mut file,
+        sample,
+        &queues,
+        &prepared.candidates,
+        params,
+        idx,
+    )
+    .ok()?;
     file.flush().ok()?;
     drop(file);
     let targets = output::run_percolator_pooled(&rescorer.backend, &pin, &rescorer.args).ok()?;
-    Some(
-        targets
-            .values()
-            .filter(|p| p.q_value <= OPTIMIZE_Q)
-            .count(),
-    )
+    Some(targets.values().filter(|p| p.q_value <= OPTIMIZE_Q).count())
 }

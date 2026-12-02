@@ -288,7 +288,11 @@ impl ThermoRawReader {
             product: self.capture_product_scans,
             context: self.capture_scan_context,
             noise: self.capture_noise,
-            level: if linked { Some(2) } else { self.ms_level_filter },
+            level: if linked {
+                Some(2)
+            } else {
+                self.ms_level_filter
+            },
         }
     }
 
@@ -396,11 +400,8 @@ impl ThermoRawReader {
 
         let w = p.isolation_window();
         let (lo, tg) = (w.lower(), w.target());
-        let (lo, up) = full_width_isolation_bounds(
-            lo,
-            w.upper(),
-            trailers.isolation_width(raw.ms_level()),
-        );
+        let (lo, up) =
+            full_width_isolation_bounds(lo, w.upper(), trailers.isolation_width(raw.ms_level()));
         let (isolation_lower_offset, isolation_upper_offset, isolation_target_mz) =
             if tg > 0.0 && up > lo {
                 (Some((tg - lo).abs()), Some((up - tg).abs()), Some(tg))

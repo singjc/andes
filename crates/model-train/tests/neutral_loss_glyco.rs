@@ -3,11 +3,9 @@ use model::mass::nominal_from;
 use model::modification::{ModLocation, Modification, ResidueSpec};
 use model::peptide::Peptide;
 use model::spectrum::Spectrum;
-use scoring_crate::params::{
-    FragmentOffsetFrequency, IonType, Param, Partition, SpecDataType,
-};
-use scoring_crate::psm::score::score_psm;
+use scoring_crate::params::{FragmentOffsetFrequency, IonType, Param, Partition, SpecDataType};
 use scoring_crate::psm::rank::RankScorer;
+use scoring_crate::psm::score::score_psm;
 use scoring_crate::psm::spectrum::ScoredSpectrum;
 
 use model::activation::ActivationMethod;

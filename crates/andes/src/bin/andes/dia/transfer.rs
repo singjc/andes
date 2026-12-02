@@ -29,8 +29,7 @@ use model::scan::Ms1Scan;
 use model::Spectrum;
 use onnx_infer::predictors::calibration::RtCalibration;
 use output::dia::nominees::{
-    read_nominee_keys, read_nominee_meta, read_nominees, write_nominees, NomineeRow,
-    NomineeTable,
+    read_nominee_keys, read_nominee_meta, read_nominees, write_nominees, NomineeRow, NomineeTable,
 };
 use output::dia::pass2::{read_pass2_meta, write_pass2_with, Pass2Table};
 use quant::Ms1RunIndex;
@@ -80,7 +79,9 @@ fn nominee_stamp(noms: &[Nominee]) -> String {
     for n in noms {
         h = fnv1a64_extend(h, n.spec_id.bytes().chain(n.peptide.bytes()));
         h = fnv1a64_extend(h, [u8::from(n.decoy), n.charge, u8::from(n.rt_missing)]);
-        for v in [n.prec_mz, n.pred_rt, n.raw_rt, n.apex_rt, n.dia_llr, n.mobility] {
+        for v in [
+            n.prec_mz, n.pred_rt, n.raw_rt, n.apex_rt, n.dia_llr, n.mobility,
+        ] {
             h = fnv1a64_extend(h, v.to_bits().to_le_bytes());
         }
         for &(mz, p) in &n.ions {
@@ -128,7 +129,10 @@ fn decode_rt_cal(s: &str) -> Result<Option<RtCalibration>, String> {
     let mut it = s.split(' ');
     let kind = it.next().unwrap_or_default();
     let v: Vec<f64> = it
-        .map(|x| x.parse::<f64>().map_err(|_| format!("unreadable {RT_CAL_KEY} value {x:?}")))
+        .map(|x| {
+            x.parse::<f64>()
+                .map_err(|_| format!("unreadable {RT_CAL_KEY} value {x:?}"))
+        })
         .collect::<Result<_, _>>()?;
     match (kind, v.len()) {
         ("none", 0) => Ok(None),
@@ -140,7 +144,10 @@ fn decode_rt_cal(s: &str) -> Result<Option<RtCalibration>, String> {
             x: v.iter().step_by(2).copied().collect(),
             y: v.iter().skip(1).step_by(2).copied().collect(),
         })),
-        _ => Err(format!("unreadable {RT_CAL_KEY} metadata {kind:?} with {} values", v.len())),
+        _ => Err(format!(
+            "unreadable {RT_CAL_KEY} metadata {kind:?} with {} values",
+            v.len()
+        )),
     }
 }
 
@@ -247,7 +254,11 @@ pub(crate) fn check_inputs(
     Err(format!(
         "{}: built before run(s) {} were stored again (stale transfer); {again}",
         table.display(),
-        if stale.is_empty() { "of another study".to_string() } else { stale.join(", ") }
+        if stale.is_empty() {
+            "of another study".to_string()
+        } else {
+            stale.join(", ")
+        }
     ))
 }
 
@@ -344,8 +355,16 @@ fn nominees_of(
                 None => t.rt_missing[i],
             },
             raw_rt: t.raw_pred_rt[i],
-            apex_rt: if source.is_some() { f64::NAN } else { t.apex_rt[i] },
-            dia_llr: if source.is_some() { TRANSFER_DIA_LLR } else { t.dia_llr[i] },
+            apex_rt: if source.is_some() {
+                f64::NAN
+            } else {
+                t.apex_rt[i]
+            },
+            dia_llr: if source.is_some() {
+                TRANSFER_DIA_LLR
+            } else {
+                t.dia_llr[i]
+            },
             mobility: t.mobility[i],
             ions: t.ions(i).collect(),
             seq: t.seq[i].as_str().into(),
@@ -591,8 +610,7 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
     );
     let t_p2 = std::time::Instant::now();
     let idx = vec![Some(Ms1RunIndex::new(ms1))];
-    let p2 =
-        crate::dia::pass2::extract(&noms, &spectra, &[spectra.len()], &idx, &[read.shift_ppm]);
+    let p2 = crate::dia::pass2::extract(&noms, &spectra, &[spectra.len()], &idx, &[read.shift_ppm]);
     drop(idx);
     drop(spectra);
     let table = crate::dia::pass2::to_table(&noms, &p2);
@@ -600,13 +618,12 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
     let xfer_kept = table
         .feature(crate::dia::pass2::XFER_COLUMN)
         .map_or(0, |v| v.iter().filter(|&&x| x > 0.5).count());
-    let mut out_meta: Vec<(&str, String)> = read_pass2_meta(
-        &quant_dir.join(PASS2_DIR).join(format!("{stem}.parquet")),
-    )?
-    .into_iter()
-    .filter(|(k, _)| k == crate::dia::study::RESCORE_KEY)
-    .map(|(_, v)| (crate::dia::study::RESCORE_KEY, v))
-    .collect();
+    let mut out_meta: Vec<(&str, String)> =
+        read_pass2_meta(&quant_dir.join(PASS2_DIR).join(format!("{stem}.parquet")))?
+            .into_iter()
+            .filter(|(k, _)| k == crate::dia::study::RESCORE_KEY)
+            .map(|(_, v)| (crate::dia::study::RESCORE_KEY, v))
+            .collect();
     out_meta.push((RUNS_KEY, stems.join("\n")));
     out_meta.push((INPUTS_KEY, inputs.join("\n")));
     let path = xfer_path(quant_dir, stem);
@@ -646,9 +663,17 @@ mod tests {
     fn transfer_matches_keys_across_runs_and_takes_the_best_source() {
         let own: HashSet<u128> = [key("PEPTIDEK", 2, false)].into_iter().collect();
         let mut best = HashMap::new();
-        let src1 = [key("PEPTIDEK", 2, false), key("PEPTIDEK", 3, false), key("AAAK", 2, false)];
+        let src1 = [
+            key("PEPTIDEK", 2, false),
+            key("PEPTIDEK", 3, false),
+            key("AAAK", 2, false),
+        ];
         offer(&mut best, &own, 1, &src1, &[50.0, 5.0, 7.0]);
-        let src2 = [key("PEPTIDEK", 3, false), key("AAAK", 2, false), key("PEPTIDEK", 2, true)];
+        let src2 = [
+            key("PEPTIDEK", 3, false),
+            key("AAAK", 2, false),
+            key("PEPTIDEK", 2, true),
+        ];
         offer(&mut best, &own, 2, &src2, &[9.0, 7.0, -3.0]);
         assert!(!best.contains_key(&key("PEPTIDEK", 2, false)));
         assert_eq!(best[&key("PEPTIDEK", 3, false)], (2, 0, 9.0));
@@ -741,7 +766,10 @@ mod tests {
         assert_eq!(x[0].pred_rt, 21.0, "raw 10 through the receiving run's map");
         assert!(!x[0].rt_missing);
         let own = nominees_of(&t, None, Some(&receiver));
-        assert_eq!(own[0].pred_rt, 33.0, "own nominees keep their own calibrated RT");
+        assert_eq!(
+            own[0].pred_rt, 33.0,
+            "own nominees keep their own calibrated RT"
+        );
         let iso = RtCalibration::Isotonic {
             x: vec![0.0, 20.0],
             y: vec![5.0, 45.0],
@@ -820,7 +848,15 @@ mod tests {
             features: vec![("p2_llr".into(), vec![rt as f32])],
             ..Default::default()
         };
-        crate::dia::study::store_run(quant_dir, &spectrum, &pin, &table, None, &Default::default()).unwrap();
+        crate::dia::study::store_run(
+            quant_dir,
+            &spectrum,
+            &pin,
+            &table,
+            None,
+            &Default::default(),
+        )
+        .unwrap();
     }
 
     #[test]
@@ -848,7 +884,10 @@ mod tests {
         ];
         write_nominees(&path, 0, |_| unreachable!(), &meta).unwrap();
         let e = run_read(&path).err().unwrap();
-        assert!(e.contains(MS1_SHIFT_KEY) && e.contains("search the run again"), "{e}");
+        assert!(
+            e.contains(MS1_SHIFT_KEY) && e.contains("search the run again"),
+            "{e}"
+        );
     }
 
     #[test]

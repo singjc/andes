@@ -224,7 +224,11 @@ fn static_scores(pin: &Pin, a: &Args, is_decoy: &[bool]) -> Result<Vec<f64>, Str
     let norm = identity(nf);
     let fold = folds_by_spectrum(&pin.meta, FOLDS, a.seed);
     let test: Vec<Vec<RowId>> = (0..FOLDS)
-        .map(|f| (0..n as RowId).filter(|&i| fold[i as usize] as usize == f).collect())
+        .map(|f| {
+            (0..n as RowId)
+                .filter(|&i| fold[i as usize] as usize == f)
+                .collect()
+        })
         .collect();
     let all_sets = (1u8 << FOLDS) - 1;
     let mask: Vec<u8> = fold.iter().map(|&f| all_sets & !(1u8 << f)).collect();

@@ -32,7 +32,8 @@ fn csm_rows_are_read_by_header_and_unscored_rows_skipped() {
 #[test]
 fn a_malformed_score_or_missing_pair_is_an_error() {
     let t = tempfile::tempdir().unwrap();
-    let head = "spectrum\tscan\tspec_id\tscore_source\tclass\tlink\tscore\tresidue_pair\tprotein_pair\n";
+    let head =
+        "spectrum\tscan\tspec_id\tscore_source\tclass\tlink\tscore\tresidue_pair\tprotein_pair\n";
     for (name, row, what) in [
         (
             "a.xl.tsv",

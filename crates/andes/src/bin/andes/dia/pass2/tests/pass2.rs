@@ -21,7 +21,11 @@ fn nominee(decoy: bool, llr: f64, ions: Vec<(f64, f32)>) -> Nominee {
     }
 }
 
-fn window(n_cycles: usize, ions: &[f64], on: std::ops::Range<usize>) -> (Vec<Vec<(f64, f32)>>, Vec<f64>) {
+fn window(
+    n_cycles: usize,
+    ions: &[f64],
+    on: std::ops::Range<usize>,
+) -> (Vec<Vec<(f64, f32)>>, Vec<f64>) {
     let mut scans = Vec::new();
     let mut rt = Vec::new();
     for c in 0..n_cycles {
@@ -59,36 +63,91 @@ fn window_of_picks_by_mz_then_mobility_and_breaks_ties_by_first_spectrum() {
     assert_eq!(window_of(&slices, 500.2, 700.0), Some(1));
     assert_eq!(window_of(&slices, 500.2, 750.0), Some(2));
     assert_eq!(window_of(&slices, 500.2, 640.0), Some(0));
-    assert_eq!(window_of(&slices, 500.2, 900.0), Some(2), "nearest slice when none holds it");
-    assert_eq!(window_of(&slices, 500.2, f64::NAN), Some(1), "earliest of equal slices");
-    let fenced = [place(500.0, 1.6, Some((600, 640)), 1), place(501.0, 1.6, Some((650, 700)), 2)];
-    assert_eq!(window_of(&fenced, 500.2, 660.0), Some(1), "the window that holds it");
-    assert_eq!(window_of(&fenced, 503.0, 660.0), None, "outside both isolation ranges");
-    let astral = [place(512.0, 1.6, None, 30), place(500.0, 1.6, None, 7), place(503.0, 1.6, None, 3)];
+    assert_eq!(
+        window_of(&slices, 500.2, 900.0),
+        Some(2),
+        "nearest slice when none holds it"
+    );
+    assert_eq!(
+        window_of(&slices, 500.2, f64::NAN),
+        Some(1),
+        "earliest of equal slices"
+    );
+    let fenced = [
+        place(500.0, 1.6, Some((600, 640)), 1),
+        place(501.0, 1.6, Some((650, 700)), 2),
+    ];
+    assert_eq!(
+        window_of(&fenced, 500.2, 660.0),
+        Some(1),
+        "the window that holds it"
+    );
+    assert_eq!(
+        window_of(&fenced, 503.0, 660.0),
+        None,
+        "outside both isolation ranges"
+    );
+    let astral = [
+        place(512.0, 1.6, None, 30),
+        place(500.0, 1.6, None, 7),
+        place(503.0, 1.6, None, 3),
+    ];
     assert_eq!(window_of(&astral, 501.0, f64::NAN), Some(1));
-    assert_eq!(window_of(&astral, 501.5, f64::NAN), Some(2), "a tie goes to the first spectrum");
+    assert_eq!(
+        window_of(&astral, 501.5, f64::NAN),
+        Some(2),
+        "a tie goes to the first spectrum"
+    );
     assert_eq!(window_of(&astral, 520.0, f64::NAN), None);
 }
 
 #[test]
 fn a_precursor_inside_a_wide_isolation_window_is_placed_in_it() {
     let wide = [place(500.0, 10.0, None, 1), place(520.0, 10.0, None, 2)];
-    assert_eq!(window_of(&wide, 503.0, f64::NAN), Some(0), "3 Th from the centre of a 20 Th window");
+    assert_eq!(
+        window_of(&wide, 503.0, f64::NAN),
+        Some(0),
+        "3 Th from the centre of a 20 Th window"
+    );
     assert_eq!(window_of(&wide, 509.9, f64::NAN), Some(0));
     assert_eq!(window_of(&wide, 512.5, f64::NAN), Some(1));
-    assert_eq!(window_of(&wide, 531.0, f64::NAN), None, "above every window");
+    assert_eq!(
+        window_of(&wide, 531.0, f64::NAN),
+        None,
+        "above every window"
+    );
     let pasef = [
         place(612.5, 12.5, Some((300, 420)), 4),
         place(612.5, 12.5, Some((420, 540)), 9),
         place(637.5, 12.5, Some((300, 420)), 2),
     ];
-    assert_eq!(window_of(&pasef, 621.0, 500.0), Some(1), "the m/z window, then the mobility slice");
+    assert_eq!(
+        window_of(&pasef, 621.0, 500.0),
+        Some(1),
+        "the m/z window, then the mobility slice"
+    );
     assert_eq!(window_of(&pasef, 630.0, 350.0), Some(2));
-    let asym = [Place { centre: 700.0, iso: (699.0, 712.0), mobility: None, first: 0 }];
-    assert_eq!(window_of(&asym, 711.0, f64::NAN), Some(0), "asymmetric offsets");
+    let asym = [Place {
+        centre: 700.0,
+        iso: (699.0, 712.0),
+        mobility: None,
+        first: 0,
+    }];
+    assert_eq!(
+        window_of(&asym, 711.0, f64::NAN),
+        Some(0),
+        "asymmetric offsets"
+    );
     assert_eq!(window_of(&asym, 698.5, f64::NAN), None);
-    let gap = [place(381.42325, 1.0, None, 1), place(383.42416, 1.0, None, 2)];
-    assert_eq!(window_of(&gap, 382.4237, f64::NAN), Some(0), "inside the 0.9 mTh gap");
+    let gap = [
+        place(381.42325, 1.0, None, 1),
+        place(383.42416, 1.0, None, 2),
+    ];
+    assert_eq!(
+        window_of(&gap, 382.4237, f64::NAN),
+        Some(0),
+        "inside the 0.9 mTh gap"
+    );
 }
 
 #[test]
@@ -101,7 +160,10 @@ fn isolation_range_uses_the_offsets_and_falls_back_to_the_reach() {
     };
     assert_eq!(isolation_range(&s), (587.5, 612.5));
     s.isolation_upper_offset = None;
-    assert_eq!(isolation_range(&s), (600.0 - WINDOW_REACH_MZ, 600.0 + WINDOW_REACH_MZ));
+    assert_eq!(
+        isolation_range(&s),
+        (600.0 - WINDOW_REACH_MZ, 600.0 + WINDOW_REACH_MZ)
+    );
 }
 
 fn edge_features(on: std::ops::Range<usize>, rt_cal_cycle: usize, n_cycles: usize) -> RowFeatures {
@@ -129,7 +191,11 @@ fn lsum3_stays_bounded_when_the_best_cycle_is_the_first_of_the_run() {
     assert_eq!(v("p2_llr"), 24.0);
     assert_eq!(v("p2_lsum3"), (LLR_FLOOR + 24.0 - 12.0) as f32);
     let f = edge_features(119..120, 119, 120);
-    assert_eq!(f.vals[col_ix("p2_lsum3")], (LLR_FLOOR + 24.0 - 12.0) as f32, "last cycle of the run");
+    assert_eq!(
+        f.vals[col_ix("p2_lsum3")],
+        (LLR_FLOOR + 24.0 - 12.0) as f32,
+        "last cycle of the run"
+    );
 }
 
 #[test]
@@ -137,10 +203,18 @@ fn lsum3_counts_the_best_cycle_once_at_the_trace_edge() {
     let f = edge_features(0..120, 60, 200);
     let v = |c: &str| f.vals[col_ix(c)];
     assert_eq!(v("p2_llr"), 24.0);
-    assert_eq!(v("p2_lsum3"), (LLR_FLOOR + 24.0 + 24.0) as f32, "best at trace cycle 0");
+    assert_eq!(
+        v("p2_lsum3"),
+        (LLR_FLOOR + 24.0 + 24.0) as f32,
+        "best at trace cycle 0"
+    );
     let short = edge_features(0..3, 1, 3);
     let v = |c: &str| short.vals[col_ix(c)];
-    assert_eq!(v("p2_llr2"), LLR_FLOOR as f32, "no far cycle in a three-cycle run");
+    assert_eq!(
+        v("p2_llr2"),
+        LLR_FLOOR as f32,
+        "no far cycle in a three-cycle run"
+    );
     assert_eq!(v("p2_lsum3"), (LLR_FLOOR + 24.0 + 24.0) as f32);
 }
 
@@ -273,7 +347,13 @@ fn xfer_column_marks_transferred_rows() {
     ];
     let p2 = Pass2 {
         cols: (0..COLUMNS.len())
-            .map(|c| if COLUMNS[c] == "p2_ok" { vec![1.0; 3] } else { vec![0.0; 3] })
+            .map(|c| {
+                if COLUMNS[c] == "p2_ok" {
+                    vec![1.0; 3]
+                } else {
+                    vec![0.0; 3]
+                }
+            })
             .collect(),
         joint: vec![vec![0.0; 3]; crate::dia::joint::COLUMNS.len()],
         quant: vec![
@@ -346,7 +426,10 @@ fn fragment_quantity_subtracts_each_fragment_background() {
     few[14..27].fill(true);
     let (q, _) = fragment_quantity(&traces, &few, w.clone(), 3);
     let raw: f64 = traces.iter().map(|t| area(t, w.clone())).sum();
-    assert!((q.unwrap() - raw).abs() < 1e-6 * raw, "without background cycles nothing is subtracted");
+    assert!(
+        (q.unwrap() - raw).abs() < 1e-6 * raw,
+        "without background cycles nothing is subtracted"
+    );
 }
 
 #[test]
@@ -355,20 +438,40 @@ fn quantity_missing_without_signal() {
     let zero = vec![vec![0f32; 41]; 6];
     assert_eq!(fragment_quantity(&zero, &valid, 17..24, 3), (None, 0));
     let flat = vec![vec![70f32; 41]; 6];
-    assert_eq!(fragment_quantity(&flat, &valid, 17..24, 3), (None, 0), "background only");
+    assert_eq!(
+        fragment_quantity(&flat, &valid, 17..24, 3),
+        (None, 0),
+        "background only"
+    );
     let g = gauss(41, 20.0, 2.0);
     let one = vec![g.clone()];
-    assert_eq!(fragment_quantity(&one, &valid, 20..20, 3), (None, 0), "empty window");
-    assert_eq!(fragment_quantity(&[], &valid, 17..24, 3), (None, 0), "no fragments");
+    assert_eq!(
+        fragment_quantity(&one, &valid, 20..20, 3),
+        (None, 0),
+        "empty window"
+    );
+    assert_eq!(
+        fragment_quantity(&[], &valid, 17..24, 3),
+        (None, 0),
+        "no fragments"
+    );
     let g = gauss(21, 10.0, 2.0);
     assert_eq!(ms1_quantity(&[0.0; 9], &[0.0; 9], 0..9), None);
-    assert_eq!(ms1_quantity(&[0.0; 9], &[5.0; 9], 0..9), None, "M+1 alone is not a quantity");
+    assert_eq!(
+        ms1_quantity(&[0.0; 9], &[5.0; 9], 0..9),
+        None,
+        "M+1 alone is not a quantity"
+    );
     let mono: Vec<f32> = g.iter().map(|v| v * 1e4).collect();
     let m1: Vec<f32> = g.iter().map(|v| v * 5e3).collect();
     let q = ms1_quantity(&mono, &m1, 6..15).unwrap();
     let want = area(&mono, 6..15) + area(&m1, 6..15);
     assert!((q - want).abs() < 1e-6 * want);
-    assert_eq!(ms1_quantity(&mono, &m1, 30..40), None, "window past the trace");
+    assert_eq!(
+        ms1_quantity(&mono, &m1, 30..40),
+        None,
+        "window past the trace"
+    );
 }
 
 #[test]
@@ -414,7 +517,11 @@ fn transferred_row_at_window_edge_is_missing() {
     let (q, win) = row_quantity(&t, n.ions.len(), f.apex, 3);
     let win = win.unwrap();
     assert_eq!(win.len(), 7);
-    assert_eq!(t.rt(&w, win.start + 3), rt[33], "the window is centred on the trace maximum");
+    assert_eq!(
+        t.rt(&w, win.start + 3),
+        rt[33],
+        "the window is centred on the trace maximum"
+    );
     assert_eq!(q.n_frag, 6);
     assert!(q.frag.is_some_and(|v| v > 0.0));
 }

@@ -147,7 +147,11 @@ impl<'a> Builder<'a> {
         if rows.len() < PAR_MIN_ROWS {
             firsts.into_iter().flat_map(block).collect()
         } else {
-            firsts.into_par_iter().map(block).collect::<Vec<_>>().concat()
+            firsts
+                .into_par_iter()
+                .map(block)
+                .collect::<Vec<_>>()
+                .concat()
         }
     }
 
@@ -327,7 +331,9 @@ mod tests {
             .collect();
         let mut state = 0x9e37_79b9_7f4a_7c15u64;
         let mut next = || {
-            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             (state >> 33) as u32
         };
         let mut x = vec![0.0f32; n * nf];
@@ -359,8 +365,15 @@ mod tests {
         for r in 0..n {
             let row = &x[r * nf..(r + 1) * nf];
             let leaf = leaf_of[r] as usize;
-            assert!(tree.feature[leaf] < 0, "row {r} is assigned an internal node");
-            assert_eq!(tree.value[leaf].to_bits(), tree.eval(row).to_bits(), "row {r}");
+            assert!(
+                tree.feature[leaf] < 0,
+                "row {r} is assigned an internal node"
+            );
+            assert_eq!(
+                tree.value[leaf].to_bits(),
+                tree.eval(row).to_bits(),
+                "row {r}"
+            );
         }
     }
 

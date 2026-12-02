@@ -15,8 +15,8 @@ use xl::pair::{pairs_by_sum, MassIndex};
 use xl::sites::{link_sites, LinkSite};
 
 use crate::candidates::Candidate;
-use crate::fragments::index::ChunkFragmentIndex;
 use crate::engine::PreparedSearch;
+use crate::fragments::index::ChunkFragmentIndex;
 
 mod stub_mods;
 use stub_mods::StubMods;

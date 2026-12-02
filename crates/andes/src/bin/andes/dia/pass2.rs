@@ -258,7 +258,10 @@ pub(crate) fn nominate(
         ));
     }
     let want = best_rows(table, llr, &run_of);
-    predicted.keep_only(want.iter().map(|&i| (table.rows[i].form, table.rows[i].charge)));
+    predicted.keep_only(
+        want.iter()
+            .map(|&i| (table.rows[i].form, table.rows[i].charge)),
+    );
     crate::memory::release_free_memory();
     let predicted = &*predicted;
     let fields = pin_fields(pin, &want)?;
@@ -322,10 +325,7 @@ type PinFields = (f64, bool, String, String, String);
 
 /// Predicted RT, its missing flag, Peptide, Proteins and SpecId of the wanted PIN rows (sorted
 /// row indices).
-fn pin_fields(
-    pin: &Path,
-    want: &[usize],
-) -> Result<Vec<PinFields>, String> {
+fn pin_fields(pin: &Path, want: &[usize]) -> Result<Vec<PinFields>, String> {
     let cols: std::cell::OnceCell<[usize; 5]> = std::cell::OnceCell::new();
     let mut out = Vec::with_capacity(want.len());
     crate::dia::blocks::read_blocks(
@@ -406,10 +406,7 @@ fn calibrate_rt(noms: &[&Nominee]) -> (Vec<f64>, f64) {
     let mut a = [[0.0f64; RT_TERMS]; RT_TERMS];
     let mut v = [0.0f64; RT_TERMS];
     let mut n_fit = 0usize;
-    for n in noms
-        .iter()
-        .filter(|n| rt_fit_member(n))
-    {
+    for n in noms.iter().filter(|n| rt_fit_member(n)) {
         let x = design(n);
         for i in 0..RT_TERMS {
             v[i] += x[i] * n.apex_rt;
@@ -552,12 +549,7 @@ fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
             }
         }
     }
-    Trace {
-        c0,
-        valid,
-        x,
-        peak,
-    }
+    Trace { c0, valid, x, peak }
 }
 
 impl Trace {
@@ -603,13 +595,11 @@ fn collect_rates(w: &Window, n: &Nominee, t: &Trace) -> Rates {
     let mut r = Rates::default();
     let nj = n.ions.len();
     if confident(n) {
-        let apex = (0..CYCLES)
-            .filter(|&k| t.valid[k])
-            .min_by(|&a, &b| {
-                (t.rt(w, a) - n.apex_rt)
-                    .abs()
-                    .total_cmp(&(t.rt(w, b) - n.apex_rt).abs())
-            });
+        let apex = (0..CYCLES).filter(|&k| t.valid[k]).min_by(|&a, &b| {
+            (t.rt(w, a) - n.apex_rt)
+                .abs()
+                .total_cmp(&(t.rt(w, b) - n.apex_rt).abs())
+        });
         if let Some(a) = apex {
             for j in 0..nj {
                 r.qn[j] += 1.0;
@@ -693,7 +683,13 @@ fn row_features(
         .unwrap_or(LLR_FLOOR);
     let lo1 = cs.saturating_sub(1);
     let hi1 = (cs + 1).min(CYCLES - 1);
-    let beside = |k: usize| if k != cs && t.valid[k] { lc[k] } else { LLR_FLOOR };
+    let beside = |k: usize| {
+        if k != cs && t.valid[k] {
+            lc[k]
+        } else {
+            LLR_FLOOR
+        }
+    };
     let n6 = nj.min(TOP_SUBSET);
     let n_top6 = (0..n6).filter(|&j| pres(cs, j)).count();
     let n_all = (0..nj).filter(|&j| pres(cs, j)).count();
@@ -771,7 +767,11 @@ fn row_features(
     set(
         &mut vals,
         "p2_rt_pred_err",
-        if n.xfer { 0.0 } else { (rt_cal - n.apex_rt).abs() },
+        if n.xfer {
+            0.0
+        } else {
+            (rt_cal - n.apex_rt).abs()
+        },
     );
     set(&mut vals, "p2_ok", 1.0);
     RowFeatures {
@@ -894,7 +894,10 @@ pub(crate) fn fragment_quantity(
                 .collect();
             model::stats::median_mut(&mut b, model::stats::Even::Mean).unwrap_or(0.0)
         };
-        let above: f64 = x.iter().map(|&v| (f64::from(v) - background).max(0.0)).sum();
+        let above: f64 = x
+            .iter()
+            .map(|&v| (f64::from(v) - background).max(0.0))
+            .sum();
         if above > 0.0 && above.is_finite() {
             total += above;
             n_frag += 1;
@@ -917,7 +920,12 @@ pub(crate) fn ms1_quantity(mono: &[f32], m1: &[f32], window: Range<usize>) -> Op
 }
 
 /// Fragment quantity of a traced row with its window (module doc).
-fn row_quantity(t: &Trace, nj: usize, best: usize, half: usize) -> (RowQuant, Option<Range<usize>>) {
+fn row_quantity(
+    t: &Trace,
+    nj: usize,
+    best: usize,
+    half: usize,
+) -> (RowQuant, Option<Range<usize>>) {
     let consensus: Vec<f32> = (0..CYCLES)
         .map(|k| (0..nj).map(|j| t.x[k][j]).sum())
         .collect();
@@ -958,7 +966,10 @@ fn ms1_row_quantity(ms1: &Ms1RunIndex, n: &Nominee, rt_lo_min: f64, rt_hi_min: f
         }
         lo
     };
-    let (s0, s1) = (first_at(rt_lo_min * 60.0, true), first_at(rt_hi_min * 60.0, false));
+    let (s0, s1) = (
+        first_at(rt_lo_min * 60.0, true),
+        first_at(rt_hi_min * 60.0, false),
+    );
     if s0 >= s1 {
         return None;
     }
@@ -1139,7 +1150,10 @@ pub(crate) fn extract(
                             .iter()
                             .map(|&i| spectra[i as usize].rt_seconds.unwrap_or(0.0) / 60.0)
                             .collect(),
-                        scans: v.iter().map(|&i| spectra[i as usize].peaks.as_slice()).collect(),
+                        scans: v
+                            .iter()
+                            .map(|&i| spectra[i as usize].peaks.as_slice())
+                            .collect(),
                     },
                 )
             })
@@ -1169,7 +1183,10 @@ pub(crate) fn extract(
             .map(|(w, ks)| {
                 let mut r = Rates::default();
                 let mut widths = Vec::new();
-                for &k in ks.iter().filter(|&&k| confident(refs[k]) || null_member(refs[k])) {
+                for &k in ks
+                    .iter()
+                    .filter(|&&k| confident(refs[k]) || null_member(refs[k]))
+                {
                     let t = trace(&wins[w].1, refs[k], rt_cal[k], shift);
                     r.add(&collect_rates(&wins[w].1, refs[k], &t));
                     if confident(refs[k]) {
@@ -1180,11 +1197,13 @@ pub(crate) fn extract(
             })
             .collect();
         let mut widths: Vec<usize> = Vec::new();
-        let rates = per_win_rates.iter().fold(Rates::default(), |mut a, (b, wb)| {
-            a.add(b);
-            widths.extend(wb);
-            a
-        });
+        let rates = per_win_rates
+            .iter()
+            .fold(Rates::default(), |mut a, (b, wb)| {
+                a.add(b);
+                widths.extend(wb);
+                a
+            });
         let terms = rates.terms();
         let n_widths = widths.len();
         let half = quant_half_cycles(&mut widths);
@@ -1211,7 +1230,8 @@ pub(crate) fn extract(
                     .map(|&k| {
                         let t = trace(win, refs[k], rt_cal[k], shift);
                         let mut f = row_features(win, scans, refs[k], &t, &terms, rt_cal[k]);
-                        (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
+                        (f.quant, f.quant_window) =
+                            row_quantity(&t, refs[k].ions.len(), f.apex, half);
                         (k, f)
                     })
                     .collect();
@@ -1275,7 +1295,14 @@ pub(crate) fn run(
 ) -> Result<output::dia::pass2::Pass2Table, String> {
     let t0 = std::time::Instant::now();
     let mut predicted = predicted;
-    let noms = nominate(pin, spectra, run_ends, &pool.table, &pool.llr, &mut predicted)?;
+    let noms = nominate(
+        pin,
+        spectra,
+        run_ends,
+        &pool.table,
+        &pool.llr,
+        &mut predicted,
+    )?;
     let shift_ppm = pool.shift_ppm.clone();
     let rt_cal = predicted.rt_cal.first().cloned().flatten();
     drop(pool);
@@ -1348,7 +1375,9 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             .chain(noms.iter().any(|n| n.xfer).then(|| {
                 (
                     XFER_COLUMN.to_string(),
-                    keep.iter().map(|&i| f32::from(u8::from(noms[i].xfer))).collect(),
+                    keep.iter()
+                        .map(|&i| f32::from(u8::from(noms[i].xfer)))
+                        .collect(),
                 )
             }))
             .collect(),

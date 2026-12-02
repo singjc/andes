@@ -9,8 +9,8 @@ use model::stats::{quantile_sorted, MAD_TO_SD};
 use model::tolerance::Tolerance;
 use rayon::prelude::*;
 use search::candidates::Candidate;
-use search::psm::TopNQueue;
 use search::params::SearchParams;
+use search::psm::TopNQueue;
 
 pub use crate::spectra::SpectraTally;
 
@@ -380,11 +380,7 @@ pub struct FactRow {
 pub type FactRows = Vec<Box<[FactRow]>>;
 
 /// The emitted PIN rows of every spectrum as [`FactRow`]s.
-pub fn fact_rows(
-    spectra: &[Spectrum],
-    queues: &[TopNQueue],
-    candidates: &[Candidate],
-) -> FactRows {
+pub fn fact_rows(spectra: &[Spectrum], queues: &[TopNQueue], candidates: &[Candidate]) -> FactRows {
     use crate::rows::emitted_rows;
     queues
         .par_iter()
@@ -424,7 +420,9 @@ pub fn psm_facts(
     wanted: &HashSet<&str>,
 ) -> HashMap<String, PsmFacts> {
     let rows = fact_rows(spectra, queues, candidates);
-    psm_facts_of_rows(spectra, &rows, candidates, params, run_ends, file_cal, wanted)
+    psm_facts_of_rows(
+        spectra, &rows, candidates, params, run_ends, file_cal, wanted,
+    )
 }
 
 /// The [`PsmFacts`] of the `wanted` SpecIds among `rows`. `file_cal` holds each run's precursor
@@ -471,8 +469,11 @@ pub fn psm_facts_of_rows(
                 i32::from(row.isotope),
                 cand.peptide.mass(),
             );
-            let (_, _, enz_int) =
-                crate::percolator::enzyme::enzyme_features(cand, params.enzyme, &params.extra_enzymes);
+            let (_, _, enz_int) = crate::percolator::enzyme::enzyme_features(
+                cand,
+                params.enzyme,
+                &params.extra_enzymes,
+            );
             let residues: Vec<(u8, Option<&str>)> = cand
                 .peptide
                 .residues
@@ -810,7 +811,8 @@ impl IdentificationSummary {
                 ),
             ));
         }
-        if let (Some((median, q1, q3)), None) = (self.mass_error_after_shift_ppm, &self.open_search) {
+        if let (Some((median, q1, q3)), None) = (self.mass_error_after_shift_ppm, &self.open_search)
+        {
             s.push_str(&line(
                 "  after calibration shift",
                 format!(

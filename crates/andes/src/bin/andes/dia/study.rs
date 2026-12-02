@@ -137,7 +137,9 @@ pub(crate) fn reported_rows(
         if p.q_value.is_nan() || p.q_value > max_q {
             continue;
         }
-        let e = best.entry((c.peptide.as_str(), c.charge)).or_insert((p.q_value, c));
+        let e = best
+            .entry((c.peptide.as_str(), c.charge))
+            .or_insert((p.q_value, c));
         let better = p
             .q_value
             .total_cmp(&e.0)
@@ -171,7 +173,11 @@ pub(crate) fn reported_rows(
 /// for a run left unscaled), runs by `stems` order.
 pub(crate) fn normalise(rows: &mut [DiaQuantRow], stems: &[String]) -> Vec<Option<f64>> {
     use std::collections::BTreeMap;
-    let run_of: BTreeMap<&str, usize> = stems.iter().enumerate().map(|(i, s)| (s.as_str(), i)).collect();
+    let run_of: BTreeMap<&str, usize> = stems
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.as_str(), i))
+        .collect();
     let mut by_key: BTreeMap<(String, u8), Vec<(usize, f64)>> = BTreeMap::new();
     for r in rows.iter() {
         if let (Some(&run), Some(v)) = (run_of.get(r.filename.as_str()), r.quantity) {
@@ -222,7 +228,8 @@ pub(crate) fn normalise(rows: &mut [DiaQuantRow], stems: &[String]) -> Vec<Optio
             }
         }
         for &r in &active {
-            factor[r] = model::stats::median_mut(&mut dev[r], model::stats::Even::Mean).map(f64::exp2);
+            factor[r] =
+                model::stats::median_mut(&mut dev[r], model::stats::Even::Mean).map(f64::exp2);
         }
     }
     for (r, s) in stems.iter().enumerate() {
@@ -241,8 +248,14 @@ pub(crate) fn normalise(rows: &mut [DiaQuantRow], stems: &[String]) -> Vec<Optio
         }
     }
     for r in rows.iter_mut() {
-        let f = run_of.get(r.filename.as_str()).and_then(|&i| factor[i]).unwrap_or(1.0);
-        r.quantity_normalized = r.quantity.filter(|v| *v > 0.0 && v.is_finite()).map(|v| v / f);
+        let f = run_of
+            .get(r.filename.as_str())
+            .and_then(|&i| factor[i])
+            .unwrap_or(1.0);
+        r.quantity_normalized = r
+            .quantity
+            .filter(|v| *v > 0.0 && v.is_finite())
+            .map(|v| v / f);
     }
     factor
 }
@@ -484,7 +497,10 @@ pub(crate) fn store_run(
     let meta: Vec<(&str, String)> = rescore
         .map(|(b, a)| (RESCORE_KEY, encode_rescore(b, a)))
         .into_iter()
-        .chain([(crate::dia::transfer::STAMP_KEY, crate::dia::transfer::pass2_stamp(table))])
+        .chain([(
+            crate::dia::transfer::STAMP_KEY,
+            crate::dia::transfer::pass2_stamp(table),
+        )])
         .collect();
     let table_out = dir.join(format!("{stem}.parquet"));
     write_pass2_with(&table_out, table, &meta)?;
@@ -517,7 +533,10 @@ fn write_removed(path: &Path, removed: &HashSet<(String, String, u8)>) -> Result
     }
     let mut v: Vec<_> = removed.iter().collect();
     v.sort();
-    let text: String = v.iter().map(|(f, p, z)| format!("{f}\t{p}\t{z}\n")).collect();
+    let text: String = v
+        .iter()
+        .map(|(f, p, z)| format!("{f}\t{p}\t{z}\n"))
+        .collect();
     std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
@@ -599,10 +618,7 @@ fn median(mut v: Vec<f32>) -> Option<f32> {
 
 /// `andes quant finalize` on a DIA study (module doc). Writes, per run, `<base>.<stem>.pin`
 /// and its Percolator results beside it, and with `--database` `<base>.pg.parquet`.
-pub(crate) fn finalize(
-    a: &crate::cli::QuantFinalizeArgs,
-    stems: &[String],
-) -> Result<(), String> {
+pub(crate) fn finalize(a: &crate::cli::QuantFinalizeArgs, stems: &[String]) -> Result<(), String> {
     let t0 = std::time::Instant::now();
     if a.output_parquet.is_some() {
         return Err(
@@ -706,7 +722,9 @@ pub(crate) fn finalize(
         let own = t.feature(LLR).unwrap_or(&[]);
         let rtd_detected = median(
             (0..t.len())
-                .filter(|&i| !t.decoy[i] && xr[1].1[i] > 0.0 && own.get(i).is_some_and(|&l| l > DETECTED_LLR))
+                .filter(|&i| {
+                    !t.decoy[i] && xr[1].1[i] > 0.0 && own.get(i).is_some_and(|&l| l > DETECTED_LLR)
+                })
                 .map(|i| xr[2].1[i])
                 .collect(),
         );
@@ -935,7 +953,11 @@ mod tests {
 
     fn table(rows: &[(&str, u8, bool, f32, f32)]) -> Pass2Table {
         Pass2Table {
-            spec_id: rows.iter().enumerate().map(|(i, _)| format!("s{i}")).collect(),
+            spec_id: rows
+                .iter()
+                .enumerate()
+                .map(|(i, _)| format!("s{i}"))
+                .collect(),
             run: vec![0; rows.len()],
             decoy: rows.iter().map(|r| r.2).collect(),
             charge: rows.iter().map(|r| r.1).collect(),
@@ -1014,10 +1036,16 @@ mod tests {
             .collect();
         assert_eq!(
             got,
-            [("AAK", false, Some(5.0)), ("CCK", true, Some(7.0)), ("DDK", false, None)],
+            [
+                ("AAK", false, Some(5.0)),
+                ("CCK", true, Some(7.0)),
+                ("DDK", false, None)
+            ],
             "above q (b) and without a q (e) are out; at equal q the own row wins"
         );
-        assert!(rows.iter().all(|r| r.filename == "run1" && r.q_value <= 0.01));
+        assert!(rows
+            .iter()
+            .all(|r| r.filename == "run1" && r.q_value <= 0.01));
         assert_eq!(rows[1].quantity_ms1, Some(70.0));
     }
 
@@ -1068,8 +1096,15 @@ mod tests {
             .iter()
             .filter(|r| r.peptide.starts_with('X'))
             .all(|r| r.quantity_normalized == Some(5e8)));
-        assert_eq!(rows.last().unwrap().quantity_normalized, None, "missing stays missing");
-        assert!(rows.iter().flat_map(|r| r.quantity_normalized).all(|v| v > 0.0 && v.is_finite()));
+        assert_eq!(
+            rows.last().unwrap().quantity_normalized,
+            None,
+            "missing stays missing"
+        );
+        assert!(rows
+            .iter()
+            .flat_map(|r| r.quantity_normalized)
+            .all(|v| v > 0.0 && v.is_finite()));
     }
 
     #[test]
@@ -1115,12 +1150,18 @@ mod tests {
 
     #[test]
     fn cross_run_columns_symmetric_for_decoys() {
-        let this = table(&[("PEPTIDEK", 2, false, 10.0, 20.0), ("EPTIPEDK", 2, true, 10.0, 20.0)]);
+        let this = table(&[
+            ("PEPTIDEK", 2, false, 10.0, 20.0),
+            ("EPTIPEDK", 2, true, 10.0, 20.0),
+        ]);
         let o1 = keys(&[
             ("PEPTIDEK", 2, false, 12.0, 20.5),
             ("EPTIPEDK", 2, true, 3.0, 24.0),
         ]);
-        let o2 = keys(&[("PEPTIDEK", 2, true, 50.0, 20.0), ("EPTIPEDK", 2, false, 50.0, 20.0)]);
+        let o2 = keys(&[
+            ("PEPTIDEK", 2, true, 50.0, 20.0),
+            ("EPTIPEDK", 2, false, 50.0, 20.0),
+        ]);
         let xr = cross_run_columns(&this, &[&o1, &o2]).unwrap();
         assert_eq!(col(&xr, "xr_max"), &[12.0, 3.0]);
         assert_eq!(col(&xr, "xr_n"), &[1.0, 0.0]);
@@ -1129,8 +1170,14 @@ mod tests {
 
     #[test]
     fn cross_run_fills_absent_runs() {
-        let this = table(&[("PEPTIDEK", 2, false, 10.0, 20.0), ("PEPTIDEK", 3, false, 10.0, 20.0)]);
-        let o = keys(&[("PEPTIDEK", 3, false, 9.0, 40.0), ("PEPTIDER", 2, false, 9.0, 20.0)]);
+        let this = table(&[
+            ("PEPTIDEK", 2, false, 10.0, 20.0),
+            ("PEPTIDEK", 3, false, 10.0, 20.0),
+        ]);
+        let o = keys(&[
+            ("PEPTIDEK", 3, false, 9.0, 40.0),
+            ("PEPTIDER", 2, false, 9.0, 20.0),
+        ]);
         let xr = cross_run_columns(&this, &[&o]).unwrap();
         assert_eq!(col(&xr, "xr_max"), &[ABSENT_LLR, 9.0]);
         assert_eq!(col(&xr, "xr_n"), &[0.0, 1.0]);
@@ -1168,7 +1215,12 @@ mod tests {
 
     #[test]
     fn the_study_seed_replaces_the_searched_one() {
-        let mut args = vec!["--seed".to_string(), "7".into(), "--trainFDR".into(), "0.05".into()];
+        let mut args = vec![
+            "--seed".to_string(),
+            "7".into(),
+            "--trainFDR".into(),
+            "0.05".into(),
+        ];
         set_seed(&mut args, 3);
         assert_eq!(args, ["--trainFDR", "0.05", "--seed", "3"]);
         let mut args = Vec::new();
@@ -1192,8 +1244,14 @@ mod tests {
             )
         };
         let stored = vec![
-            ("run01", native(8, "/scratch/job1/run01", &["--trainFDR", "0.05"])),
-            ("run02", native(16, "/scratch/job2/run02", &["--trainFDR", "0.05"])),
+            (
+                "run01",
+                native(8, "/scratch/job1/run01", &["--trainFDR", "0.05"]),
+            ),
+            (
+                "run02",
+                native(16, "/scratch/job2/run02", &["--trainFDR", "0.05"]),
+            ),
         ];
         let (b, args) = study_rescore(&stored, Path::new("/finalize/tmp")).unwrap();
         assert_eq!(args, ["--trainFDR", "0.05"]);
@@ -1214,7 +1272,12 @@ mod tests {
 
     #[test]
     fn rescore_settings_round_trip() {
-        let args = vec!["--seed".to_string(), "7".into(), "--trainFDR".into(), "0.05".into()];
+        let args = vec![
+            "--seed".to_string(),
+            "7".into(),
+            "--trainFDR".into(),
+            "0.05".into(),
+        ];
         let b = PercolatorBackend::Binary(PathBuf::from("/opt/perc/percolator"));
         let (b2, a2) = decode_rescore(&encode_rescore(&b, &args)).unwrap();
         assert_eq!(a2, args);

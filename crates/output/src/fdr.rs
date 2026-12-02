@@ -3,6 +3,6 @@
 
 pub mod class;
 pub mod entrapment;
+pub mod identity;
 pub mod knockoff;
 pub mod sites;
-pub mod identity;
