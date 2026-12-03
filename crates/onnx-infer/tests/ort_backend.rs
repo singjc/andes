@@ -53,7 +53,10 @@ fn rejects_unknown_input_name() {
 
 #[test]
 fn intensity_mlp_relu_scores() {
-    let opts = BackendOptions { intra_threads: 2 };
+    let opts = BackendOptions {
+        intra_threads: 2,
+        ..Default::default()
+    };
     let mut s =
         OnnxSession::from_manifest_with(fixture("intensity_mlp.json"), BackendKind::Ort, &opts)
             .expect("load intensity_mlp");

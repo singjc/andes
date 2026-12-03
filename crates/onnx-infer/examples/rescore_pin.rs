@@ -160,6 +160,7 @@ fn main() {
         args.backend,
         BackendOptions {
             intra_threads: args.intra_threads,
+            ..Default::default()
         },
     );
     let pred: Box<dyn Predictor> = match args.model.as_str() {
