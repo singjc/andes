@@ -724,6 +724,13 @@ pub(crate) fn exp_peak_prior() -> bool {
     *ON.get_or_init(|| std::env::var("ANDES_EXP_PEAK_PRIOR").is_ok_and(|v| v == "1"))
 }
 
+/// EXPERIMENT (do not merge): `ANDES_EXP_LOO_COR=1` correlates each present ion with the sum of
+/// the other ions (leave one out) for p2_cor, p2_cor6, instead of the sum that includes it.
+pub(crate) fn exp_loo_cor() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("ANDES_EXP_LOO_COR").is_ok_and(|v| v == "1"))
+}
+
 fn row_features_prior(
     w: &Window,
     win_scans: &[u32],
@@ -795,7 +802,12 @@ fn row_features_prior(
     let mut apex_here = 0usize;
     for j in (0..nj).filter(|&j| pres(cs, j)) {
         let ion: Vec<f64> = span.iter().map(|&k| f64::from(t.x[k][j])).collect();
-        let c = pearson(&ion, &tr);
+        let c = if exp_loo_cor() {
+            let rest: Vec<f64> = tr.iter().zip(&ion).map(|(s, o)| s - o).collect();
+            pearson(&ion, &rest)
+        } else {
+            pearson(&ion, &tr)
+        };
         cor_sum += c;
         cor6 += usize::from(c > COELUTE_MIN_CORR);
         apex_here += usize::from(t.x[cs][j] >= t.x[lo1][j] && t.x[cs][j] >= t.x[hi1][j]);
