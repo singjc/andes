@@ -184,7 +184,8 @@ impl Predictors {
         let third_party = has(PredictFeature::PeptDeepMs2)
             || has(PredictFeature::PeptDeepRt)
             || has(PredictFeature::DeepLcRt)
-            || has(PredictFeature::FoundationRt);
+            || has(PredictFeature::FoundationRt)
+            || has(PredictFeature::FoundationMs2);
         let dir: Option<PathBuf> = cli.predictor_models.clone();
         if third_party && dir.is_none() {
             return Err(format!(
@@ -196,6 +197,7 @@ impl Predictors {
                         PredictFeature::PeptDeepRt => Some("peptdeep-rt"),
                         PredictFeature::DeepLcRt => Some("deeplc-rt"),
                         PredictFeature::FoundationRt => Some("foundation-rt"),
+                        PredictFeature::FoundationMs2 => Some("foundation-ms2"),
                         _ => None,
                     })
                     .collect::<Vec<_>>()
@@ -272,15 +274,28 @@ impl Predictors {
                 ms2: false,
             });
         }
-        if has(PredictFeature::FoundationRt) {
+        if has(PredictFeature::FoundationRt) || has(PredictFeature::FoundationMs2) {
             let dir = dir.as_deref().expect("checked above");
-            let p = Foundation::new(dir, engine.clone()).map_err(|e| format!("--predict: {e}"))?;
-            log::info!(target: "predict", "Foundation RT from {}", dir.join(FOUNDATION_MANIFEST).display());
+            let (rt, ms2) = (
+                has(PredictFeature::FoundationRt),
+                has(PredictFeature::FoundationMs2),
+            );
+            let nce = cli
+                .predictor_nce
+                .or_else(|| acquisition.predictor_nce().map(|v| v as f32));
+            let p = Foundation::with(dir, engine.clone(), rt, ms2, nce)
+                .map_err(|e| format!("--predict: {e}"))?;
+            log::info!(
+                target: "predict",
+                "Foundation from {} (NCE {})",
+                dir.join(FOUNDATION_MANIFEST).display(),
+                nce.map_or("unknown".to_string(), |v| v.to_string())
+            );
             sources.push(Source {
                 pred: Box::new(p),
                 sessions: Vec::new(),
-                rt: true,
-                ms2: false,
+                rt,
+                ms2,
             });
         }
         for s in &mut sources {

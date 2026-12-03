@@ -115,6 +115,9 @@ pub(crate) enum PredictFeature {
     /// Retention-time deviation from the redeem Foundation model
     #[value(name = "foundation-rt")]
     FoundationRt,
+    /// Spectral similarity to the b/y fragment intensities of the redeem Foundation model
+    #[value(name = "foundation-ms2")]
+    FoundationMs2,
     /// No predicted features
     #[value(name = "none")]
     None,

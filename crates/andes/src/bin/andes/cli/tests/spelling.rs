@@ -194,6 +194,7 @@ fn exact_enum_flags_are_unchanged() {
             "peptdeep-rt",
             "deeplc-rt",
             "foundation-rt",
+            "foundation-ms2",
             "none",
             "rt,ms2",
         ],
@@ -219,7 +220,7 @@ fn config_enum_parser_names_the_values() {
     let e = parse_enum::<PredictFeature>("predict entry", "ms3", true).unwrap_err();
     assert_eq!(
         e,
-        "invalid predict entry `ms3`: expected rt|ms2|peptdeep-ms2|peptdeep-rt|deeplc-rt|foundation-rt|none"
+        "invalid predict entry `ms3`: expected rt|ms2|peptdeep-ms2|peptdeep-rt|deeplc-rt|foundation-rt|foundation-ms2|none"
     );
     assert_eq!(
         parse_enum::<PredictorBackend>("predictor_backend", "ORT", true).unwrap(),
