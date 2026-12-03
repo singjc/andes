@@ -54,7 +54,8 @@ def evaluate_table(table, *, ratio, cutoff, tag, arm, seed):
     accepted = table.loc[table.q_value <= cutoff].copy()
     accepted["category"] = accepted.proteins.map(lambda p: protein_category(p, tag))
     records = []
-    scopes = [("pooled", accepted)] + list(accepted.groupby("filename", sort=True))
+    scopes = [("pooled", accepted)] + [
+        (run, accepted.loc[accepted.filename == run]) for run in sorted(table.filename.unique())]
     for scope, rows in scopes:
         classes = [("pooled", rows), ("own", rows.loc[rows.evidence_type == "identified"]),
                    ("transfer", rows.loc[rows.evidence_type == "transfer"])]

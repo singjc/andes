@@ -1,0 +1,66 @@
+{
+  "_provenance": "Follow-up to dia-peak-screen-2026-12-03.json. Matched observed-row ratio accuracy, seeds 42/1/2, and actual finalized-report entrapment. Diagnostic snapshots only, not an adoption recommendation.",
+  "analysis_commit": "8f99a46e",
+  "control_commit": "70fbf4623079f563adc3d7707294c77821c84c7e",
+  "wide_commit": "0ad240b8684a2b770d9dc75ba504d0f55f56cb73",
+  "runtime": {"python": "3.11.15", "numpy": "2.4.6", "pandas": "2.3.3", "pyarrow": "26.0.1"},
+  "matching": "Identical positive finite run/peptide/charge observations; at least three observations and both conditions per precursor. Independent stable0.5 normalization retained in each input. Error is median absolute log2 ratio error, not CV.",
+  "metric_order": "control, wide arm",
+  "di15_matched_rows": [
+    {"seed": 42, "precursors": 15614, "rows_each": 82023,
+     "error": [0.18849801958488044, 0.18289618961992016],
+     "cv": [0.1496384031892798, 0.147387429688523],
+     "species_error": {"HUMAN": [0.17998379681298893, 0.17574929589852495], "YEAST": [0.21082486401090073, 0.20544447906615648], "ECOLI": [0.2756006631259238, 0.2738854728619753]}},
+    {"seed": 1, "precursors": 15491, "rows_each": 81534,
+     "error": [0.18671301526491568, 0.18409123809643546],
+     "cv": [0.14884712064252248, 0.1474833691609858],
+     "species_error": {"HUMAN": [0.17913853756949294, 0.17698331534044076], "YEAST": [0.2124710081460517, 0.20753007981106286], "ECOLI": [0.26551280780155384, 0.2719997393486917]}},
+    {"seed": 2, "precursors": 15553, "rows_each": 81794,
+     "error": [0.18760035377692041, 0.18590249434133455],
+     "cv": [0.1493883695824446, 0.14799219573437614],
+     "species_error": {"HUMAN": [0.1804159455282477, 0.17791032701627962], "YEAST": [0.209657316373006, 0.20508232141762406], "ECOLI": [0.26639871275380855, 0.2743339664414446]}}
+  ],
+  "di15_prior_only_matched_row_error": [
+    {"seed": 42, "error": [0.1908291167645091, 0.1902971448884081]},
+    {"seed": 1, "error": [0.1890496590608013, 0.18948199064606364]},
+    {"seed": 2, "error": [0.1891275199437814, 0.19002528002219066]}
+  ],
+  "m9_matched_rows": [
+    {"seed": 42, "precursors": 29419, "rows_each": 158752,
+     "error": [0.21765329375239162, 0.1996795923956345],
+     "cv": [0.13376721902026084, 0.12658438376720083],
+     "species_error": {"HUMAN": [0.17883212728946596, 0.16503241916262112], "YEAST": [0.779158107845249, 0.7588420729953675]}},
+    {"seed": 1, "precursors": 29343, "rows_each": 158465,
+     "error": [0.216371582397489, 0.19839245444831022],
+     "cv": [0.13390735294559516, 0.12650556179464623],
+     "species_error": {"HUMAN": [0.1779918327153931, 0.16463311379263157], "YEAST": [0.7804379351390951, 0.7573525528878369]}},
+    {"seed": 2, "precursors": 29427, "rows_each": 158694,
+     "error": [0.21781954486572275, 0.19968535520351693],
+     "cv": [0.13477003860343262, 0.12633856655515335],
+     "species_error": {"HUMAN": [0.180186511751657, 0.1656669378377238], "YEAST": [0.7809177623226402, 0.7577130759530006]}}
+  ],
+  "m9_recovery": "Seed 1/2 Module 9 finalizations completed in the original jobs. Only rt_norm normalization failed, after the pinned Python dependency path disappeared. Normalization and scoring were rerun from the unchanged final parquet files with the same numpy/pandas/pyarrow versions. Module 9 has no E. coli.",
+  "entrapment": {
+    "dataset": "ProteoBench LFQ_Astral_DIA_15min_50ng_Human runs 01-03, full paired peptide entrapment FASTA, r = 1",
+    "command": "python3 docs/benchmarks/dia/proteobench_astral/entrap_report.py study.dia_quant.parquet --ratio 1 --cutoff 0.01 --tag _p_target --arm ARM --seed SEED",
+    "unit": "Accepted run/peptide/charge observations at finalized q <= 0.01, missing quantities included",
+    "arms": {"pk36": "control, 36-cycle trace, no RT prior", "pk36p": "36-cycle trace with RT prior", "pk72p": "72-cycle trace with RT prior"},
+    "pooled": {
+      "pk36": [{"seed": 42, "N": 254937, "E": 1328}, {"seed": 1, "N": 255415, "E": 1367}, {"seed": 2, "N": 255053, "E": 1301}],
+      "pk36p": [{"seed": 42, "N": 255239, "E": 1312}, {"seed": 1, "N": 256036, "E": 1369}, {"seed": 2, "N": 255192, "E": 1316}],
+      "pk72p": [{"seed": 42, "N": 257152, "E": 1322}, {"seed": 1, "N": 257540, "E": 1363}, {"seed": 2, "N": 257589, "E": 1349}]
+    },
+    "per_run_fdp_range": {"pk36": [0.0101, 0.0109], "pk36p": [0.0100, 0.0113], "pk72p": [0.0099, 0.0111]},
+    "transfer": {
+      "pk36": [{"seed": 42, "N": 9121, "E": 36}, {"seed": 1, "N": 9188, "E": 51}, {"seed": 2, "N": 9130, "E": 40}],
+      "pk72p": [{"seed": 42, "N": 9393, "E": 37}, {"seed": 1, "N": 9527, "E": 46}, {"seed": 2, "N": 9570, "E": 41}]
+    },
+    "reading": "The control already estimates 1.02-1.07% FDP_c at nominal 1%. The wide arm adds 2,125-2,536 accepted observations per seed with 1.03-1.06%, so it does not reduce entrapment FDP and the extra rows are not shown to be correct. This is a higher-load human set, not the 250 pg studies."
+  },
+  "negative_results": [
+    "The wider arm lowers the overall DI15 matched-row error in all three seeds, but E. coli error rises by 0.00648693 and 0.00793525 in seeds 1 and 2. These species losses exceed the corresponding overall gains of 0.00262178 and 0.00169786, so the overall median alone does not satisfy the adoption bar.",
+    "The RT prior alone slightly worsens overall matched-row DI15 error in seeds 1 and 2. Seed 42 alone overstated the consistency of that arm.",
+    "The seed-42 precursor-only comparison, which permits different observed run masks, also regresses for DI15 E. coli: 0.2669724077306821 to 0.2832338734633302. The favorable row-matched seed-42 result is not substituted for that negative result.",
+    "The wider trace remains an arbitrary diagnostic span, not a data-inferred production setting. No production code or default is changed."
+  ]
+}

@@ -71,7 +71,8 @@ class EntrapmentReportTests(unittest.TestCase):
 
     def test_empty_classes_have_no_claimed_zero_fdp(self):
         records = self.run_table(cutoff=0)
-        self.assertEqual(len(records), 3)
+        self.assertEqual(len(records), 6)
+        self.assertEqual({r["scope"] for r in records}, {"pooled", "run"})
         self.assertTrue(all(r["N"] == 0 and r["FDP_c"] is None for r in records))
 
     def test_parquet_round_trip(self):
