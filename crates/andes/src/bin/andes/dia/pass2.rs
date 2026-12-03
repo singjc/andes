@@ -704,6 +704,7 @@ fn pearson(a: &[f64], b: &[f64]) -> f64 {
     s / ((sa * sb).sqrt() + DIV_EPS)
 }
 
+#[cfg(test)]
 fn row_features(
     w: &Window,
     win_scans: &[u32],
@@ -711,6 +712,26 @@ fn row_features(
     t: &Trace,
     terms: &[(f64, f64); TOP_IONS],
     rt_cal: f64,
+) -> RowFeatures {
+    row_features_prior(w, win_scans, n, t, terms, rt_cal, None)
+}
+
+/// EXPERIMENT (do not merge): `ANDES_EXP_PEAK_PRIOR=1` picks the apex by the presence LLR plus
+/// the Gaussian log prior of the cycle's RT around the calibrated RT (the run's robust RT
+/// residual sigma), instead of the presence LLR alone.
+pub(crate) fn exp_peak_prior() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("ANDES_EXP_PEAK_PRIOR").is_ok_and(|v| v == "1"))
+}
+
+fn row_features_prior(
+    w: &Window,
+    win_scans: &[u32],
+    n: &Nominee,
+    t: &Trace,
+    terms: &[(f64, f64); TOP_IONS],
+    rt_cal: f64,
+    prior_sigma: Option<f64>,
 ) -> RowFeatures {
     let nj = n.ions.len();
     let wt: Vec<f64> = n.ions.iter().map(|i| f64::from(i.1)).collect();
@@ -723,9 +744,13 @@ fn row_features(
                 .sum();
         }
     }
+    let prior = |k: usize| match prior_sigma {
+        Some(s) if s > 0.0 && t.valid[k] => -0.5 * ((t.rt(w, k) - rt_cal) / s).powi(2),
+        _ => 0.0,
+    };
     let mut cs = 0usize;
     for k in 1..CYCLES {
-        if lc[k] > lc[cs] {
+        if lc[k] + prior(k) > lc[cs] + prior(cs) {
             cs = k;
         }
     }
@@ -1151,7 +1176,8 @@ pub(crate) fn extract(
                     .enumerate()
                     .map(|(pos, &k)| {
                         let t = trace(win, refs[k], rt_cal[k], shift);
-                        let mut f = row_features(win, scans, refs[k], &t, &terms, rt_cal[k]);
+                        let prior_sigma = exp_peak_prior().then_some(rt_sigma);
+                        let mut f = row_features_prior(win, scans, refs[k], &t, &terms, rt_cal[k], prior_sigma);
                         (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
                         if !refs[k].decoy {
                             let (own, own_window) = (&f.quant, f.quant_window.as_ref());
