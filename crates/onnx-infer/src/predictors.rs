@@ -294,6 +294,9 @@ pub struct Foundation {
     /// `(mean, std)` of the RT and CCS training targets: value = normalized * std + mean.
     rt_norm: (f32, f32),
     ccs_norm: (f32, f32),
+    /// RT taken from the MS2 forward passes when both are served, by form: the RT of the
+    /// lowest charge the form was predicted at (andes runs a source's MS2 before its RT).
+    rt_seen: std::sync::Mutex<HashMap<Form, (u8, f32)>>,
 }
 
 /// `(mean, std)` of `target_normalization.<key>` in the Foundation manifest extras.
@@ -403,6 +406,7 @@ impl Foundation {
             nce,
             rt_norm,
             ccs_norm,
+            rt_seen: Default::default(),
             max_len: config.max_sequence_len,
         })
     }
@@ -418,10 +422,7 @@ impl Foundation {
         if forms.is_empty() {
             return Ok((Vec::new(), Vec::new()));
         }
-        let batch = self.featurizer.featurize_with_context(forms, contexts)?;
-        let out = s.run(&batch.inputs)?;
-        let rt = FoundationOnnx::output(&out, &self.rt_output)?;
-        let ccs = FoundationOnnx::output(&out, &self.ccs_output)?;
+        let (rt, ccs, _) = self.forward(s, forms, contexts, false)?;
         if rt.len() != forms.len() || ccs.len() != forms.len() {
             return Err(Error::Inference(format!(
                 "Foundation output has {} RT / {} CCS values for {} peptides",
@@ -432,6 +433,26 @@ impl Foundation {
         }
         let de = |v: Vec<f32>, (m, s): (f32, f32)| v.into_iter().map(|x| x * s + m).collect();
         Ok((de(rt, self.rt_norm), de(ccs, self.ccs_norm)))
+    }
+
+    /// Normalized RT, CCS and (when `ms2`) MS2 outputs of one forward pass.
+    fn forward(
+        &self,
+        s: &mut OnnxSession,
+        forms: &[&Form],
+        contexts: &[PrecursorContext],
+        ms2: bool,
+    ) -> Result<(Vec<f32>, Vec<f32>, Vec<f32>)> {
+        let batch = self.featurizer.featurize_with_context(forms, contexts)?;
+        let out = s.run(&batch.inputs)?;
+        let rt = FoundationOnnx::output(&out, &self.rt_output)?;
+        let ccs = FoundationOnnx::output(&out, &self.ccs_output)?;
+        let m = if ms2 {
+            FoundationOnnx::output(&out, &self.ms2_output)?
+        } else {
+            Vec::new()
+        };
+        Ok((rt, ccs, m))
     }
 
     /// Monoisotopic precursor m/z of `f` at charge `z`.
@@ -478,8 +499,21 @@ impl Predictor for Foundation {
         Ok(vec![self.engine.load(&self.dir, FOUNDATION_MANIFEST)?])
     }
     fn rt(&self, s: &mut [OnnxSession], forms: &[&Form]) -> Result<Vec<f32>> {
-        let ctx = vec![PrecursorContext::default(); forms.len()];
-        Ok(self.rt_ccs(&mut s[0], forms, &ctx)?.0)
+        let seen = self.rt_seen.lock().expect("Foundation RT cache").clone();
+        let mut out: Vec<f32> = forms
+            .iter()
+            .map(|f| seen.get(*f).map_or(f32::NAN, |v| v.1))
+            .collect();
+        let todo: Vec<usize> = (0..forms.len()).filter(|&i| out[i].is_nan()).collect();
+        if !todo.is_empty() {
+            let fs: Vec<&Form> = todo.iter().map(|&i| forms[i]).collect();
+            let ctx = vec![PrecursorContext::default(); fs.len()];
+            let (rt, _) = self.rt_ccs(&mut s[0], &fs, &ctx)?;
+            for (&i, v) in todo.iter().zip(rt) {
+                out[i] = v;
+            }
+        }
+        Ok(out)
     }
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
         if items.is_empty() {
@@ -495,9 +529,18 @@ impl Predictor for Foundation {
                 instrument_id: None,
             })
             .collect();
-        let batch = self.featurizer.featurize_with_context(&forms, &ctx)?;
-        let out = s[0].run(&batch.inputs)?;
-        let ms2 = FoundationOnnx::output(&out, &self.ms2_output)?;
+        let (rt, _, ms2) = self.forward(&mut s[0], &forms, &ctx, true)?;
+        if self.load_rt && rt.len() == items.len() {
+            let (m, sd) = self.rt_norm;
+            let mut seen = self.rt_seen.lock().expect("Foundation RT cache");
+            for (&(f, z), r) in items.iter().zip(rt) {
+                let v = r * sd + m;
+                let e = seen.entry(f.clone()).or_insert((z, v));
+                if z < e.0 {
+                    *e = (z, v);
+                }
+            }
+        }
         let c = self.ms2_channels;
         let rows = self.max_len - 1;
         if ms2.len() != items.len() * rows * c {
