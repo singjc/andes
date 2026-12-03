@@ -148,3 +148,38 @@ andes --spectrum Fig2_m23145_SPSms3.raw --database yeast.fasta \
 ```
 
 Channel layout and scoring are in [Methods](methods.md#method-notes).
+
+## DIA low-load peak diagnostics (saved evidence, not an FDR benchmark)
+
+Use the six-run DI15 250 pg study (PXD071205) and Module 9 250 pg study
+(PXD049412), searched with experiment base `597e2bf6`, with seed 42 finalization
+and the corresponding DIA-NN reports. Keep the own nominee tables and the
+complete `dia_pass2/xfer` tables for every run. Python needs numpy, pandas and
+pyarrow. The measured runtime versions and calibrated-centre counts are recorded
+in `results/dia-peak-centres-2026-12-03.json`.
+
+```bash
+H=docs/benchmarks/dia/proteobench_astral
+python3 "$H/peak_centres.py" "$QUANT_DIR" "$FINAL_PARQUET" "$DIANN_REPORT" > centres.log
+python3 "$H/peak_compare.py" "$DIANN_REPORT" "$CONTROL_ROOT" "$ARM_ROOT" > paired.log
+(cd "$H" && python3 -m unittest -v test_peak_centres test_percolator)
+```
+
+The centre replay fits the same ridge to saved confident own nominees and applies
+it to own and receiver-calibrated transferred predictions. It checks reconstructed
+centres against the saved absolute RT errors before classifying reference rows.
+The optional final positional argument is the trace half-width in cycles, with
+36 as the default. The inferred cycle duration assumes a quantity half-width of
+two cycles, as recorded in these search logs. Trace boundaries are approximate.
+The optional joint-apex replay uses saved scan-time grids only where no cycle gap
+lies between the calibrated centre and the joint-model offset. Its denominator
+excludes rows without that window/grid evidence.
+
+For paired arms, each root contains `q/` and optionally
+`fin_s42/STUDY.dia_quant.parquet`. The comparison requires matching saved nominee
+stamps, target/decoy candidate counts and reference availability before it reports
+apex changes. Archive the command, log and input commit for each arm. RT agreement
+with DIA-NN is not identification truth. Neither a changed apex nor more reported
+reference rows establishes an FDR-controlled gain, which still needs entrapment
+and multiple seeds. The matching key collapses oxidation localization. Reported
+rows are quantity-table rows, not simply raw Percolator results below 1%.

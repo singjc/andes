@@ -1,0 +1,32 @@
+{
+  "_provenance": "Diagnostic replay on December 3, 2026. This is not an identification or performance benchmark and makes no FDR claim.",
+  "search_commit": "597e2bf6",
+  "finalize_seed": 42,
+  "reference_cutoff": {"field": "Q.Value", "maximum": 0.01},
+  "match_key": "stripped sequence / oxidation count / charge; oxidation localization is collapsed",
+  "runtime": {"python": "3.11.15", "numpy": "2.4.6", "pandas": "2.3.3", "pyarrow": "26.0.1"},
+  "command": "python3 docs/benchmarks/dia/proteobench_astral/peak_centres.py QUANT_DIR FINAL_PARQUET DIANN_REPORT",
+  "measurement": "One observation per run and reference key with an andes pass-2 candidate. Same peak means apex RT within two inferred cycles of DIA-NN RT. Outside means reference RT beyond calibrated centre plus or minus 36 inferred cycles, so span boundaries are approximate, not raw-scan boundaries.",
+  "replay_validation": "Calibrated RT centres reconstructed from saved own nominee ridge fits and receiver RT metadata. Every own and transferred candidate in all 12 runs reproduces stored p2_rterr within 0.0000011 minutes. No reference RT enters calibration.",
+  "limitations": [
+    "DIA-NN RT agreement does not establish correct peak identity.",
+    "Outside-span classification uses the inferred median cycle duration and assumes a quantity half-width of two cycles, as recorded in the input search logs.",
+    "Reported means present in the finalized quantity table, not simply raw Percolator q <= 0.01.",
+    "These replay diagnostics do not change scores or establish an identification gain."
+  ],
+  "studies": {
+    "di15": {
+      "dataset": "PXD071205, DI15 250 pg, six runs",
+      "candidate_rows_per_run": 2286388,
+      "missed_reference_candidates": {"same": 25938, "inside": 15980, "outside_approx": 4077},
+      "reported_reference_candidates": {"same": 88992, "inside": 4157, "outside_approx": 883}
+    },
+    "m9": {
+      "dataset": "PXD049412, Module 9 250 pg, six runs",
+      "candidate_rows_per_run": 2891520,
+      "missed_reference_candidates": {"same": 31055, "inside": 16044, "outside_approx": 19770},
+      "reported_reference_candidates": {"same": 163620, "inside": 9970, "outside_approx": 9862}
+    }
+  },
+  "correction": "The earlier peak_pick.py sign heuristic estimated outside-span shares among missed reference candidates at about 7.6% for di15 and 25.4% for m9. Direct calibrated-centre replay gives 8.9% and 29.6%. The same-peak shares are unchanged."
+}
