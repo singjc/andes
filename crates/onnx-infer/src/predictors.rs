@@ -291,6 +291,25 @@ pub struct Foundation {
     load_rt: bool,
     load_ms2: bool,
     nce: Option<f32>,
+    /// `(mean, std)` of the RT and CCS training targets: value = normalized * std + mean.
+    rt_norm: (f32, f32),
+    ccs_norm: (f32, f32),
+}
+
+/// `(mean, std)` of `target_normalization.<key>` in the Foundation manifest extras.
+fn target_norm(
+    extras: &std::collections::BTreeMap<String, serde_json::Value>,
+    key: &str,
+) -> Result<(f32, f32)> {
+    let t = extras.get("target_normalization").and_then(|t| t.get(key));
+    let get = |f: &str| t.and_then(|t| t.get(f)).and_then(serde_json::Value::as_f64);
+    match (get("mean"), get("std")) {
+        (Some(m), Some(s)) if m.is_finite() && s.is_finite() && s > 0.0 => Ok((m as f32, s as f32)),
+        _ => Err(Error::ManifestInvalid(format!(
+            "Foundation manifest needs target_normalization.{key}.mean and .std (std > 0) \
+             from the checkpoint metadata"
+        ))),
+    }
 }
 
 /// The Foundation MS2 head channels andes scores: b1, b2, y1, y2 of each cleavage, the first
@@ -313,14 +332,16 @@ impl Foundation {
         load_ms2: bool,
         nce: Option<f32>,
     ) -> Result<Self> {
-        let session = engine.load(dir, FOUNDATION_MANIFEST).map_err(|e| match engine.kind {
-            BackendKind::Tract => Error::InvalidArg(format!(
+        let session = engine
+            .load(dir, FOUNDATION_MANIFEST)
+            .map_err(|e| match engine.kind {
+                BackendKind::Tract => Error::InvalidArg(format!(
                 "{e}. The Foundation model needs ONNX Runtime: tract cannot optimize its graph \
                  (PushSliceUp, tract 0.21 and 0.22); use --predictor-backend ort with a build \
                  that has --features ort"
             )),
-            _ => e,
-        })?;
+                _ => e,
+            })?;
         let extras = &session
             .manifest()
             .ok_or_else(|| {
@@ -355,6 +376,8 @@ impl Foundation {
             .unwrap_or("ms2")
             .to_string();
         let ms2_channels = num("ms2_channels", 8);
+        let rt_norm = target_norm(extras, "rt")?;
+        let ccs_norm = target_norm(extras, "ccs")?;
         if load_ms2 && ms2_channels < FOUNDATION_IONS.len() {
             return Err(Error::ManifestInvalid(format!(
                 "Foundation ms2_channels {ms2_channels} < 4 (b1, b2, y1, y2)"
@@ -378,11 +401,14 @@ impl Foundation {
             load_rt,
             load_ms2,
             nce,
+            rt_norm,
+            ccs_norm,
             max_len: config.max_sequence_len,
         })
     }
 
-    /// RT and CCS of `forms`, one context each, from one forward pass.
+    /// RT (minutes) and CCS (Å²) of `forms`, one context each, from one forward pass,
+    /// denormalized with the manifest's `target_normalization`.
     pub fn rt_ccs(
         &self,
         s: &mut OnnxSession,
@@ -404,7 +430,8 @@ impl Foundation {
                 forms.len()
             )));
         }
-        Ok((rt, ccs))
+        let de = |v: Vec<f32>, (m, s): (f32, f32)| v.into_iter().map(|x| x * s + m).collect();
+        Ok((de(rt, self.rt_norm), de(ccs, self.ccs_norm)))
     }
 
     /// Monoisotopic precursor m/z of `f` at charge `z`.

@@ -97,6 +97,11 @@ fn foundation_artifact_predicts_rt() {
         "inputs": INPUTS.iter().map(|n| serde_json::json!({"name": n})).collect::<Vec<_>>(),
         "outputs": [{"name": "rt"}, {"name": "ccs"}, {"name": "ms2"}],
         "task": "retention_time",
+        // student_compact_v3_seed20261006/metadata.yaml target_normalization
+        "extras": {"target_normalization": {
+            "rt": {"mean": 51.75197348460411, "std": 22.014160822645533},
+            "ccs": {"mean": 458.4474824107793, "std": 105.58183846308388},
+        }},
     });
     std::fs::write(dir.path().join(FOUNDATION_MANIFEST), manifest.to_string()).unwrap();
     let kind = match std::env::var("ANDES_FOUNDATION_BACKEND").as_deref() {
@@ -112,6 +117,30 @@ fn foundation_artifact_predicts_rt() {
         opts: BackendOptions::default(),
     };
     let p = Foundation::new(dir.path(), engine).expect("load Foundation");
+
+    // Fixture case `unmodified_peptide` (redeem-artifacts/expected/expected.tsv):
+    // PEPTIDE, charge 2, m/z 799.4, NCE 30, unknown instrument -> RT 40.587, CCS 370.899.
+    let pep = form("K.PEPTIDE.A");
+    let ctx = PrecursorContext {
+        charge: Some(2),
+        precursor_mz: Some(799.4),
+        nce: Some(30.0),
+        instrument_id: None,
+    };
+    let mut s0 = p.sessions().unwrap();
+    let (rt, ccs) = p.rt_ccs(&mut s0[0], &[&pep], &[ctx]).unwrap();
+    assert!((rt[0] - 40.586754).abs() < 1e-3, "RT {}", rt[0]);
+    assert!((ccs[0] - 370.89905).abs() < 1e-3, "CCS {}", ccs[0]);
+
+    // Fail closed without target normalization.
+    let bare = tempfile::tempdir().unwrap();
+    let mut m2 = manifest.clone();
+    m2.as_object_mut().unwrap().remove("extras");
+    std::fs::write(bare.path().join(FOUNDATION_MANIFEST), m2.to_string()).unwrap();
+    let err = Foundation::new(bare.path(), engine_of())
+        .err()
+        .expect("must fail");
+    assert!(err.to_string().contains("target_normalization"), "{err}");
     let mut s = p.sessions().unwrap();
 
     let forms = [
