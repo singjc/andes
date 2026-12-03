@@ -37,6 +37,15 @@ def groups_by(F, pattern):
     return [[i for i, k in enumerate(keys) if k == u] for u in sorted(set(keys))]
 
 
+def nearest_pairs(F):
+    """Replicate pairs without labels: each run with the other run whose fragment deviations
+    correlate best with its own (each pair once). A study of any size and design gets a noise
+    estimate as long as most runs have a replicate."""
+    C = np.corrcoef(F.sub(F.mean(axis=1), axis=0).values.T)
+    np.fill_diagonal(C, -np.inf)
+    return sorted({tuple(sorted((i, int(np.argmax(C[i]))))) for i in range(C.shape[0])})
+
+
 def replicate_groups(F):
     """The split of the runs into two equal groups that maximises the within-group correlation of
     the fragment deviations."""
