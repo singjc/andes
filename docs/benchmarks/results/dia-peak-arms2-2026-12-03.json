@@ -1,0 +1,2552 @@
+{
+ "_provenance": "Two follow-up pass-2 arms, December 3, 2026. Full search, finalize seeds 42/1/2, rt_norm stable0.5, paired_quant against the earlier c36/p36/p72 arms, and actual-report entrapment on ProteoBench Astral 50 ng (r = 1). Experimental branches only.",
+ "arms": {
+  "pq": {
+   "commit": "3243cc779a20e7005e697bb9061f7b00330bad62",
+   "branch": "exp/peak-span",
+   "env": {
+    "ANDES_EXP_PEAK_PRIOR": "1",
+    "ANDES_EXP_SPAN_Q": "0.99"
+   },
+   "spans_min": {
+    "di15": [
+     0.757,
+     0.848
+    ],
+    "m9": [
+     1.13,
+     1.166
+    ]
+   },
+   "description": "per-run span = 99th percentile of the confident targets' absolute calibrated RT residual, compiled cap 72 cycles, RT prior on"
+  },
+  "ct": {
+   "commit": "a80e6d891f13837cc99b1dd0a13b270549231e66",
+   "branch": "exp/peak-tie",
+   "env": {
+    "ANDES_EXP_PEAK_PRIOR": "0",
+    "ANDES_EXP_TIE_INTENSITY": "1"
+   },
+   "description": "control apex with presence-LLR ties broken by summed ion intensity instead of the earliest cycle"
+  }
+ },
+ "runtime": {
+  "python": "3.11.15",
+  "numpy": "2.4.6",
+  "pandas": "2.3.3",
+  "pyarrow": "26.0.1"
+ },
+ "paired": {
+  "pq": [
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14516,
+     "rows": 78588,
+     "median_abs_log2_ratio_error": 0.18165005435221993,
+     "median_condition_cv": 0.14928410972049344,
+     "species_error": {
+      "HUMAN": 0.17498181633759735,
+      "YEAST": 0.20350145242912454,
+      "ECOLI": 0.26189181524701155
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14516,
+     "rows": 76512,
+     "median_abs_log2_ratio_error": 0.18271364650974942,
+     "median_condition_cv": 0.14022949053393483,
+     "species_error": {
+      "HUMAN": 0.1742790706064108,
+      "YEAST": 0.2051087463472836,
+      "ECOLI": 0.27840134856457155
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14309,
+     "rows": 74144,
+     "median_abs_log2_ratio_error": 0.18646218169792128,
+     "median_condition_cv": 0.14325489018518678,
+     "species_error": {
+      "HUMAN": 0.17887383505231824,
+      "YEAST": 0.21070717728917554,
+      "ECOLI": 0.2669724077306821
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14309,
+     "rows": 74144,
+     "median_abs_log2_ratio_error": 0.18170682528642068,
+     "median_condition_cv": 0.13732425017211125,
+     "species_error": {
+      "HUMAN": 0.17224038555217724,
+      "YEAST": 0.20553319399365577,
+      "ECOLI": 0.2833291109456342
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14558,
+     "rows": 79023,
+     "median_abs_log2_ratio_error": 0.18100409458360556,
+     "median_condition_cv": 0.14906309223343744,
+     "species_error": {
+      "HUMAN": 0.17485882727377167,
+      "YEAST": 0.2020549252372703,
+      "ECOLI": 0.24920357197888166
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14558,
+     "rows": 76673,
+     "median_abs_log2_ratio_error": 0.18282229300626085,
+     "median_condition_cv": 0.14028044825895125,
+     "species_error": {
+      "HUMAN": 0.17442239633013923,
+      "YEAST": 0.2051087463472836,
+      "ECOLI": 0.27840134856457155
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14370,
+     "rows": 74518,
+     "median_abs_log2_ratio_error": 0.18433577910539523,
+     "median_condition_cv": 0.14262320715204155,
+     "species_error": {
+      "HUMAN": 0.1767413422993318,
+      "YEAST": 0.20849214605757727,
+      "ECOLI": 0.25895085086829894
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14370,
+     "rows": 74518,
+     "median_abs_log2_ratio_error": 0.18170675975138284,
+     "median_condition_cv": 0.13775904837258504,
+     "species_error": {
+      "HUMAN": 0.17242909451390886,
+      "YEAST": 0.20590091749554285,
+      "ECOLI": 0.2727050274246281
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14862,
+     "rows": 81076,
+     "median_abs_log2_ratio_error": 0.17705831319716392,
+     "median_condition_cv": 0.14730519189296273,
+     "species_error": {
+      "HUMAN": 0.1713528927256256,
+      "YEAST": 0.20068967222938383,
+      "ECOLI": 0.2703961802833863
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14862,
+     "rows": 77968,
+     "median_abs_log2_ratio_error": 0.18351224010239253,
+     "median_condition_cv": 0.1404002495777384,
+     "species_error": {
+      "HUMAN": 0.1748233589179531,
+      "YEAST": 0.20662905207482218,
+      "ECOLI": 0.2798465892095052
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14710,
+     "rows": 76418,
+     "median_abs_log2_ratio_error": 0.17998235365626858,
+     "median_condition_cv": 0.14134496219000783,
+     "species_error": {
+      "HUMAN": 0.172489615738737,
+      "YEAST": 0.2072044096735901,
+      "ECOLI": 0.2703951639643414
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14710,
+     "rows": 76418,
+     "median_abs_log2_ratio_error": 0.18219475425641107,
+     "median_condition_cv": 0.13803672060531336,
+     "species_error": {
+      "HUMAN": 0.17357046613396854,
+      "YEAST": 0.20577965981937751,
+      "ECOLI": 0.2774088388462559
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14424,
+     "rows": 78149,
+     "median_abs_log2_ratio_error": 0.18028520553113747,
+     "median_condition_cv": 0.1483623821185616,
+     "species_error": {
+      "HUMAN": 0.1719272560684466,
+      "YEAST": 0.20607614730490909,
+      "ECOLI": 0.2634761913296373
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14424,
+     "rows": 75943,
+     "median_abs_log2_ratio_error": 0.18132362261942703,
+     "median_condition_cv": 0.13940793488403655,
+     "species_error": {
+      "HUMAN": 0.17416356819438583,
+      "YEAST": 0.20399352426891681,
+      "ECOLI": 0.2738182703392713
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14220,
+     "rows": 73627,
+     "median_abs_log2_ratio_error": 0.1853716424345926,
+     "median_condition_cv": 0.14243970524311053,
+     "species_error": {
+      "HUMAN": 0.17710989838628333,
+      "YEAST": 0.211673940138688,
+      "ECOLI": 0.2603512377510757
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14220,
+     "rows": 73627,
+     "median_abs_log2_ratio_error": 0.18102697444365834,
+     "median_condition_cv": 0.13671858191342556,
+     "species_error": {
+      "HUMAN": 0.1733665519983738,
+      "YEAST": 0.20656342038355024,
+      "ECOLI": 0.27135053054831104
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14507,
+     "rows": 78810,
+     "median_abs_log2_ratio_error": 0.1809570418177877,
+     "median_condition_cv": 0.14822241893083987,
+     "species_error": {
+      "HUMAN": 0.17337941196705842,
+      "YEAST": 0.20463564643608034,
+      "ECOLI": 0.2568284866594732
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14507,
+     "rows": 76252,
+     "median_abs_log2_ratio_error": 0.18222056041349965,
+     "median_condition_cv": 0.1393492550168406,
+     "species_error": {
+      "HUMAN": 0.17503747849406892,
+      "YEAST": 0.20399352426891681,
+      "ECOLI": 0.27267532937148165
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14315,
+     "rows": 74183,
+     "median_abs_log2_ratio_error": 0.18419879597281152,
+     "median_condition_cv": 0.14214534612370086,
+     "species_error": {
+      "HUMAN": 0.1764423344300674,
+      "YEAST": 0.20879581461271002,
+      "ECOLI": 0.2563987815294002
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14315,
+     "rows": 74183,
+     "median_abs_log2_ratio_error": 0.18189092471372348,
+     "median_condition_cv": 0.13705642191094683,
+     "species_error": {
+      "HUMAN": 0.1748818944844217,
+      "YEAST": 0.20422562558915835,
+      "ECOLI": 0.26659248995002294
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14739,
+     "rows": 80548,
+     "median_abs_log2_ratio_error": 0.17625716535713565,
+     "median_condition_cv": 0.1468245529408903,
+     "species_error": {
+      "HUMAN": 0.17060151523752687,
+      "YEAST": 0.19274867614274793,
+      "ECOLI": 0.26627363467453513
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14739,
+     "rows": 77261,
+     "median_abs_log2_ratio_error": 0.18249410386072995,
+     "median_condition_cv": 0.13941568606853655,
+     "species_error": {
+      "HUMAN": 0.17518210867539086,
+      "YEAST": 0.20543135516859046,
+      "ECOLI": 0.2754656433643934
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14589,
+     "rows": 75815,
+     "median_abs_log2_ratio_error": 0.18015231148951028,
+     "median_condition_cv": 0.14064086767661851,
+     "species_error": {
+      "HUMAN": 0.17295618449511707,
+      "YEAST": 0.20420629010031988,
+      "ECOLI": 0.2676874521271202
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14589,
+     "rows": 75815,
+     "median_abs_log2_ratio_error": 0.1816902324503209,
+     "median_condition_cv": 0.13720658453769957,
+     "species_error": {
+      "HUMAN": 0.17449747625553425,
+      "YEAST": 0.20330749457944464,
+      "ECOLI": 0.27298133699328275
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14509,
+     "rows": 78549,
+     "median_abs_log2_ratio_error": 0.18102595920252718,
+     "median_condition_cv": 0.14848451239741994,
+     "species_error": {
+      "HUMAN": 0.17507184149704713,
+      "YEAST": 0.20200648332393012,
+      "ECOLI": 0.25328452660463974
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14509,
+     "rows": 76345,
+     "median_abs_log2_ratio_error": 0.18088309641707312,
+     "median_condition_cv": 0.13973101738015264,
+     "species_error": {
+      "HUMAN": 0.17349113663672,
+      "YEAST": 0.2020956336800257,
+      "ECOLI": 0.27503164475808806
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14306,
+     "rows": 74004,
+     "median_abs_log2_ratio_error": 0.1836805376969597,
+     "median_condition_cv": 0.14188300962429362,
+     "species_error": {
+      "HUMAN": 0.17720570411247216,
+      "YEAST": 0.2097802519471399,
+      "ECOLI": 0.2545757961543469
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14306,
+     "rows": 74004,
+     "median_abs_log2_ratio_error": 0.18087750057457708,
+     "median_condition_cv": 0.13687191044822872,
+     "species_error": {
+      "HUMAN": 0.17325069413237237,
+      "YEAST": 0.20415919500883462,
+      "ECOLI": 0.26825025839645633
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14559,
+     "rows": 78937,
+     "median_abs_log2_ratio_error": 0.1809099365124247,
+     "median_condition_cv": 0.14867213221134723,
+     "species_error": {
+      "HUMAN": 0.17487598951931194,
+      "YEAST": 0.20195703911419294,
+      "ECOLI": 0.25869155392318
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14559,
+     "rows": 76553,
+     "median_abs_log2_ratio_error": 0.1809942801934028,
+     "median_condition_cv": 0.13972802346205773,
+     "species_error": {
+      "HUMAN": 0.1737558066938547,
+      "YEAST": 0.2022057434912483,
+      "ECOLI": 0.2738730451764244
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14373,
+     "rows": 74394,
+     "median_abs_log2_ratio_error": 0.1838036152849103,
+     "median_condition_cv": 0.14211190610142757,
+     "species_error": {
+      "HUMAN": 0.17666371500641986,
+      "YEAST": 0.20834920304967675,
+      "ECOLI": 0.2614392200888762
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14373,
+     "rows": 74394,
+     "median_abs_log2_ratio_error": 0.18074011947864044,
+     "median_condition_cv": 0.13716602165946848,
+     "species_error": {
+      "HUMAN": 0.17355483687264517,
+      "YEAST": 0.2022057434912483,
+      "ECOLI": 0.26423305176151146
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14828,
+     "rows": 80945,
+     "median_abs_log2_ratio_error": 0.17646481552716153,
+     "median_condition_cv": 0.14754399498452728,
+     "species_error": {
+      "HUMAN": 0.1714335116073773,
+      "YEAST": 0.1923019349368893,
+      "ECOLI": 0.2705093752600831
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14828,
+     "rows": 77729,
+     "median_abs_log2_ratio_error": 0.18139850875343466,
+     "median_condition_cv": 0.13986660735083886,
+     "species_error": {
+      "HUMAN": 0.17396807034430495,
+      "YEAST": 0.20334895233617534,
+      "ECOLI": 0.2738730451764244
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14706,
+     "rows": 76300,
+     "median_abs_log2_ratio_error": 0.1801782673128427,
+     "median_condition_cv": 0.14121180015286544,
+     "species_error": {
+      "HUMAN": 0.17415562806074014,
+      "YEAST": 0.20309375541989905,
+      "ECOLI": 0.2652779125737883
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14706,
+     "rows": 76300,
+     "median_abs_log2_ratio_error": 0.18040632012427693,
+     "median_condition_cv": 0.13777107877166084,
+     "species_error": {
+      "HUMAN": 0.17328582910737111,
+      "YEAST": 0.20064657564359045,
+      "ECOLI": 0.26825025839645633
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28233,
+     "rows": 155434,
+     "median_abs_log2_ratio_error": 0.21069527756448014,
+     "median_condition_cv": 0.13373135225049262,
+     "species_error": {
+      "HUMAN": 0.17411095793502085,
+      "YEAST": 0.775769312498694,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28233,
+     "rows": 154264,
+     "median_abs_log2_ratio_error": 0.19605477762489976,
+     "median_condition_cv": 0.12243866048711852,
+     "species_error": {
+      "HUMAN": 0.16388851497788437,
+      "YEAST": 0.787579238250558,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27946,
+     "rows": 148061,
+     "median_abs_log2_ratio_error": 0.21246641463390858,
+     "median_condition_cv": 0.12782798441911505,
+     "species_error": {
+      "HUMAN": 0.17608538892946157,
+      "YEAST": 0.786501718536587,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27946,
+     "rows": 148061,
+     "median_abs_log2_ratio_error": 0.19682601070832062,
+     "median_condition_cv": 0.11996473235900522,
+     "species_error": {
+      "HUMAN": 0.16450252677778288,
+      "YEAST": 0.7879572777751465,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28303,
+     "rows": 155999,
+     "median_abs_log2_ratio_error": 0.21132851048239054,
+     "median_condition_cv": 0.13460482132315396,
+     "species_error": {
+      "HUMAN": 0.17455959567049906,
+      "YEAST": 0.7722641313679466,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28303,
+     "rows": 154587,
+     "median_abs_log2_ratio_error": 0.1956068385978149,
+     "median_condition_cv": 0.12232690547785824,
+     "species_error": {
+      "HUMAN": 0.16373526654181436,
+      "YEAST": 0.7875977844537152,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28038,
+     "rows": 148631,
+     "median_abs_log2_ratio_error": 0.2139048183832717,
+     "median_condition_cv": 0.12836871631456176,
+     "species_error": {
+      "HUMAN": 0.177010821910784,
+      "YEAST": 0.7826329422659848,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28038,
+     "rows": 148631,
+     "median_abs_log2_ratio_error": 0.19720825517836982,
+     "median_condition_cv": 0.12004587980819112,
+     "species_error": {
+      "HUMAN": 0.16463705680475904,
+      "YEAST": 0.7886864142535996,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 29831,
+     "rows": 167112,
+     "median_abs_log2_ratio_error": 0.19565092298373976,
+     "median_condition_cv": 0.12768471481630728,
+     "species_error": {
+      "HUMAN": 0.16199847572967574,
+      "YEAST": 0.7527039586789543,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 29831,
+     "rows": 161832,
+     "median_abs_log2_ratio_error": 0.19997587894969193,
+     "median_condition_cv": 0.12318082810775537,
+     "species_error": {
+      "HUMAN": 0.16624219887942981,
+      "YEAST": 0.7882630277162344,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 29695,
+     "rows": 159711,
+     "median_abs_log2_ratio_error": 0.19843542215664378,
+     "median_condition_cv": 0.12304005056399918,
+     "species_error": {
+      "HUMAN": 0.16427696243756706,
+      "YEAST": 0.7628499680841765,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 29695,
+     "rows": 159711,
+     "median_abs_log2_ratio_error": 0.19959194514168033,
+     "median_condition_cv": 0.12172327202287547,
+     "species_error": {
+      "HUMAN": 0.16606124167730751,
+      "YEAST": 0.7864378237730625,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28195,
+     "rows": 155289,
+     "median_abs_log2_ratio_error": 0.21061685446240475,
+     "median_condition_cv": 0.1337712708653703,
+     "species_error": {
+      "HUMAN": 0.1730990803534418,
+      "YEAST": 0.7755549687769898,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28195,
+     "rows": 154130,
+     "median_abs_log2_ratio_error": 0.1970885101411568,
+     "median_condition_cv": 0.1231295338975631,
+     "species_error": {
+      "HUMAN": 0.16454719055945333,
+      "YEAST": 0.7868723641262516,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27896,
+     "rows": 147843,
+     "median_abs_log2_ratio_error": 0.21291200998339654,
+     "median_condition_cv": 0.1277017322534969,
+     "species_error": {
+      "HUMAN": 0.17629624069851246,
+      "YEAST": 0.7834824322555276,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27896,
+     "rows": 147843,
+     "median_abs_log2_ratio_error": 0.19784942247338932,
+     "median_condition_cv": 0.12091316549198919,
+     "species_error": {
+      "HUMAN": 0.16550006546292373,
+      "YEAST": 0.7874245946033538,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28241,
+     "rows": 155816,
+     "median_abs_log2_ratio_error": 0.20999692537950665,
+     "median_condition_cv": 0.1346233749659875,
+     "species_error": {
+      "HUMAN": 0.17355523121443905,
+      "YEAST": 0.7678109987574624,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28241,
+     "rows": 154378,
+     "median_abs_log2_ratio_error": 0.19700900382207998,
+     "median_condition_cv": 0.12300609467447429,
+     "species_error": {
+      "HUMAN": 0.16425756824488502,
+      "YEAST": 0.7882470464917075,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27966,
+     "rows": 148359,
+     "median_abs_log2_ratio_error": 0.21268975566836623,
+     "median_condition_cv": 0.12841048527330104,
+     "species_error": {
+      "HUMAN": 0.17583686832261147,
+      "YEAST": 0.7781443551629366,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27966,
+     "rows": 148359,
+     "median_abs_log2_ratio_error": 0.19804889080504307,
+     "median_condition_cv": 0.12086841969521797,
+     "species_error": {
+      "HUMAN": 0.16521335813829374,
+      "YEAST": 0.7875775862369823,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 29830,
+     "rows": 166962,
+     "median_abs_log2_ratio_error": 0.1951138572519744,
+     "median_condition_cv": 0.1276636674315159,
+     "species_error": {
+      "HUMAN": 0.16246520533953301,
+      "YEAST": 0.7539804132085424,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 29830,
+     "rows": 161854,
+     "median_abs_log2_ratio_error": 0.20072673378200356,
+     "median_condition_cv": 0.12414384279195825,
+     "species_error": {
+      "HUMAN": 0.1672968115957909,
+      "YEAST": 0.7889903396990743,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 29683,
+     "rows": 159675,
+     "median_abs_log2_ratio_error": 0.19773232064311586,
+     "median_condition_cv": 0.12293982751242945,
+     "species_error": {
+      "HUMAN": 0.16453073306249166,
+      "YEAST": 0.7629517946772078,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 29683,
+     "rows": 159675,
+     "median_abs_log2_ratio_error": 0.20037201460582565,
+     "median_condition_cv": 0.12247389605746417,
+     "species_error": {
+      "HUMAN": 0.16704231776483525,
+      "YEAST": 0.7880188727782711,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28184,
+     "rows": 155266,
+     "median_abs_log2_ratio_error": 0.2103701744493831,
+     "median_condition_cv": 0.13479306785856415,
+     "species_error": {
+      "HUMAN": 0.1742872148929182,
+      "YEAST": 0.7771127703937655,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28184,
+     "rows": 154097,
+     "median_abs_log2_ratio_error": 0.1947374564335984,
+     "median_condition_cv": 0.12234013976260154,
+     "species_error": {
+      "HUMAN": 0.1631614581246419,
+      "YEAST": 0.7873553502927759,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "c36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27914,
+     "rows": 147906,
+     "median_abs_log2_ratio_error": 0.21187623067341033,
+     "median_condition_cv": 0.12854652260222643,
+     "species_error": {
+      "HUMAN": 0.17648395311744203,
+      "YEAST": 0.7884026341693469,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27914,
+     "rows": 147906,
+     "median_abs_log2_ratio_error": 0.19554020156278007,
+     "median_condition_cv": 0.11985486697276254,
+     "species_error": {
+      "HUMAN": 0.1639360405707624,
+      "YEAST": 0.7872753663787391,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28252,
+     "rows": 155808,
+     "median_abs_log2_ratio_error": 0.2110071465287442,
+     "median_condition_cv": 0.13527454974369818,
+     "species_error": {
+      "HUMAN": 0.17486056933330651,
+      "YEAST": 0.7732507604013588,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28252,
+     "rows": 154432,
+     "median_abs_log2_ratio_error": 0.194607271891444,
+     "median_condition_cv": 0.12233762299259449,
+     "species_error": {
+      "HUMAN": 0.16310285111011424,
+      "YEAST": 0.7889220154469037,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p36",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27996,
+     "rows": 148471,
+     "median_abs_log2_ratio_error": 0.21290739410224369,
+     "median_condition_cv": 0.12913624189609707,
+     "species_error": {
+      "HUMAN": 0.17694796176075833,
+      "YEAST": 0.7842767820189618,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27996,
+     "rows": 148471,
+     "median_abs_log2_ratio_error": 0.19595378907229044,
+     "median_condition_cv": 0.11988066693698085,
+     "species_error": {
+      "HUMAN": 0.16397791692547603,
+      "YEAST": 0.7882665789667804,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 29888,
+     "rows": 167189,
+     "median_abs_log2_ratio_error": 0.1958699175706924,
+     "median_condition_cv": 0.1275391891358047,
+     "species_error": {
+      "HUMAN": 0.16254235452558774,
+      "YEAST": 0.7548045047831957,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 29888,
+     "rows": 162040,
+     "median_abs_log2_ratio_error": 0.19909128418888056,
+     "median_condition_cv": 0.1233311158056647,
+     "species_error": {
+      "HUMAN": 0.16574617514984702,
+      "YEAST": 0.7922995183589387,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p72",
+    "arm": "pq",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 29750,
+     "rows": 159934,
+     "median_abs_log2_ratio_error": 0.19862781099124494,
+     "median_condition_cv": 0.1230128897252368,
+     "species_error": {
+      "HUMAN": 0.1643266555595293,
+      "YEAST": 0.764371873039722,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 29750,
+     "rows": 159934,
+     "median_abs_log2_ratio_error": 0.1985559799022072,
+     "median_condition_cv": 0.12167056076730191,
+     "species_error": {
+      "HUMAN": 0.16568700444574436,
+      "YEAST": 0.7894158842992987,
+      "ECOLI": null
+     }
+    }
+   }
+  ],
+  "ct": [
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14580,
+     "rows": 78827,
+     "median_abs_log2_ratio_error": 0.18230707227061949,
+     "median_condition_cv": 0.1492545026567818,
+     "species_error": {
+      "HUMAN": 0.17565329105110905,
+      "YEAST": 0.20469765118065553,
+      "ECOLI": 0.2619842048057901
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14580,
+     "rows": 76248,
+     "median_abs_log2_ratio_error": 0.18718296956863334,
+     "median_condition_cv": 0.14184942280674015,
+     "species_error": {
+      "HUMAN": 0.17940170861674432,
+      "YEAST": 0.21309339862848198,
+      "ECOLI": 0.28313373594673674
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14430,
+     "rows": 74761,
+     "median_abs_log2_ratio_error": 0.18769861721499304,
+     "median_condition_cv": 0.14339830351977143,
+     "species_error": {
+      "HUMAN": 0.17966149873423998,
+      "YEAST": 0.21038857671054245,
+      "ECOLI": 0.27309014756857053
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14430,
+     "rows": 74761,
+     "median_abs_log2_ratio_error": 0.18553218700491936,
+     "median_condition_cv": 0.1392790863373555,
+     "species_error": {
+      "HUMAN": 0.17740458888855315,
+      "YEAST": 0.2108017055590672,
+      "ECOLI": 0.2833691373683749
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14552,
+     "rows": 78995,
+     "median_abs_log2_ratio_error": 0.18122572400892256,
+     "median_condition_cv": 0.14906356889004585,
+     "species_error": {
+      "HUMAN": 0.17503889572240539,
+      "YEAST": 0.20181332085062476,
+      "ECOLI": 0.2528078478936049
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14552,
+     "rows": 76147,
+     "median_abs_log2_ratio_error": 0.18728702494790817,
+     "median_condition_cv": 0.14182651651771527,
+     "species_error": {
+      "HUMAN": 0.1790165342651271,
+      "YEAST": 0.21469391860577414,
+      "ECOLI": 0.27704188303767197
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14386,
+     "rows": 74540,
+     "median_abs_log2_ratio_error": 0.18576207604390405,
+     "median_condition_cv": 0.14243858480589464,
+     "species_error": {
+      "HUMAN": 0.1776625941785337,
+      "YEAST": 0.2081412369947504,
+      "ECOLI": 0.2626755540411416
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14386,
+     "rows": 74540,
+     "median_abs_log2_ratio_error": 0.18486659806971328,
+     "median_condition_cv": 0.13926567205679852,
+     "species_error": {
+      "HUMAN": 0.1761379795241549,
+      "YEAST": 0.21358782702842571,
+      "ECOLI": 0.2737323768057154
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14542,
+     "rows": 79539,
+     "median_abs_log2_ratio_error": 0.17617583686910265,
+     "median_condition_cv": 0.14704069934311653,
+     "species_error": {
+      "HUMAN": 0.17077701059501926,
+      "YEAST": 0.19254505649087061,
+      "ECOLI": 0.2713448208928737
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14542,
+     "rows": 76092,
+     "median_abs_log2_ratio_error": 0.1870179227120481,
+     "median_condition_cv": 0.1417211673353037,
+     "species_error": {
+      "HUMAN": 0.17898424516620626,
+      "YEAST": 0.21161814835043113,
+      "ECOLI": 0.28313373594673674
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 42,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14348,
+     "rows": 74251,
+     "median_abs_log2_ratio_error": 0.18023565865884272,
+     "median_condition_cv": 0.14015939415231937,
+     "species_error": {
+      "HUMAN": 0.17267554149249875,
+      "YEAST": 0.20533223760105557,
+      "ECOLI": 0.2738854728619753
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14348,
+     "rows": 74251,
+     "median_abs_log2_ratio_error": 0.18512366226756782,
+     "median_condition_cv": 0.13876184882452616,
+     "species_error": {
+      "HUMAN": 0.1766119434581448,
+      "YEAST": 0.21196724799737865,
+      "ECOLI": 0.27691528097816676
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14470,
+     "rows": 78300,
+     "median_abs_log2_ratio_error": 0.18087764055047817,
+     "median_condition_cv": 0.14850149487315392,
+     "species_error": {
+      "HUMAN": 0.1730783985141997,
+      "YEAST": 0.20529366986176,
+      "ECOLI": 0.26530359398604375
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14470,
+     "rows": 75752,
+     "median_abs_log2_ratio_error": 0.18597972688698583,
+     "median_condition_cv": 0.14135610774224464,
+     "species_error": {
+      "HUMAN": 0.17750325372135745,
+      "YEAST": 0.20987621440061943,
+      "ECOLI": 0.2862091682408483
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14329,
+     "rows": 74253,
+     "median_abs_log2_ratio_error": 0.1869437161838441,
+     "median_condition_cv": 0.14333511972166346,
+     "species_error": {
+      "HUMAN": 0.1782449877729455,
+      "YEAST": 0.21181660565074267,
+      "ECOLI": 0.26832259086337196
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14329,
+     "rows": 74253,
+     "median_abs_log2_ratio_error": 0.18471486133164206,
+     "median_condition_cv": 0.13885974732289874,
+     "species_error": {
+      "HUMAN": 0.17663829783819018,
+      "YEAST": 0.20955065592397126,
+      "ECOLI": 0.2848401019201017
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14470,
+     "rows": 78683,
+     "median_abs_log2_ratio_error": 0.18046136370263177,
+     "median_condition_cv": 0.148305084603517,
+     "species_error": {
+      "HUMAN": 0.17319812006563406,
+      "YEAST": 0.20120318400877668,
+      "ECOLI": 0.2557799412406707
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14470,
+     "rows": 75750,
+     "median_abs_log2_ratio_error": 0.18602059684739825,
+     "median_condition_cv": 0.1413157527789535,
+     "species_error": {
+      "HUMAN": 0.17774295136683183,
+      "YEAST": 0.20995822763460836,
+      "ECOLI": 0.2820639314389197
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14321,
+     "rows": 74239,
+     "median_abs_log2_ratio_error": 0.1843639470085705,
+     "median_condition_cv": 0.14221620276402583,
+     "species_error": {
+      "HUMAN": 0.17665062988974256,
+      "YEAST": 0.21012271959302353,
+      "ECOLI": 0.26341923228088326
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14321,
+     "rows": 74239,
+     "median_abs_log2_ratio_error": 0.18453738706799427,
+     "median_condition_cv": 0.13883291698138062,
+     "species_error": {
+      "HUMAN": 0.1766138001556916,
+      "YEAST": 0.20783426507968716,
+      "ECOLI": 0.27225700446916257
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14427,
+     "rows": 79047,
+     "median_abs_log2_ratio_error": 0.1751049747707043,
+     "median_condition_cv": 0.14693281749184553,
+     "species_error": {
+      "HUMAN": 0.17025457574168001,
+      "YEAST": 0.1896790960251371,
+      "ECOLI": 0.26519735031686587
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14427,
+     "rows": 75584,
+     "median_abs_log2_ratio_error": 0.1859651013207806,
+     "median_condition_cv": 0.14126339346916914,
+     "species_error": {
+      "HUMAN": 0.17751756491701265,
+      "YEAST": 0.21037183796253212,
+      "ECOLI": 0.2820639314389197
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 1,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14252,
+     "rows": 73810,
+     "median_abs_log2_ratio_error": 0.17939369542893147,
+     "median_condition_cv": 0.14009344755017833,
+     "species_error": {
+      "HUMAN": 0.17257967056913692,
+      "YEAST": 0.202211323584649,
+      "ECOLI": 0.27052102727586913
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14252,
+     "rows": 73810,
+     "median_abs_log2_ratio_error": 0.18369772485843594,
+     "median_condition_cv": 0.13818920303781423,
+     "species_error": {
+      "HUMAN": 0.17621476850787277,
+      "YEAST": 0.2094007239861364,
+      "ECOLI": 0.2808935180024763
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14513,
+     "rows": 78535,
+     "median_abs_log2_ratio_error": 0.18125412508988958,
+     "median_condition_cv": 0.14858917398966248,
+     "species_error": {
+      "HUMAN": 0.17530925869178926,
+      "YEAST": 0.20287990772441233,
+      "ECOLI": 0.2528579997989908
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14513,
+     "rows": 75921,
+     "median_abs_log2_ratio_error": 0.18549057429939886,
+     "median_condition_cv": 0.14081201848139277,
+     "species_error": {
+      "HUMAN": 0.1761891629207355,
+      "YEAST": 0.2122086345086469,
+      "ECOLI": 0.2846091840903018
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14371,
+     "rows": 74431,
+     "median_abs_log2_ratio_error": 0.18519036091894492,
+     "median_condition_cv": 0.1424678130114664,
+     "species_error": {
+      "HUMAN": 0.17775781077680097,
+      "YEAST": 0.21204395139396226,
+      "ECOLI": 0.25436435881799024
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14371,
+     "rows": 74431,
+     "median_abs_log2_ratio_error": 0.1841717302828556,
+     "median_condition_cv": 0.13865488472250143,
+     "species_error": {
+      "HUMAN": 0.17516806039830168,
+      "YEAST": 0.2099553102656344,
+      "ECOLI": 0.27374877347951454
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14503,
+     "rows": 78723,
+     "median_abs_log2_ratio_error": 0.1810292793874151,
+     "median_condition_cv": 0.14867042594939156,
+     "species_error": {
+      "HUMAN": 0.17491053722534744,
+      "YEAST": 0.20186149249198326,
+      "ECOLI": 0.25756056690841866
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14503,
+     "rows": 75871,
+     "median_abs_log2_ratio_error": 0.18556461204596708,
+     "median_condition_cv": 0.14057424807060398,
+     "species_error": {
+      "HUMAN": 0.17623052450525734,
+      "YEAST": 0.21209699221665534,
+      "ECOLI": 0.28235642018043805
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14329,
+     "rows": 74223,
+     "median_abs_log2_ratio_error": 0.1845959014469063,
+     "median_condition_cv": 0.1422000782062806,
+     "species_error": {
+      "HUMAN": 0.17774120370934998,
+      "YEAST": 0.20793154280042891,
+      "ECOLI": 0.261701033832062
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14329,
+     "rows": 74223,
+     "median_abs_log2_ratio_error": 0.18336235583655025,
+     "median_condition_cv": 0.13843804390173187,
+     "species_error": {
+      "HUMAN": 0.17451885468291284,
+      "YEAST": 0.20887554474264824,
+      "ECOLI": 0.27374877347951454
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 14472,
+     "rows": 79232,
+     "median_abs_log2_ratio_error": 0.17610630657551596,
+     "median_condition_cv": 0.14745570456064244,
+     "species_error": {
+      "HUMAN": 0.17143014836631032,
+      "YEAST": 0.19089548002890222,
+      "ECOLI": 0.2572921668194752
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14472,
+     "rows": 75747,
+     "median_abs_log2_ratio_error": 0.1848597871015949,
+     "median_condition_cv": 0.1406973960288892,
+     "species_error": {
+      "HUMAN": 0.17610560709022316,
+      "YEAST": 0.21081466275707061,
+      "ECOLI": 0.277492863832391
+     }
+    }
+   },
+   {
+    "study": "di15",
+    "seed": 2,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 14296,
+     "rows": 73965,
+     "median_abs_log2_ratio_error": 0.17970351699560094,
+     "median_condition_cv": 0.14017752825411461,
+     "species_error": {
+      "HUMAN": 0.17420887750558478,
+      "YEAST": 0.20203887560559686,
+      "ECOLI": 0.2572921668194752
+     }
+    },
+    "arm_metrics": {
+     "precursors": 14296,
+     "rows": 73965,
+     "median_abs_log2_ratio_error": 0.183147265581451,
+     "median_condition_cv": 0.13792943113946346,
+     "species_error": {
+      "HUMAN": 0.1742883813643683,
+      "YEAST": 0.20877845355105862,
+      "ECOLI": 0.2645014769752603
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28288,
+     "rows": 155695,
+     "median_abs_log2_ratio_error": 0.21111683478403043,
+     "median_condition_cv": 0.1339563730034784,
+     "species_error": {
+      "HUMAN": 0.174028872201351,
+      "YEAST": 0.7772094904011393,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28288,
+     "rows": 151248,
+     "median_abs_log2_ratio_error": 0.21600868947562102,
+     "median_condition_cv": 0.12911201472111647,
+     "species_error": {
+      "HUMAN": 0.17845407841744887,
+      "YEAST": 0.8264261614212414,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28140,
+     "rows": 149352,
+     "median_abs_log2_ratio_error": 0.21356556855346298,
+     "median_condition_cv": 0.12886988027444657,
+     "species_error": {
+      "HUMAN": 0.17662470773195693,
+      "YEAST": 0.7887575473074753,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28140,
+     "rows": 149352,
+     "median_abs_log2_ratio_error": 0.21489434073582458,
+     "median_condition_cv": 0.12749257258842853,
+     "species_error": {
+      "HUMAN": 0.1774562018031638,
+      "YEAST": 0.8246981364594257,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28257,
+     "rows": 155905,
+     "median_abs_log2_ratio_error": 0.21094026486680306,
+     "median_condition_cv": 0.13471896920747944,
+     "species_error": {
+      "HUMAN": 0.17412595603946457,
+      "YEAST": 0.7731978584928516,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28257,
+     "rows": 151132,
+     "median_abs_log2_ratio_error": 0.21578125803067394,
+     "median_condition_cv": 0.12903064111676854,
+     "species_error": {
+      "HUMAN": 0.1784430790414504,
+      "YEAST": 0.8255157314337644,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28097,
+     "rows": 149085,
+     "median_abs_log2_ratio_error": 0.2140979547620514,
+     "median_condition_cv": 0.12874285597744348,
+     "species_error": {
+      "HUMAN": 0.17694471862829175,
+      "YEAST": 0.7820483105265197,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28097,
+     "rows": 149085,
+     "median_abs_log2_ratio_error": 0.21473036972454196,
+     "median_condition_cv": 0.1274655369464977,
+     "species_error": {
+      "HUMAN": 0.1775831011039788,
+      "YEAST": 0.824721188519911,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28095,
+     "rows": 158425,
+     "median_abs_log2_ratio_error": 0.19131125905545687,
+     "median_condition_cv": 0.12632490833214205,
+     "species_error": {
+      "HUMAN": 0.15908049563620708,
+      "YEAST": 0.7488285949425446,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28095,
+     "rows": 150457,
+     "median_abs_log2_ratio_error": 0.21454544776182694,
+     "median_condition_cv": 0.12875581424481247,
+     "species_error": {
+      "HUMAN": 0.17749371541467696,
+      "YEAST": 0.8189186366131054,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 42,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27846,
+     "rows": 147610,
+     "median_abs_log2_ratio_error": 0.19494984011093575,
+     "median_condition_cv": 0.12052865166113719,
+     "species_error": {
+      "HUMAN": 0.16187058826869816,
+      "YEAST": 0.7598303665817818,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27846,
+     "rows": 147610,
+     "median_abs_log2_ratio_error": 0.21382215122377168,
+     "median_condition_cv": 0.12634641901403176,
+     "species_error": {
+      "HUMAN": 0.17675650308066437,
+      "YEAST": 0.8133077590335143,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28226,
+     "rows": 155483,
+     "median_abs_log2_ratio_error": 0.21101460873493671,
+     "median_condition_cv": 0.13396497050837097,
+     "species_error": {
+      "HUMAN": 0.17303306142799357,
+      "YEAST": 0.7772420476145232,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28226,
+     "rows": 151029,
+     "median_abs_log2_ratio_error": 0.21471249197207776,
+     "median_condition_cv": 0.1294599062277488,
+     "species_error": {
+      "HUMAN": 0.17905895261438776,
+      "YEAST": 0.8253284336952582,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28081,
+     "rows": 149104,
+     "median_abs_log2_ratio_error": 0.21368807609203166,
+     "median_condition_cv": 0.12881166299076943,
+     "species_error": {
+      "HUMAN": 0.1763182163607624,
+      "YEAST": 0.7862428480095822,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28081,
+     "rows": 149104,
+     "median_abs_log2_ratio_error": 0.2143564758753218,
+     "median_condition_cv": 0.12801103159214938,
+     "species_error": {
+      "HUMAN": 0.17913799298386834,
+      "YEAST": 0.8227765697405864,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28203,
+     "rows": 155732,
+     "median_abs_log2_ratio_error": 0.20946582249715284,
+     "median_condition_cv": 0.1346862168831927,
+     "species_error": {
+      "HUMAN": 0.17273603257462078,
+      "YEAST": 0.7692769396881127,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28203,
+     "rows": 150939,
+     "median_abs_log2_ratio_error": 0.2143234985771727,
+     "median_condition_cv": 0.12935356256709224,
+     "species_error": {
+      "HUMAN": 0.17873996097735034,
+      "YEAST": 0.8253385565142208,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28012,
+     "rows": 148720,
+     "median_abs_log2_ratio_error": 0.21213725837679842,
+     "median_condition_cv": 0.12874452215713855,
+     "species_error": {
+      "HUMAN": 0.17548400007236697,
+      "YEAST": 0.7796648425505621,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28012,
+     "rows": 148720,
+     "median_abs_log2_ratio_error": 0.21396814240672501,
+     "median_condition_cv": 0.1277473731945278,
+     "species_error": {
+      "HUMAN": 0.17830241246826262,
+      "YEAST": 0.823082528126954,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28093,
+     "rows": 158318,
+     "median_abs_log2_ratio_error": 0.19058879729957567,
+     "median_condition_cv": 0.12636803686602982,
+     "species_error": {
+      "HUMAN": 0.15914249983730144,
+      "YEAST": 0.749137620373153,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28093,
+     "rows": 150452,
+     "median_abs_log2_ratio_error": 0.21407538297814455,
+     "median_condition_cv": 0.12917266539543026,
+     "species_error": {
+      "HUMAN": 0.1786538982943391,
+      "YEAST": 0.8197544096973539,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 1,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27847,
+     "rows": 147602,
+     "median_abs_log2_ratio_error": 0.19437568780355186,
+     "median_condition_cv": 0.12058226329719118,
+     "species_error": {
+      "HUMAN": 0.16190626655155071,
+      "YEAST": 0.7590257889319538,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27847,
+     "rows": 147602,
+     "median_abs_log2_ratio_error": 0.21321614521657395,
+     "median_condition_cv": 0.12691713202832577,
+     "species_error": {
+      "HUMAN": 0.17794743678535418,
+      "YEAST": 0.8098590689324334,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28255,
+     "rows": 155558,
+     "median_abs_log2_ratio_error": 0.21079767289350748,
+     "median_condition_cv": 0.13496776675691066,
+     "species_error": {
+      "HUMAN": 0.17456467904488626,
+      "YEAST": 0.7793884765158614,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28255,
+     "rows": 151090,
+     "median_abs_log2_ratio_error": 0.2157997258916602,
+     "median_condition_cv": 0.12913261227263068,
+     "species_error": {
+      "HUMAN": 0.1775549870578601,
+      "YEAST": 0.8279894470165283,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "c36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28117,
+     "rows": 149163,
+     "median_abs_log2_ratio_error": 0.2129046713874052,
+     "median_condition_cv": 0.12943457733424474,
+     "species_error": {
+      "HUMAN": 0.1769524932633928,
+      "YEAST": 0.791172635357948,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28117,
+     "rows": 149163,
+     "median_abs_log2_ratio_error": 0.21469362047047902,
+     "median_condition_cv": 0.1275311688698253,
+     "species_error": {
+      "HUMAN": 0.1768910470026377,
+      "YEAST": 0.8246443615919121,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28229,
+     "rows": 155791,
+     "median_abs_log2_ratio_error": 0.21059327840094966,
+     "median_condition_cv": 0.1353191593713523,
+     "species_error": {
+      "HUMAN": 0.17442981348833086,
+      "YEAST": 0.7752301540932871,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28229,
+     "rows": 151002,
+     "median_abs_log2_ratio_error": 0.21550180772061722,
+     "median_condition_cv": 0.12909242958442468,
+     "species_error": {
+      "HUMAN": 0.1776172776349192,
+      "YEAST": 0.8252230006445256,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p36",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 28065,
+     "rows": 148901,
+     "median_abs_log2_ratio_error": 0.21328306933981445,
+     "median_condition_cv": 0.1295566961076184,
+     "species_error": {
+      "HUMAN": 0.17714328534021284,
+      "YEAST": 0.7842242862872952,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28065,
+     "rows": 148901,
+     "median_abs_log2_ratio_error": 0.21482499498178065,
+     "median_condition_cv": 0.1273317921340501,
+     "species_error": {
+      "HUMAN": 0.17707383207699134,
+      "YEAST": 0.8232979512576017,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "precursors",
+    "control_metrics": {
+     "precursors": 28137,
+     "rows": 158499,
+     "median_abs_log2_ratio_error": 0.1910994826185206,
+     "median_condition_cv": 0.12619492214952507,
+     "species_error": {
+      "HUMAN": 0.15995361788960683,
+      "YEAST": 0.749934143747919,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 28137,
+     "rows": 150542,
+     "median_abs_log2_ratio_error": 0.2149287566039959,
+     "median_condition_cv": 0.12889304060948353,
+     "species_error": {
+      "HUMAN": 0.17722149345233706,
+      "YEAST": 0.8216845091504288,
+      "ECOLI": null
+     }
+    }
+   },
+   {
+    "study": "m9",
+    "seed": 2,
+    "control": "p72",
+    "arm": "ct",
+    "matching": "rows",
+    "control_metrics": {
+     "precursors": 27896,
+     "rows": 147731,
+     "median_abs_log2_ratio_error": 0.1948790145407946,
+     "median_condition_cv": 0.12053612515669541,
+     "species_error": {
+      "HUMAN": 0.162506271769419,
+      "YEAST": 0.7609238157422711,
+      "ECOLI": null
+     }
+    },
+    "arm_metrics": {
+     "precursors": 27896,
+     "rows": 147731,
+     "median_abs_log2_ratio_error": 0.213783879075919,
+     "median_condition_cv": 0.12640195006159358,
+     "species_error": {
+      "HUMAN": 0.176515037861952,
+      "YEAST": 0.815616629555791,
+      "ECOLI": null
+     }
+    }
+   }
+  ]
+ },
+ "entrapment_pooled": {
+  "pq": [
+   {
+    "E": 1331,
+    "FDP_c": 0.010397543961065845,
+    "N": 256022,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 1331,
+     "mixed_ambiguous": 4,
+     "real": 254687
+    },
+    "class": "pooled",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 1105,
+     "quantity_frag": 1105,
+     "quantity_ms1": 13943,
+     "quantity_normalized": 1105
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 42,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1291,
+    "FDP_c": 0.01046827488343807,
+    "N": 246650,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 1291,
+     "mixed_ambiguous": 4,
+     "real": 245355
+    },
+    "class": "own",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 1086,
+     "quantity_frag": 1086,
+     "quantity_ms1": 9387,
+     "quantity_normalized": 1086
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 42,
+    "tag": "_p_target"
+   },
+   {
+    "E": 40,
+    "FDP_c": 0.008536064874093044,
+    "N": 9372,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 40,
+     "real": 9332
+    },
+    "class": "transfer",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 19,
+     "quantity_frag": 19,
+     "quantity_ms1": 4556,
+     "quantity_normalized": 19
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 42,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1330,
+    "FDP_c": 0.010377126628253092,
+    "N": 256333,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 1330,
+     "mixed_ambiguous": 3,
+     "real": 255000
+    },
+    "class": "pooled",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 1123,
+     "quantity_frag": 1123,
+     "quantity_ms1": 14026,
+     "quantity_normalized": 1123
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 1,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1291,
+    "FDP_c": 0.010455557805223729,
+    "N": 246950,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 1291,
+     "mixed_ambiguous": 3,
+     "real": 245656
+    },
+    "class": "own",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 1097,
+     "quantity_frag": 1097,
+     "quantity_ms1": 9470,
+     "quantity_normalized": 1097
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 1,
+    "tag": "_p_target"
+   },
+   {
+    "E": 39,
+    "FDP_c": 0.008312906319940317,
+    "N": 9383,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 39,
+     "real": 9344
+    },
+    "class": "transfer",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 26,
+     "quantity_frag": 26,
+     "quantity_ms1": 4556,
+     "quantity_normalized": 26
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 1,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1345,
+    "FDP_c": 0.010496332136725456,
+    "N": 256280,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 1345,
+     "mixed_ambiguous": 4,
+     "real": 254931
+    },
+    "class": "pooled",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 1112,
+     "quantity_frag": 1112,
+     "quantity_ms1": 14013,
+     "quantity_normalized": 1112
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 2,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1308,
+    "FDP_c": 0.010593108810178454,
+    "N": 246953,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 1308,
+     "mixed_ambiguous": 4,
+     "real": 245641
+    },
+    "class": "own",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 1090,
+     "quantity_frag": 1090,
+     "quantity_ms1": 9464,
+     "quantity_normalized": 1090
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 2,
+    "tag": "_p_target"
+   },
+   {
+    "E": 37,
+    "FDP_c": 0.007933955183874773,
+    "N": 9327,
+    "arm": "pq",
+    "categories": {
+     "entrapment": 37,
+     "real": 9290
+    },
+    "class": "transfer",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 22,
+     "quantity_frag": 22,
+     "quantity_ms1": 4549,
+     "quantity_normalized": 22
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 2,
+    "tag": "_p_target"
+   }
+  ],
+  "ct": [
+   {
+    "E": 1290,
+    "FDP_c": 0.010121179548940611,
+    "N": 254911,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 1290,
+     "mixed_ambiguous": 2,
+     "real": 253619
+    },
+    "class": "pooled",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 2495,
+     "quantity_frag": 2495,
+     "quantity_ms1": 15508,
+     "quantity_normalized": 2495
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 42,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1245,
+    "FDP_c": 0.01013154735989779,
+    "N": 245767,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 1245,
+     "mixed_ambiguous": 2,
+     "real": 244520
+    },
+    "class": "own",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 2472,
+     "quantity_frag": 2472,
+     "quantity_ms1": 11003,
+     "quantity_normalized": 2472
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 42,
+    "tag": "_p_target"
+   },
+   {
+    "E": 45,
+    "FDP_c": 0.00984251968503937,
+    "N": 9144,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 45,
+     "real": 9099
+    },
+    "class": "transfer",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 23,
+     "quantity_frag": 23,
+     "quantity_ms1": 4505,
+     "quantity_normalized": 23
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 42,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1363,
+    "FDP_c": 0.010657554705001545,
+    "N": 255781,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 1363,
+     "mixed_ambiguous": 2,
+     "real": 254416
+    },
+    "class": "pooled",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 2510,
+     "quantity_frag": 2510,
+     "quantity_ms1": 15680,
+     "quantity_normalized": 2510
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 1,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1316,
+    "FDP_c": 0.010681514729695179,
+    "N": 246407,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 1316,
+     "mixed_ambiguous": 2,
+     "real": 245089
+    },
+    "class": "own",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 2484,
+     "quantity_frag": 2484,
+     "quantity_ms1": 11107,
+     "quantity_normalized": 2484
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 1,
+    "tag": "_p_target"
+   },
+   {
+    "E": 47,
+    "FDP_c": 0.010027736291871132,
+    "N": 9374,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 47,
+     "real": 9327
+    },
+    "class": "transfer",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 26,
+     "quantity_frag": 26,
+     "quantity_ms1": 4573,
+     "quantity_normalized": 26
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 1,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1289,
+    "FDP_c": 0.010119049955449488,
+    "N": 254767,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 1289,
+     "mixed_ambiguous": 3,
+     "real": 253475
+    },
+    "class": "pooled",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 2498,
+     "quantity_frag": 2498,
+     "quantity_ms1": 15463,
+     "quantity_normalized": 2498
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 2,
+    "tag": "_p_target"
+   },
+   {
+    "E": 1246,
+    "FDP_c": 0.01014393643350267,
+    "N": 245664,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 1246,
+     "mixed_ambiguous": 3,
+     "real": 244415
+    },
+    "class": "own",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 2476,
+     "quantity_frag": 2476,
+     "quantity_ms1": 10982,
+     "quantity_normalized": 2476
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 2,
+    "tag": "_p_target"
+   },
+   {
+    "E": 43,
+    "FDP_c": 0.009447434911567616,
+    "N": 9103,
+    "arm": "ct",
+    "categories": {
+     "entrapment": 43,
+     "real": 9060
+    },
+    "class": "transfer",
+    "cutoff": 0.01,
+    "missing_quantity_by_column": {
+     "quantity": 22,
+     "quantity_frag": 22,
+     "quantity_ms1": 4481,
+     "quantity_normalized": 22
+    },
+    "ratio": 1.0,
+    "scope": "pooled",
+    "seed": 2,
+    "tag": "_p_target"
+   }
+  ]
+ },
+ "reading": [
+  "pq: the inferred spans reproduce rt_span.py (0.76-0.85 min DI15, 1.13-1.17 min M9). Against c36 on matched rows it lowers overall ratio error and CV in all six study x seed pairs (DI15 0.1837-0.1865 to 0.1809-0.1817; M9 0.2119-0.2129 to 0.1955-0.1978) and human error in all six. DI15 E. coli still worsens in all three seeds (0.2546-0.2670 to 0.2683-0.2833) and M9 yeast is flat (-0.0011 to +0.0039). Against p72 it is about equal overall, slightly better CV and worse M9 yeast. Entrapment FDP_c 1.04-1.05% with about 1,000 more accepted rows per seed than c36. A narrower DI15 span does not remove the E. coli regression, so it is not caused by over-widening alone.",
+  "ct: intensity tie-break is negative. DI15 overall error and CV improve slightly but E. coli worsens by 0.010-0.019 in all seeds; M9 overall worsens slightly and yeast worsens by 0.033-0.037 in all seeds. Entrapment unchanged (1.01-1.07%). Picking the more intense tied cycle favours interfering signal for minority-species precursors, which compresses their ratios toward the human majority. RT agreement with DIA-NN is therefore not a sufficient target for apex rules.",
+  "Neither arm is an adoption candidate. No production code or default changed."
+ ]
+}
