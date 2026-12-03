@@ -1,0 +1,294 @@
+{
+ "_provenance": "Saved-evidence diagnostic, December 3, 2026. Control arm (597e2bf6 search, presence-LLR apex, +-36 cycles). No scores changed.",
+ "command": "python3 docs/benchmarks/dia/proteobench_astral/rt_span.py QUANT_DIR DIANN_REPORT",
+ "runtime": {
+  "python": "3.11.15",
+  "numpy": "2.4.6",
+  "pandas": "2.3.3",
+  "pyarrow": "26.0.1"
+ },
+ "measurement": "Per run, refit the pass-2 RT ridge on saved own nominees (dia_llr > 15 targets with a prediction). Confident residual = |apex RT - calibrated RT| of those fit rows. Reference error = |DIA-NN 1% RT - calibrated RT|, smallest over own target nominees with the same key. Span half-width = 36 cycles x cycle inferred from quantity windows.",
+ "reading": "The confident targets' own residual tail predicts the reference coverage without using DIA-NN: the share outside the fixed span is 2.7-3.3% vs 2.8-3.5% (DI15) and 9.5-11.4% vs 10.7-12.1% (Module 9). The 99th percentile of confident residuals (0.75-0.84 min DI15, 1.13-1.16 min M9) matches the references' (0.79-0.83, 1.15-1.18 min). The fixed 0.60-0.63 min span is too narrow for Module 9 and only slightly narrow for DI15. A 72-cycle span (about 1.2-1.27 min) overshoots DI15's need by about 50%.",
+ "runs": {
+  "di15": {
+   "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP1": {
+    "fit_n": 1931,
+    "sigma_min": 0.26187709319908925,
+    "cycle_min": 0.017632722854614258,
+    "span_half_min": 0.6347780227661133,
+    "confident_abs_residual_min": {
+     "0.5": 0.1769372701933607,
+     "0.9": 0.4687413792974535,
+     "0.95": 0.5737428664762252,
+     "0.99": 0.8315327017205216,
+     "0.999": 1.1360292104938448
+    },
+    "confident_outside_span": 0.033143448990160536,
+    "reference_keys": 19392,
+    "reference_abs_error_min": {
+     "0.5": 0.18198497735008323,
+     "0.9": 0.47209050536870073,
+     "0.95": 0.5767546210330562,
+     "0.99": 0.7977178320732456,
+     "0.999": 1.1039768843001818
+    },
+    "reference_outside_span": 0.03310643564356436
+   },
+   "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP2": {
+    "fit_n": 1973,
+    "sigma_min": 0.2469749949071849,
+    "cycle_min": 0.017601370811462402,
+    "span_half_min": 0.6336493492126465,
+    "confident_abs_residual_min": {
+     "0.5": 0.1669221131723102,
+     "0.9": 0.44720477764346955,
+     "0.95": 0.554634538614195,
+     "0.99": 0.7905677813213022,
+     "0.999": 1.157192806293326
+    },
+    "confident_outside_span": 0.02838317283324886,
+    "reference_keys": 19601,
+    "reference_abs_error_min": {
+     "0.5": 0.18012790583487526,
+     "0.9": 0.46813350729796,
+     "0.95": 0.5791795328728,
+     "0.99": 0.7942728145884708,
+     "0.999": 1.1809603699499065
+    },
+    "reference_outside_span": 0.03453905412989133
+   },
+   "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP3": {
+    "fit_n": 1934,
+    "sigma_min": 0.25770424377220946,
+    "cycle_min": 0.01763296127319336,
+    "span_half_min": 0.6347866058349609,
+    "confident_abs_residual_min": {
+     "0.5": 0.1739097536403671,
+     "0.9": 0.4437825958253219,
+     "0.95": 0.5489971737322958,
+     "0.99": 0.8445483410292517,
+     "0.999": 1.2805215976955455
+    },
+    "confident_outside_span": 0.02998965873836608,
+    "reference_keys": 19518,
+    "reference_abs_error_min": {
+     "0.5": 0.18280031114332562,
+     "0.9": 0.46499925489434263,
+     "0.95": 0.5700095192923758,
+     "0.99": 0.8083322940990751,
+     "0.999": 1.2450964978140744
+    },
+    "reference_outside_span": 0.032687775386822424
+   },
+   "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP1": {
+    "fit_n": 1649,
+    "sigma_min": 0.26076740836153045,
+    "cycle_min": 0.01760101318359375,
+    "span_half_min": 0.633636474609375,
+    "confident_abs_residual_min": {
+     "0.5": 0.1760715707972409,
+     "0.9": 0.44951135934358577,
+     "0.95": 0.5463022648566747,
+     "0.99": 0.8135541055416262,
+     "0.999": 1.0845564728212602
+    },
+    "confident_outside_span": 0.02850212249848393,
+    "reference_keys": 17499,
+    "reference_abs_error_min": {
+     "0.5": 0.1778299499253757,
+     "0.9": 0.45451991792757823,
+     "0.95": 0.5559333702425636,
+     "0.99": 0.7892314810629925,
+     "0.999": 1.1276584636911273
+    },
+    "reference_outside_span": 0.02834447682724727
+   },
+   "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP2": {
+    "fit_n": 1668,
+    "sigma_min": 0.2509371687858517,
+    "cycle_min": 0.01760101318359375,
+    "span_half_min": 0.633636474609375,
+    "confident_abs_residual_min": {
+     "0.5": 0.16956584279751574,
+     "0.9": 0.4363136219438889,
+     "0.95": 0.5220135160138364,
+     "0.99": 0.7521221380856038,
+     "0.999": 1.1057735207323902
+    },
+    "confident_outside_span": 0.027577937649880094,
+    "reference_keys": 17931,
+    "reference_abs_error_min": {
+     "0.5": 0.17993228993238297,
+     "0.9": 0.4616974558182996,
+     "0.95": 0.5663289151364213,
+     "0.99": 0.7888135304717496,
+     "0.999": 1.1375129014205543
+    },
+    "reference_outside_span": 0.030338519881769003
+   },
+   "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP3": {
+    "fit_n": 1867,
+    "sigma_min": 0.2545274869750847,
+    "cycle_min": 0.017618417739868164,
+    "span_half_min": 0.6342630386352539,
+    "confident_abs_residual_min": {
+     "0.5": 0.1714190576907697,
+     "0.9": 0.4560601255007147,
+     "0.95": 0.5568626954521205,
+     "0.99": 0.8449835468152979,
+     "0.999": 1.1685481671996114
+    },
+    "confident_outside_span": 0.02678093197643278,
+    "reference_keys": 19007,
+    "reference_abs_error_min": {
+     "0.5": 0.18079670703112383,
+     "0.9": 0.46824105489995,
+     "0.95": 0.5764534710751914,
+     "0.99": 0.8253284539979195,
+     "0.999": 1.1774925685627142
+    },
+    "reference_outside_span": 0.033250907560372495
+   }
+  },
+  "m9": {
+   "M9_250pg_Condition_A_REP1": {
+    "fit_n": 6178,
+    "sigma_min": 0.32178828593244213,
+    "cycle_min": 0.01721477508544922,
+    "span_half_min": 0.6197319030761719,
+    "confident_abs_residual_min": {
+     "0.5": 0.2169570776456693,
+     "0.9": 0.6073865799251857,
+     "0.95": 0.764128511956238,
+     "0.99": 1.1333802328814666,
+     "0.999": 1.5772434392109405
+    },
+    "confident_outside_span": 0.09533829718355455,
+    "reference_keys": 34355,
+    "reference_abs_error_min": {
+     "0.5": 0.2307898786503877,
+     "0.9": 0.636526676632557,
+     "0.95": 0.801177726392936,
+     "0.99": 1.1758778518073383,
+     "0.999": 1.6946819249267266
+    },
+    "reference_outside_span": 0.107407946441566
+   },
+   "M9_250pg_Condition_A_REP2": {
+    "fit_n": 6442,
+    "sigma_min": 0.33142201934861093,
+    "cycle_min": 0.01712799072265625,
+    "span_half_min": 0.616607666015625,
+    "confident_abs_residual_min": {
+     "0.5": 0.2230204032672365,
+     "0.9": 0.6264338559902324,
+     "0.95": 0.7775864602578358,
+     "0.99": 1.1334360461990556,
+     "0.999": 1.7704291159356307
+    },
+    "confident_outside_span": 0.10462589257994412,
+    "reference_keys": 34611,
+    "reference_abs_error_min": {
+     "0.5": 0.23336995229437107,
+     "0.9": 0.6354475837748996,
+     "0.95": 0.7996946096500164,
+     "0.99": 1.1539064917261308,
+     "0.999": 1.662720669508287
+    },
+    "reference_outside_span": 0.10739360318973737
+   },
+   "M9_250pg_Condition_A_REP3": {
+    "fit_n": 6361,
+    "sigma_min": 0.33765921271331434,
+    "cycle_min": 0.017140984535217285,
+    "span_half_min": 0.6170754432678223,
+    "confident_abs_residual_min": {
+     "0.5": 0.2288338268620116,
+     "0.9": 0.6187950259973505,
+     "0.95": 0.788863521292642,
+     "0.99": 1.1338799463542926,
+     "0.999": 1.5827612924770253
+    },
+    "confident_outside_span": 0.10029869517371483,
+    "reference_keys": 34661,
+    "reference_abs_error_min": {
+     "0.5": 0.23673424155868972,
+     "0.9": 0.6406645531819812,
+     "0.95": 0.7991707989242851,
+     "0.99": 1.161679169698318,
+     "0.999": 1.6707411392593368
+    },
+    "reference_outside_span": 0.1108161911081619
+   },
+   "M9_250pg_Condition_B_REP1": {
+    "fit_n": 6233,
+    "sigma_min": 0.3358974875108364,
+    "cycle_min": 0.016968727111816406,
+    "span_half_min": 0.6108741760253906,
+    "confident_abs_residual_min": {
+     "0.5": 0.2263587270440084,
+     "0.9": 0.6327186529174058,
+     "0.95": 0.8043381753609807,
+     "0.99": 1.1285395524767892,
+     "0.999": 1.5397814707785324
+    },
+    "confident_outside_span": 0.1121450344938232,
+    "reference_keys": 35777,
+    "reference_abs_error_min": {
+     "0.5": 0.23763766127090769,
+     "0.9": 0.6428908709285704,
+     "0.95": 0.8091616309466086,
+     "0.99": 1.1715529634612003,
+     "0.999": 1.6785579241498356
+    },
+    "reference_outside_span": 0.11666713251530313
+   },
+   "M9_250pg_Condition_B_REP2": {
+    "fit_n": 6441,
+    "sigma_min": 0.331861382462672,
+    "cycle_min": 0.0166475772857666,
+    "span_half_min": 0.5993127822875977,
+    "confident_abs_residual_min": {
+     "0.5": 0.22475513713536088,
+     "0.9": 0.6264124724901308,
+     "0.95": 0.809232037803417,
+     "0.99": 1.1641150850850934,
+     "0.999": 1.6548633297692126
+    },
+    "confident_outside_span": 0.11395746002173575,
+    "reference_keys": 36926,
+    "reference_abs_error_min": {
+     "0.5": 0.23384809460669942,
+     "0.9": 0.6365987686486996,
+     "0.95": 0.8021518305767619,
+     "0.99": 1.179815518677641,
+     "0.999": 1.641777030291133
+    },
+    "reference_outside_span": 0.11666576396035314
+   },
+   "M9_250pg_Condition_B_REP3": {
+    "fit_n": 6262,
+    "sigma_min": 0.3392931016427341,
+    "cycle_min": 0.01670050621032715,
+    "span_half_min": 0.6012182235717773,
+    "confident_abs_residual_min": {
+     "0.5": 0.22761756902666086,
+     "0.9": 0.6290767521799607,
+     "0.95": 0.8172857750016045,
+     "0.99": 1.1466125363912842,
+     "0.999": 1.6188833041422779
+    },
+    "confident_outside_span": 0.11370169274992015,
+    "reference_keys": 36283,
+    "reference_abs_error_min": {
+     "0.5": 0.23754512069443656,
+     "0.9": 0.6447422988031163,
+     "0.95": 0.8129757379142525,
+     "0.99": 1.1845235002800765,
+     "0.999": 1.7035414705578364
+    },
+    "reference_outside_span": 0.12085549706474107
+   }
+  }
+ }
+}
