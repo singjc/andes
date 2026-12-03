@@ -93,6 +93,8 @@ struct Source {
     sessions: Vec<OnnxSession>,
     rt: bool,
     ms2: bool,
+    /// Serves precursor ion mobility (1/K0) features.
+    im: bool,
     /// Batch size of this source; `None`: --predictor-batch.
     batch: Option<usize>,
 }
@@ -144,6 +146,8 @@ pub(crate) struct Predictors {
     threads: usize,
     batch: usize,
     dia: bool,
+    /// Observed precursor 1/K0 by spectrum title, for the IM features; empty without it.
+    mobility: FxHashMap<String, f32>,
 }
 
 fn requested(list: &[PredictFeature]) -> Result<Option<Vec<PredictFeature>>, String> {
@@ -190,7 +194,8 @@ impl Predictors {
             || has(PredictFeature::PeptDeepRt)
             || has(PredictFeature::DeepLcRt)
             || has(PredictFeature::FoundationRt)
-            || has(PredictFeature::FoundationMs2);
+            || has(PredictFeature::FoundationMs2)
+            || has(PredictFeature::FoundationIm);
         let dir: Option<PathBuf> = cli.predictor_models.clone();
         if third_party && dir.is_none() {
             return Err(format!(
@@ -203,6 +208,7 @@ impl Predictors {
                         PredictFeature::DeepLcRt => Some("deeplc-rt"),
                         PredictFeature::FoundationRt => Some("foundation-rt"),
                         PredictFeature::FoundationMs2 => Some("foundation-ms2"),
+                        PredictFeature::FoundationIm => Some("foundation-im"),
                         _ => None,
                     })
                     .collect::<Vec<_>>()
@@ -219,6 +225,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
+                im: false,
                 batch: None,
             });
         }
@@ -228,6 +235,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: false,
                 ms2: true,
+                im: false,
                 batch: None,
             });
         }
@@ -268,6 +276,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: has(PredictFeature::PeptDeepRt),
                 ms2: has(PredictFeature::PeptDeepMs2),
+                im: false,
                 batch: None,
             });
         }
@@ -280,14 +289,19 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
+                im: false,
                 batch: None,
             });
         }
-        if has(PredictFeature::FoundationRt) || has(PredictFeature::FoundationMs2) {
+        if has(PredictFeature::FoundationRt)
+            || has(PredictFeature::FoundationMs2)
+            || has(PredictFeature::FoundationIm)
+        {
             let dir = dir.as_deref().expect("checked above");
-            let (rt, ms2) = (
+            let (rt, ms2, im) = (
                 has(PredictFeature::FoundationRt),
                 has(PredictFeature::FoundationMs2),
+                has(PredictFeature::FoundationIm),
             );
             let nce = cli
                 .predictor_nce
@@ -297,7 +311,8 @@ impl Predictors {
             let batch = cli.predictor_batch.min(FOUNDATION_BATCH);
             log::info!(target: "predict", "Foundation batch {batch}");
             let p = Foundation::with(dir, engine.clone(), rt, ms2, nce)
-                .map_err(|e| format!("--predict: {e}"))?;
+                .map_err(|e| format!("--predict: {e}"))?
+                .with_im(im);
             log::info!(
                 target: "predict",
                 "Foundation from {} (NCE {})",
@@ -309,6 +324,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt,
                 ms2,
+                im,
                 batch: Some(batch),
             });
         }
@@ -325,7 +341,23 @@ impl Predictors {
             threads: cli.threads.max(1),
             batch: cli.predictor_batch.max(1),
             dia: cli.dia,
+            mobility: FxHashMap::default(),
         }))
+    }
+
+    /// Whether a source serves the IM features, which need the observed precursor mobility.
+    pub(crate) fn wants_mobility(&self) -> bool {
+        self.sources.iter().any(|s| s.im)
+    }
+
+    /// The observed precursor 1/K0 of the spectra, by (prefixed) title.
+    pub(crate) fn set_mobility(&mut self, mobility: FxHashMap<String, f32>) {
+        self.mobility = mobility;
+    }
+
+    /// Whether `s` adds a column: an IM-only source adds none without observed mobility.
+    fn active(s: &Source, has_im: bool) -> bool {
+        s.ms2 || s.rt || (s.im && has_im)
     }
 
     pub(crate) fn tolerance(&self) -> FragmentTolerance {
@@ -341,7 +373,7 @@ impl Predictors {
             .sources
             .iter()
             .map(|s| {
-                let kinds: Vec<&str> = [(s.ms2, "MS2"), (s.rt, "RT")]
+                let kinds: Vec<&str> = [(s.ms2, "MS2"), (s.rt, "RT"), (s.im, "IM")]
                     .iter()
                     .filter(|(on, _)| *on)
                     .map(|(_, k)| *k)
@@ -352,9 +384,9 @@ impl Predictors {
         format!("{} (fragment tolerance {:?})", blocks.join(", "), self.tol)
     }
 
-    fn columns(&self) -> Vec<String> {
+    fn columns(&self, has_im: bool) -> Vec<String> {
         let mut cols = Vec::new();
-        for s in &self.sources {
+        for s in self.sources.iter().filter(|s| Self::active(s, has_im)) {
             let p = s.pred.prefix();
             if s.ms2 {
                 cols.extend(MS2_FEATURES.iter().map(|f| format!("{p}_{f}")));
@@ -366,12 +398,16 @@ impl Predictors {
                     );
                 }
             }
+            if s.im && has_im {
+                cols.push(format!("{p}_im_diff"));
+                cols.push(format!("{p}_predicted_im"));
+            }
             if s.rt {
                 cols.push(format!("{p}_rt_diff"));
                 cols.push(format!("{p}_predicted_rt"));
             }
         }
-        for s in &self.sources {
+        for s in self.sources.iter().filter(|s| Self::active(s, has_im)) {
             cols.push(format!("{}_missing", s.pred.prefix()));
         }
         cols
@@ -389,7 +425,17 @@ impl Predictors {
     ) -> Result<Option<(PredictedMs2, PinTable)>, String> {
         let t0 = Instant::now();
         let c0 = process_cpu_seconds();
-        let new_cols = self.columns();
+        let has_im = self.wants_mobility()
+            && spectra
+                .iter()
+                .any(|s| self.mobility.get(&s.title).is_some_and(|v| v.is_finite()));
+        if self.wants_mobility() && !has_im {
+            log::info!(
+                target: "predict",
+                "foundation-im skipped: the input has no observed precursor ion mobility"
+            );
+        }
+        let new_cols = self.columns(has_im);
         let mut table = read_pin(pin, spectra, &new_cols)?;
         crate::memory::mark_stage("predictions: PIN read");
         let n = table.rows.len();
@@ -413,7 +459,7 @@ impl Predictors {
         let mut report: Vec<String> = Vec::new();
         let mut kept: Option<PredictedMs2> = None;
         let mut kept_rt: Option<(Vec<f32>, Vec<Option<RtCalibration>>)> = None;
-        for src in &self.sources {
+        for src in self.sources.iter().filter(|s| Self::active(s, has_im)) {
             let pred = src.pred.as_ref();
             let mut miss = vec![false; n];
             let mut cols: Vec<Vec<f64>> = Vec::new();
@@ -424,61 +470,28 @@ impl Predictors {
                 cols.extend(ms2_cols);
                 report.push(msg);
             }
+            if src.im && has_im {
+                let (im_cols, msg) = self.im_block(src, &table, spectra, &anchors, &run_of)?;
+                cols.extend(im_cols);
+                report.push(msg);
+            }
             if src.rt {
                 let raw = self.predict_rt(src, &table.forms)?;
-                let mut diff = vec![f64::NAN; n];
-                let mut cal_rt = vec![f64::NAN; n];
-                let mut per_run = Vec::new();
-                let mut run_cals: Vec<Option<RtCalibration>> = Vec::with_capacity(anchors.len());
-                for (run, rows) in anchors.iter().enumerate() {
-                    let anchor_pts: Vec<(usize, f64, f64)> = rows
-                        .iter()
-                        .filter_map(|&i| {
-                            let f = table.rows[i].form;
-                            (f != NONE).then(|| (i, raw[f as usize] as f64, obs[i]))
-                        })
-                        .filter(|(_, p, o)| p.is_finite() && o.is_finite())
-                        .collect();
-                    let pts: Vec<(f64, f64)> = anchor_pts.iter().map(|&(_, p, o)| (p, o)).collect();
-                    let cal = RtCalibration::fit(&pts);
-                    let held_out = cross_fit_calibrations(&table.rows, &anchor_pts);
-                    let resid = cal.as_ref().map(|c| {
-                        let mut r: Vec<f64> =
-                            pts.iter().map(|(p, o)| (o - c.apply(*p)).abs()).collect();
-                        r.sort_by(f64::total_cmp);
-                        r.get(r.len() / 2).copied().unwrap_or(f64::NAN)
+                let pred_rows: Vec<f64> = table
+                    .rows
+                    .iter()
+                    .map(|r| {
+                        if r.form == NONE {
+                            f64::NAN
+                        } else {
+                            raw[r.form as usize] as f64
+                        }
+                    })
+                    .collect();
+                let (diff, cal_rt, per_run, run_cals) =
+                    calibrate_rows(&table.rows, &anchors, &run_of, &pred_rows, &obs, |m| {
+                        format!(", median |residual| {m:.2} min")
                     });
-                    per_run.push(format!(
-                        "file {run}: {} anchors{}",
-                        pts.len(),
-                        resid.map_or(" (no calibration)".to_string(), |m| format!(
-                            ", median |residual| {m:.2} min"
-                        ))
-                    ));
-                    run_cals.push(cal.clone());
-                    if let Some(c) = cal {
-                        let fold_of: FxHashMap<usize, usize> = anchor_pts
-                            .iter()
-                            .map(|&(i, _, _)| (i, rt_fold(&table.rows[i])))
-                            .collect();
-                        cal_rt
-                            .par_iter_mut()
-                            .zip(diff.par_iter_mut())
-                            .enumerate()
-                            .for_each(|(i, (cal_i, diff_i))| {
-                                let r = &table.rows[i];
-                                if r.spec == NONE || run_of(r.spec) != run || r.form == NONE {
-                                    return;
-                                }
-                                let p = raw[r.form as usize] as f64;
-                                if p.is_finite() && obs[i].is_finite() {
-                                    let own = fold_of.get(&i).and_then(|&k| held_out[k].as_ref());
-                                    *cal_i = own.unwrap_or(&c).apply(p);
-                                    *diff_i = (obs[i] - *cal_i).abs();
-                                }
-                            });
-                    }
-                }
                 for (m, d) in miss.iter_mut().zip(&diff) {
                     *m |= !d.is_finite();
                 }
@@ -509,7 +522,12 @@ impl Predictors {
             blocks.push((cols, miss));
         }
 
-        for (src, (_, flags)) in self.sources.iter().zip(&blocks) {
+        for (src, (_, flags)) in self
+            .sources
+            .iter()
+            .filter(|s| Self::active(s, has_im))
+            .zip(&blocks)
+        {
             if n > 0 && flags.iter().all(|&m| m) {
                 log::warn!(
                     target: "predict",
@@ -546,6 +564,89 @@ impl Predictors {
             k.rt_cal = cals;
         }
         Ok(kept.map(|k| (k, table)))
+    }
+
+    /// The IM columns (`_im_diff`, `_predicted_im`) of `src`: the predicted 1/K0 of each row's
+    /// (peptidoform, charge), calibrated per file to the observed precursor 1/K0 on the RT
+    /// anchors (cross-fit as for RT). Rows without an observed 1/K0 are NaN.
+    fn im_block(
+        &self,
+        src: &Source,
+        table: &PinTable,
+        spectra: &[Spectrum],
+        anchors: &[Vec<usize>],
+        run_of: &(dyn Fn(u32) -> usize + Sync),
+    ) -> Result<(Vec<Vec<f64>>, String), String> {
+        let pred = src.pred.as_ref();
+        let forms = &table.forms;
+        let obs: Vec<f64> = table
+            .rows
+            .iter()
+            .map(|r| {
+                (r.spec != NONE)
+                    .then(|| self.mobility.get(&spectra[r.spec as usize].title))
+                    .flatten()
+                    .map_or(f64::NAN, |&v| f64::from(v))
+            })
+            .collect();
+        let mut pair_ix: FxHashMap<(u32, u8), usize> = FxHashMap::default();
+        let mut pairs: Vec<(u32, u8)> = Vec::new();
+        for (r, o) in table.rows.iter().zip(&obs) {
+            if r.form != NONE && r.charge != 0 && o.is_finite() {
+                pair_ix.entry((r.form, r.charge)).or_insert_with(|| {
+                    pairs.push((r.form, r.charge));
+                    pairs.len() - 1
+                });
+            }
+        }
+        let jobs = batches(
+            pairs.iter().map(|(f, _)| pred.batch_key(&forms[*f as usize].0)),
+            src.batch.unwrap_or(self.batch),
+        );
+        let out = Mutex::new(vec![f32::NAN; pairs.len()]);
+        let t = Instant::now();
+        run_parallel(&src.sessions, self.threads, &jobs, |s, job| {
+            let items: Vec<(&Form, u8)> = job
+                .iter()
+                .map(|&i| (&forms[pairs[i].0 as usize].0, pairs[i].1))
+                .collect();
+            let v = pred
+                .im(s, &items)
+                .map_err(|e| format!("{} IM: {e}", pred.prefix()))?;
+            let mut g = out.lock().expect("IM output lock");
+            for (&i, x) in job.iter().zip(v) {
+                g[i] = x;
+            }
+            Ok(())
+        })?;
+        let im = out.into_inner().expect("IM output lock");
+        let pred_rows: Vec<f64> = table
+            .rows
+            .iter()
+            .map(|r| {
+                pair_ix
+                    .get(&(r.form, r.charge))
+                    .map_or(f64::NAN, |&k| f64::from(im[k]))
+            })
+            .collect();
+        let (diff, cal, per_run, _) =
+            calibrate_rows(&table.rows, anchors, run_of, &pred_rows, &obs, |m| {
+                format!(", median |residual| {m:.4} 1/K0")
+            });
+        let msg = format!(
+            "{} IM for {} (peptidoform, charge) in {:.1}s: {}",
+            pred.prefix(),
+            pairs.len(),
+            t.elapsed().as_secs_f64(),
+            per_run.join("; ")
+        );
+        let gaps: Vec<bool> = diff.iter().map(|d| !d.is_finite()).collect();
+        let n_gaps = gaps.iter().filter(|g| **g).count();
+        let mut cols = vec![diff, cal];
+        for c in &mut cols {
+            impute_median(c, &gaps);
+        }
+        Ok((cols, format!("{msg}; {n_gaps} rows without an IM deviation")))
     }
 
     fn predict_rt(&self, src: &Source, forms: &[(Form, Mass)]) -> Result<Vec<f32>, String> {
@@ -849,6 +950,71 @@ pub(super) fn row_charge(
     } else {
         z
     }
+}
+
+/// Per file, fits [`RtCalibration`] from row predictions `pred` to observations `obs` on the
+/// `anchors` rows and gives each row of the file its calibrated prediction and its absolute
+/// deviation (an anchor from the fit of the other folds); NaN where either is missing. Also
+/// one report line per file (`resid` formats the median absolute residual) and the fits.
+#[allow(clippy::type_complexity)]
+fn calibrate_rows(
+    rows: &[PinRow],
+    anchors: &[Vec<usize>],
+    run_of: &(dyn Fn(u32) -> usize + Sync),
+    pred: &[f64],
+    obs: &[f64],
+    resid: impl Fn(f64) -> String,
+) -> (Vec<f64>, Vec<f64>, Vec<String>, Vec<Option<RtCalibration>>) {
+    let n = rows.len();
+    let mut diff = vec![f64::NAN; n];
+    let mut cal_v = vec![f64::NAN; n];
+    let mut per_run = Vec::new();
+    let mut run_cals: Vec<Option<RtCalibration>> = Vec::with_capacity(anchors.len());
+    for (run, ix) in anchors.iter().enumerate() {
+        let anchor_pts: Vec<(usize, f64, f64)> = ix
+            .iter()
+            .filter(|&&i| rows[i].form != NONE)
+            .map(|&i| (i, pred[i], obs[i]))
+            .filter(|(_, p, o)| p.is_finite() && o.is_finite())
+            .collect();
+        let pts: Vec<(f64, f64)> = anchor_pts.iter().map(|&(_, p, o)| (p, o)).collect();
+        let cal = RtCalibration::fit(&pts);
+        let held_out = cross_fit_calibrations(rows, &anchor_pts);
+        let med = cal.as_ref().map(|c| {
+            let mut r: Vec<f64> = pts.iter().map(|(p, o)| (o - c.apply(*p)).abs()).collect();
+            r.sort_by(f64::total_cmp);
+            r.get(r.len() / 2).copied().unwrap_or(f64::NAN)
+        });
+        per_run.push(format!(
+            "file {run}: {} anchors{}",
+            pts.len(),
+            med.map_or(" (no calibration)".to_string(), &resid)
+        ));
+        run_cals.push(cal.clone());
+        if let Some(c) = cal {
+            let fold_of: FxHashMap<usize, usize> = anchor_pts
+                .iter()
+                .map(|&(i, _, _)| (i, rt_fold(&rows[i])))
+                .collect();
+            cal_v
+                .par_iter_mut()
+                .zip(diff.par_iter_mut())
+                .enumerate()
+                .for_each(|(i, (cal_i, diff_i))| {
+                    let r = &rows[i];
+                    if r.spec == NONE || run_of(r.spec) != run || r.form == NONE {
+                        return;
+                    }
+                    let p = pred[i];
+                    if p.is_finite() && obs[i].is_finite() {
+                        let own = fold_of.get(&i).and_then(|&k| held_out[k].as_ref());
+                        *cal_i = own.unwrap_or(&c).apply(p);
+                        *diff_i = (obs[i] - *cal_i).abs();
+                    }
+                });
+        }
+    }
+    (diff, cal_v, per_run, run_cals)
 }
 
 /// Folds of the RT calibration's cross-fit; a peptidoform's anchors share a fold.
@@ -1397,11 +1563,14 @@ mod tests {
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
+                im: false,
+                batch: None,
             }],
             tol: FragmentTolerance::Ppm(20.0),
             threads: 2,
             batch: 7,
             dia: false,
+            mobility: FxHashMap::default(),
         };
         preds
             .add_to_pin(&pin, &spectra, &[spectra.len()], false)
