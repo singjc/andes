@@ -90,6 +90,12 @@ impl OrtSession {
             .map_err(ort_err("inter threads"))?
             .with_intra_op_spinning(false)
             .map_err(ort_err("intra-op spinning"))?
+            .with_memory_pattern(!opts.low_memory)
+            .map_err(ort_err("memory pattern"))?
+            .with_execution_providers([ort::execution_providers::CPUExecutionProvider::default()
+                .with_arena_allocator(!opts.low_memory)
+                .build()])
+            .map_err(ort_err("cpu provider"))?
             .commit_from_file(path)
             .map_err(|e| Error::Inference(format!("ort load {}: {e}", path.display())))?;
 

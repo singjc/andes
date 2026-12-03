@@ -29,11 +29,16 @@ pub trait InferenceBackend: Send {
 #[derive(Clone, Debug)]
 pub struct BackendOptions {
     pub intra_threads: usize,
+    /// ORT: disable the memory pattern and the CPU arena so RSS follows the live tensors.
+    pub low_memory: bool,
 }
 
 impl Default for BackendOptions {
     fn default() -> Self {
-        Self { intra_threads: 1 }
+        Self {
+            intra_threads: 1,
+            low_memory: false,
+        }
     }
 }
 
