@@ -10,6 +10,7 @@ p2_logI); AUC 0.5 = no separation."""
 import glob, os, sys, numpy as np, pandas as pd, pyarrow.parquet as pq
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from error_budget import key_of_andes
+from percolator import read_leading_columns
 
 QUANT_HALF = 2
 FEATS = ["p2_llr", "p2_z", "p2_gap", "p2_n6", "p2_nall", "p2_expl", "p2_angle", "p2_cor", "p2_cor6", "p2_apex",
@@ -44,9 +45,11 @@ def main():
         c = pq.read_table(path, columns=[x for x in cols if x in schema]).to_pandas()
         c["key"] = key_of_andes(c)
         p = pd.read_csv(os.path.join(fdir, f"{base}.{run}.percolator.target.psms.txt"), sep="\t",
-                        usecols=["PSMId", "q-value"], dtype={"PSMId": str})
+                        usecols=[0, 3], names=["PSMId", "q-value"], header=0, dtype=str, index_col=False)
+        p["q-value"] = pd.to_numeric(p["q-value"])
         pdc = pd.read_csv(os.path.join(fdir, f"{base}.{run}.percolator.decoy.psms.txt"), sep="\t",
-                          usecols=["PSMId", "score"], dtype={"PSMId": str})
+                          usecols=[0, 2], names=["PSMId", "score"], header=0, dtype=str, index_col=False)
+        pdc["score"] = pd.to_numeric(pdc["score"])
         n0 = len(p)
         c = c.merge(p, left_on="spec_id", right_on="PSMId", how="left")
         if c["q-value"].notna().sum() < n0 // 2:

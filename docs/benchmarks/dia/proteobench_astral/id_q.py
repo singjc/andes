@@ -6,6 +6,7 @@ looser cuts for scale (the cut is not an FDR claim)."""
 import glob, os, sys, numpy as np, pandas as pd, pyarrow.parquet as pq
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from error_budget import key_of_andes
+from percolator import read_leading_columns
 
 BINS = [0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.01]
 
@@ -24,7 +25,10 @@ def main():
         m = m[~m.decoy]
         m["key"] = key_of_andes(m)
         pt = os.path.join(fdir, f"{base}.{run}.percolator.target.psms.txt")
-        p = pd.read_csv(pt, sep="\t", usecols=["PSMId", "score", "q-value"], dtype={"PSMId": str})
+        p = pd.read_csv(pt, sep="\t", usecols=[0, 2, 3], names=["PSMId", "score", "q-value"],
+                        header=0, dtype=str, index_col=False)
+        p["score"] = pd.to_numeric(p["score"])
+        p["q-value"] = pd.to_numeric(p["q-value"])
         if p.empty:
             print(f"{run[-12:]}: empty Percolator target table, skipped")
             continue
