@@ -724,6 +724,13 @@ pub(crate) fn exp_peak_prior() -> bool {
     *ON.get_or_init(|| std::env::var("ANDES_EXP_PEAK_PRIOR").is_ok_and(|v| v == "1"))
 }
 
+/// EXPERIMENT (do not merge): `ANDES_EXP_TIE_INTENSITY=1` breaks a tie of the apex score by the
+/// larger summed intensity of the nominee's ions at the cycle, instead of taking the earliest cycle.
+pub(crate) fn exp_tie_intensity() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("ANDES_EXP_TIE_INTENSITY").is_ok_and(|v| v == "1"))
+}
+
 fn row_features_prior(
     w: &Window,
     win_scans: &[u32],
@@ -748,9 +755,11 @@ fn row_features_prior(
         Some(s) if s > 0.0 && t.valid[k] => -0.5 * ((t.rt(w, k) - rt_cal) / s).powi(2),
         _ => 0.0,
     };
+    let summed = |k: usize| -> f64 { (0..nj).map(|j| f64::from(t.x[k][j])).sum() };
     let mut cs = 0usize;
     for k in 1..CYCLES {
-        if lc[k] + prior(k) > lc[cs] + prior(cs) {
+        let (a, b) = (lc[k] + prior(k), lc[cs] + prior(cs));
+        if a > b || (exp_tie_intensity() && a == b && summed(k) > summed(cs)) {
             cs = k;
         }
     }
