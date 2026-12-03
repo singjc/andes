@@ -35,7 +35,9 @@
 //! precursor's top predicted ions, the [`STUDY_QUANT_IONS`] with the highest median co-elution
 //! correlation over its reported runs are summed (areas above background), the same ions in
 //! every run; ions that are mostly another reported precursor's signal ([`shared_ions`]) are
-//! ranked after the others. `quantity` is the [`DEFAULT_QUANTITY`] arm; `quantity_normalized` divides it by
+//! ranked after the others. `quantity` is the [`DEFAULT_QUANTITY`] arm with MS1 mixed in: per
+//! intensity stratum, `quantity_frag^(1-w) x quantity_ms1^w` with the weight inferred from the
+//! study's replicate noise and MS1's compression ([`ms1_mix`]); `quantity_normalized` divides it by
 //! the run's factor at the row's apex retention time. Over the precursors quantified in every
 //! normalised run, a run's deviation is its log2 quantity minus the precursor's mean over those
 //! runs; the run's log2 factor is the median deviation in each of B equal-count retention-time
@@ -58,6 +60,7 @@ use output::dia::quantities::{write_dia_quant, DiaQuantRow};
 use output::PercolatorBackend;
 use rayon::prelude::*;
 
+mod ms1_mix;
 mod normalisation;
 mod shared_ions;
 pub(crate) use normalisation::normalise;
@@ -108,6 +111,29 @@ const STUDY_QUANT_IONS: usize = crate::dia::pass2::CO_ELUTING_IONS;
 const OWN_MAJORITY: f64 = 0.5;
 /// Metadata key of the DIA quantity table naming the default arm.
 const DEFAULT_ARM_KEY: &str = "andes.dia_quant.default";
+/// The `quantity` column's value under [`DEFAULT_ARM_KEY`]: the fragment arm with MS1 mixed in
+/// per intensity stratum ([`ms1_mix`]).
+const MIXED_QUANTITY: &str = "quantity_frag x quantity_ms1";
+
+/// Logs the inferred MS1 weights of a study.
+fn log_ms1_mix(m: &ms1_mix::Mix) {
+    let terms: Vec<String> = m
+        .strata
+        .iter()
+        .map(|(t, w)| format!("{w:.3} (r {:.3})", t.r))
+        .collect();
+    log::info!(
+        target: "dia",
+        "quantities: MS1 mixed into {} run-precursor rows; weight by stratum of the lowest \
+         level {} (from {} precursors with both quantities in every run, {} nearest-run \
+         replicate pairs; strata where MS1 is compressed, r < 1, from the lowest up keep the \
+         fragment)",
+        m.mixed_rows,
+        terms.join(", "),
+        m.precursors,
+        m.pairs
+    );
+}
 
 /// A target row of a run's pass-2 table, kept for the quantity table until its q is known.
 pub(crate) struct QuantCandidate {
@@ -901,20 +927,23 @@ pub(crate) fn finalize(
     );
     let rt_min: Vec<f32> = reported.iter().map(|r| r.rt_min).collect();
     let mut quant_rows: Vec<DiaQuantRow> = reported.into_iter().map(|r| r.row).collect();
+    if let Some(m) = ms1_mix::mix(&mut quant_rows, stems) {
+        log_ms1_mix(&m);
+    }
     normalise(&mut quant_rows, &rt_min, stems);
     drop(rt_min);
     let quant_path = with_suffix(&a.output, ".dia_quant.parquet");
     write_dia_quant(
         &quant_path,
         &quant_rows,
-        &[(DEFAULT_ARM_KEY, DEFAULT_QUANTITY.column().to_string())],
+        &[(DEFAULT_ARM_KEY, MIXED_QUANTITY.to_string())],
     )?;
     log::info!(
         target: "dia",
         "wrote {} ({} run-precursor rows; quantity = {}, arms {})",
         quant_path.display(),
         quant_rows.len(),
-        DEFAULT_QUANTITY.column(),
+        MIXED_QUANTITY,
         QUANT_ARMS.map(QuantArm::column).join(", ")
     );
     drop(quant_rows);
