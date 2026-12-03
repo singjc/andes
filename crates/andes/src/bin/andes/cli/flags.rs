@@ -112,6 +112,9 @@ pub(crate) enum PredictFeature {
     /// Retention-time deviation from DeepLC
     #[value(name = "deeplc-rt")]
     DeepLcRt,
+    /// Retention-time deviation from the redeem Foundation model
+    #[value(name = "foundation-rt")]
+    FoundationRt,
     /// No predicted features
     #[value(name = "none")]
     None,
