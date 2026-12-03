@@ -177,4 +177,43 @@ fn foundation_artifact_predicts_rt() {
     eprintln!("Foundation MS2[0][..8]: {:?}", &ms2[0][..8]);
     eprintln!("Foundation RT: {batch:?}");
     eprintln!("Foundation CCS: {ccs:?}");
+
+    // One Foundation pass per batch serves RT, MS2 and IM together.
+    let all = Foundation::with(dir.path(), engine_of(), true, true, Some(30.0))
+        .unwrap()
+        .with_im(true);
+    let mut sa = all.sessions().unwrap();
+    let ms2_all = all.ms2(&mut sa, &items).unwrap();
+    assert_eq!(all.forward_count(), 1);
+    let im = all.im(&mut sa, &items).unwrap();
+    let rt_all = all.rt(&mut sa, &refs).unwrap();
+    assert_eq!(all.forward_count(), 1, "IM and RT must reuse the MS2 pass");
+    assert_eq!(ms2_all, ms2, "MS2 changed by serving RT/IM");
+    assert!(
+        im.iter().all(|v| v.is_finite() && *v > 0.4 && *v < 1.8),
+        "{im:?}"
+    );
+    assert!(rt_all.iter().all(|v| v.is_finite()));
+    eprintln!("Foundation 1/K0 at z=2: {im:?}");
+
+    // IM alone still takes one pass per batch, and RT then reuses it.
+    let only = Foundation::with(dir.path(), engine_of(), true, false, Some(30.0))
+        .unwrap()
+        .with_im(true);
+    let mut so = only.sessions().unwrap();
+    let im_only = only.im(&mut so, &items).unwrap();
+    only.rt(&mut so, &refs).unwrap();
+    assert_eq!(only.forward_count(), 1);
+    assert_eq!(im_only, im);
+
+    // The fixture's CCS through the alphabase conversion.
+    let pctx = PrecursorContext {
+        charge: Some(2),
+        precursor_mz: Some(799.4),
+        nce: Some(30.0),
+        instrument_id: None,
+    };
+    let (_, c) = p.rt_ccs(&mut s0[0], &[&pep], &[pctx]).unwrap();
+    let k0 = onnx_infer::predictors::ccs_to_mobility_bruker(f64::from(c[0]), 2, 799.4);
+    assert!((k0 - 0.918086).abs() < 1e-5, "1/K0 {k0}");
 }

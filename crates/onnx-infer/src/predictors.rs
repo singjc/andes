@@ -48,6 +48,37 @@ pub trait Predictor: Sync {
     fn sessions(&self) -> Result<Vec<OnnxSession>>;
     fn rt(&self, s: &mut [OnnxSession], forms: &[&Form]) -> Result<Vec<f32>>;
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>>;
+    /// Whether the predictor serves precursor ion mobility ([`Predictor::im`]).
+    fn has_im(&self) -> bool {
+        false
+    }
+    /// Predicted inverse reduced ion mobility 1/K0 (V·s/cm²) of each (form, charge); NaN where
+    /// the predictor has none.
+    fn im(&self, _s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<f32>> {
+        Ok(vec![f32::NAN; items.len()])
+    }
+}
+
+/// Mason-Schamp coefficient of alphabase for Bruker timsTOF: `CCS_IM_COEF: 1059.62245` in
+/// alphabase 1.9.0 `constants/const_files/common_constants.yaml` (MOBILITY), "the estimated
+/// constant coef in Mason Schamp equation of Bruker"; it folds in the drift gas temperature
+/// (305 K) and unit factors.
+pub const CCS_IM_COEF: f64 = 1059.62245;
+/// Drift gas mass (Da) of the same alphabase table: `IM_GAS_MASS: 28.0`, N2. alphabase uses 28.0,
+/// not the exact 28.0134, and so does this, to reproduce its mobilities.
+pub const IM_GAS_MASS: f64 = 28.0;
+
+/// CCS (Å²) to 1/K0 (V·s/cm²) as alphabase `peptide.mobility.ccs_to_mobility_bruker`:
+/// `ccs * sqrt(reduced_mass) / charge / CCS_IM_COEF` with
+/// `reduced_mass = mz * z * IM_GAS_MASS / (mz * z + IM_GAS_MASS)`. NaN for a charge of 0.
+pub fn ccs_to_mobility_bruker(ccs: f64, charge: u8, precursor_mz: f64) -> f64 {
+    if charge == 0 {
+        return f64::NAN;
+    }
+    let z = f64::from(charge);
+    let m = precursor_mz * z;
+    let reduced = m * IM_GAS_MASS / (m + IM_GAS_MASS);
+    ccs * reduced.sqrt() / z / CCS_IM_COEF
 }
 
 pub struct FoundationOnnx {
@@ -290,6 +321,7 @@ pub struct Foundation {
     max_len: usize,
     load_rt: bool,
     load_ms2: bool,
+    load_im: bool,
     nce: Option<f32>,
     /// `(mean, std)` of the RT and CCS training targets: value = normalized * std + mean.
     rt_norm: (f32, f32),
@@ -297,6 +329,11 @@ pub struct Foundation {
     /// RT taken from the MS2 forward passes when both are served, by form: the RT of the
     /// lowest charge the form was predicted at (andes runs a source's MS2 before its RT).
     rt_seen: std::sync::Mutex<HashMap<Form, (u8, f32)>>,
+    /// CCS (Å², denormalized) of every (form, charge) forwarded with its charge context, when
+    /// IM is served: [`Predictor::im`] reads it, so the MS2 pass also serves IM.
+    ccs_seen: std::sync::Mutex<HashMap<(Form, u8), f32>>,
+    /// Forward passes run; the single-pass tests read it.
+    forwards: std::sync::atomic::AtomicUsize,
 }
 
 /// `(mean, std)` of `target_normalization.<key>` in the Foundation manifest extras.
@@ -403,12 +440,26 @@ impl Foundation {
             ms2_channels,
             load_rt,
             load_ms2,
+            load_im: false,
             nce,
             rt_norm,
             ccs_norm,
             rt_seen: Default::default(),
+            ccs_seen: Default::default(),
+            forwards: Default::default(),
             max_len: config.max_sequence_len,
         })
+    }
+
+    /// Also serve precursor ion mobility (1/K0 from the CCS head) from the same forward passes.
+    pub fn with_im(mut self, on: bool) -> Self {
+        self.load_im = on;
+        self
+    }
+
+    /// Forward passes run so far.
+    pub fn forward_count(&self) -> usize {
+        self.forwards.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// RT (minutes) and CCS (Å²) of `forms`, one context each, from one forward pass,
@@ -444,6 +495,8 @@ impl Foundation {
         ms2: bool,
     ) -> Result<(Vec<f32>, Vec<f32>, Vec<f32>)> {
         let batch = self.featurizer.featurize_with_context(forms, contexts)?;
+        self.forwards
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let out = s.run(&batch.inputs)?;
         let rt = FoundationOnnx::output(&out, &self.rt_output)?;
         let ccs = FoundationOnnx::output(&out, &self.ccs_output)?;
@@ -461,6 +514,47 @@ impl Foundation {
         let mods: f64 = f.mods.iter().map(|(_, m)| m.mono()).sum();
         let z = f64::from(z.max(1));
         Some(((res + mods + form::H2O + z * form::PROTON) / z) as f32)
+    }
+
+    /// One forward pass of `items` with their charge context; caches the RT (lowest charge per
+    /// form) and the CCS (per form and charge) it gives for [`Predictor::rt`] and
+    /// [`Predictor::im`], and returns the MS2 output when `ms2`.
+    fn charged_pass(
+        &self,
+        s: &mut OnnxSession,
+        items: &[(&Form, u8)],
+        ms2: bool,
+    ) -> Result<Vec<f32>> {
+        let forms: Vec<&Form> = items.iter().map(|(f, _)| *f).collect();
+        let ctx: Vec<PrecursorContext> = items
+            .iter()
+            .map(|&(f, z)| PrecursorContext {
+                charge: Some(i32::from(z)),
+                precursor_mz: Self::precursor_mz(f, z),
+                nce: self.nce,
+                instrument_id: None,
+            })
+            .collect();
+        let (rt, ccs, out) = self.forward(s, &forms, &ctx, ms2)?;
+        if self.load_rt && rt.len() == items.len() {
+            let (m, sd) = self.rt_norm;
+            let mut seen = self.rt_seen.lock().expect("Foundation RT cache");
+            for (&(f, z), r) in items.iter().zip(rt) {
+                let v = r * sd + m;
+                let e = seen.entry(f.clone()).or_insert((z, v));
+                if z < e.0 {
+                    *e = (z, v);
+                }
+            }
+        }
+        if self.load_im && ccs.len() == items.len() {
+            let (m, sd) = self.ccs_norm;
+            let mut seen = self.ccs_seen.lock().expect("Foundation CCS cache");
+            for (&(f, z), c) in items.iter().zip(ccs) {
+                seen.entry((f.clone(), z)).or_insert(c * sd + m);
+            }
+        }
+        Ok(out)
     }
 
     fn encodable(&self, f: &Form) -> bool {
@@ -515,32 +609,48 @@ impl Predictor for Foundation {
         }
         Ok(out)
     }
+    fn has_im(&self) -> bool {
+        self.load_im
+    }
+    fn im(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<f32>> {
+        let todo: Vec<(&Form, u8)> = {
+            let seen = self.ccs_seen.lock().expect("Foundation CCS cache");
+            let mut t: Vec<(&Form, u8)> = items
+                .iter()
+                .copied()
+                .filter(|&(f, z)| {
+                    self.load_im
+                        && z > 0
+                        && self.encodable(f)
+                        && !seen.contains_key(&(f.clone(), z))
+                })
+                .collect();
+            let mut once = std::collections::HashSet::new();
+            t.retain(|p| once.insert(*p));
+            t
+        };
+        if !todo.is_empty() {
+            self.charged_pass(&mut s[0], &todo, false)?;
+        }
+        let seen = self.ccs_seen.lock().expect("Foundation CCS cache");
+        Ok(items
+            .iter()
+            .map(|&(f, z)| {
+                let ccs = seen.get(&(f.clone(), z)).copied();
+                match (ccs, Self::precursor_mz(f, z)) {
+                    (Some(c), Some(mz)) => {
+                        ccs_to_mobility_bruker(f64::from(c), z, f64::from(mz)) as f32
+                    }
+                    _ => f32::NAN,
+                }
+            })
+            .collect())
+    }
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
         if items.is_empty() {
             return Ok(Vec::new());
         }
-        let forms: Vec<&Form> = items.iter().map(|(f, _)| *f).collect();
-        let ctx: Vec<PrecursorContext> = items
-            .iter()
-            .map(|&(f, z)| PrecursorContext {
-                charge: Some(i32::from(z)),
-                precursor_mz: Self::precursor_mz(f, z),
-                nce: self.nce,
-                instrument_id: None,
-            })
-            .collect();
-        let (rt, _, ms2) = self.forward(&mut s[0], &forms, &ctx, true)?;
-        if self.load_rt && rt.len() == items.len() {
-            let (m, sd) = self.rt_norm;
-            let mut seen = self.rt_seen.lock().expect("Foundation RT cache");
-            for (&(f, z), r) in items.iter().zip(rt) {
-                let v = r * sd + m;
-                let e = seen.entry(f.clone()).or_insert((z, v));
-                if z < e.0 {
-                    *e = (z, v);
-                }
-            }
-        }
+        let ms2 = self.charged_pass(&mut s[0], items, true)?;
         let c = self.ms2_channels;
         let rows = self.max_len - 1;
         if ms2.len() != items.len() * rows * c {
@@ -1017,6 +1127,24 @@ impl Predictor for DeepLc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ccs_to_mobility_matches_alphabase() {
+        // alphabase 1.9.0 peptide.mobility.ccs_to_mobility_bruker(
+        //     np.array([370.89905, 500.0]), np.array([2, 3]), np.array([799.4, 650.0]))
+        let cases = [
+            (370.89905, 2, 799.4, 0.9180864503241019),
+            (500.0, 3, 650.0, 0.8263818617867841),
+        ];
+        for (ccs, z, mz, want) in cases {
+            let got = ccs_to_mobility_bruker(ccs, z, mz);
+            assert!(
+                (got - want).abs() < 1e-12,
+                "{ccs} {z} {mz}: {got} vs {want}"
+            );
+        }
+        assert!(ccs_to_mobility_bruker(400.0, 0, 500.0).is_nan());
+    }
 
     fn engine() -> Engine {
         Engine {
