@@ -69,7 +69,7 @@ impl StreamSettings {
             remaining_cap,
             capture_ms1: cli.dia || quant.is_some_and(|q| q.settings.needs_ms1()),
             capture_ms3: xl_ms3_capture || quant.is_some_and(|q| q.settings.needs_ms3()),
-            capture_context: quant.is_some(),
+            capture_context: quant.is_some() || crate::cli::wants_precursor_mobility(cli),
             capture_noise: quant.is_some_and(|q| q.settings.plex.is_some()),
             file_is_mzml,
             file_is_raw,

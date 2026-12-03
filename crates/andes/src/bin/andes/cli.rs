@@ -180,3 +180,8 @@ mod spelling_tests;
 #[cfg(test)]
 #[path = "cli/tests/help.rs"]
 mod help_layout_tests;
+
+/// Whether the reads keep each precursor's observed ion mobility: --predict foundation-im.
+pub(crate) fn wants_precursor_mobility(cli: &Cli) -> bool {
+    cli.predict.contains(&PredictFeature::FoundationIm)
+}

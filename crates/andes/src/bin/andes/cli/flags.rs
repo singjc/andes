@@ -119,6 +119,11 @@ pub(crate) enum PredictFeature {
     /// Spectral similarity to the b/y fragment intensities of the redeem Foundation model
     #[value(name = "foundation-ms2")]
     FoundationMs2,
+    /// Precursor ion mobility (1/K0) deviation from the CCS head of the redeem Foundation model,
+    /// on input with observed precursor mobility (timsTOF .d); served by the same forward pass
+    /// as foundation-rt and foundation-ms2
+    #[value(name = "foundation-im")]
+    FoundationIm,
     /// No predicted features
     #[value(name = "none")]
     None,

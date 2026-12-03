@@ -193,6 +193,7 @@ pub(crate) fn run(
         mono_table,
         mono_stats,
         mono_dump,
+        precursor_mobility,
         ..
     } = search_all_files(
         &file_inputs,
@@ -254,6 +255,10 @@ pub(crate) fn run(
     );
     let pin_index = merged_index.unwrap_or(idx);
 
+    let predictors = predictors.map(|mut p| {
+        p.set_mobility(precursor_mobility);
+        p
+    });
     finish::write_pin_and_rescore(finish::PinAndRescore {
         cli,
         t_total,

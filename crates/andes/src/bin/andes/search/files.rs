@@ -137,6 +137,8 @@ pub(super) struct FileOutputs {
     pub(super) mono_dump: Option<MonoDump>,
     /// The first file's streamed read, started before the candidate index was built.
     pub(super) prefetched: Option<StreamedRead>,
+    /// Observed precursor 1/K0 by (prefixed) spectrum title, kept for --predict foundation-im.
+    pub(super) precursor_mobility: rustc_hash::FxHashMap<String, f32>,
 }
 
 impl FileOutputs {
@@ -155,6 +157,7 @@ impl FileOutputs {
             mono_stats: MonoStats::default(),
             mono_dump,
             prefetched: None,
+            precursor_mobility: Default::default(),
         }
     }
 }
@@ -287,8 +290,17 @@ pub(super) fn search_file<'a>(
         dia_ms1,
         xl_ms3,
         parse_stats,
+        precursor_mobility,
         ..
     } = outputs;
+    if crate::cli::wants_precursor_mobility(cli) {
+        let prefix = title_prefix.as_deref().unwrap_or("");
+        precursor_mobility.extend(run_scans.contexts.iter().filter_map(|c| {
+            c.ion_mobility
+                .filter(|v| v.is_finite() && *v > 0.0)
+                .map(|v| (format!("{prefix}{}", c.id), v))
+        }));
+    }
     require_spectra(
         input_path,
         if file_linked { 2 } else { cli.ms_level },
@@ -549,7 +561,7 @@ fn search_linked<'a>(
     let cap = remaining_cap;
     let mslevel = 2;
     let capture_ms1 = quant.as_ref().is_some_and(|q| q.settings.needs_ms1());
-    let capture_context = quant.is_some();
+    let capture_context = quant.is_some() || crate::cli::wants_precursor_mobility(cli);
     let capture_noise = quant.as_ref().is_some_and(|q| q.settings.plex.is_some());
     let index_ordered = chimeric_active && params.fragment_index_top_k > 0 && !standalone;
     let parallel_read = index_ordered
@@ -872,7 +884,7 @@ fn search_indexed_ms1<'a>(
     let Some(read) = input::mzml::read_ms1_linked_parallel(
         input_path,
         cli.threads,
-        quant.is_some(),
+        quant.is_some() || crate::cli::wants_precursor_mobility(cli),
         capture_noise,
         capture_ms3,
     )
