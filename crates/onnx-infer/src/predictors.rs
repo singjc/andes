@@ -326,9 +326,6 @@ pub struct Foundation {
     /// `(mean, std)` of the RT and CCS training targets: value = normalized * std + mean.
     rt_norm: (f32, f32),
     ccs_norm: (f32, f32),
-    /// RT taken from the MS2 forward passes when both are served, by form: the RT of the
-    /// lowest charge the form was predicted at (andes runs a source's MS2 before its RT).
-    rt_seen: std::sync::Mutex<HashMap<Form, (u8, f32)>>,
     /// CCS (Å², denormalized) of every (form, charge) forwarded with its charge context, when
     /// IM is served: [`Predictor::im`] reads it, so the MS2 pass also serves IM.
     ccs_seen: std::sync::Mutex<HashMap<(Form, u8), f32>>,
@@ -444,7 +441,6 @@ impl Foundation {
             nce,
             rt_norm,
             ccs_norm,
-            rt_seen: Default::default(),
             ccs_seen: Default::default(),
             forwards: Default::default(),
             max_len: config.max_sequence_len,
@@ -516,9 +512,9 @@ impl Foundation {
         Some(((res + mods + form::H2O + z * form::PROTON) / z) as f32)
     }
 
-    /// One forward pass of `items` with their charge context; caches the RT (lowest charge per
-    /// form) and the CCS (per form and charge) it gives for [`Predictor::rt`] and
-    /// [`Predictor::im`], and returns the MS2 output when `ms2`.
+    /// One forward pass of `items` with their charge context; caches the CCS (per form and
+    /// charge) it gives for [`Predictor::im`], and returns the MS2 output when `ms2`. RT is
+    /// deliberately not cached here because [`Predictor::rt`] has an absent-charge contract.
     fn charged_pass(
         &self,
         s: &mut OnnxSession,
@@ -535,18 +531,7 @@ impl Foundation {
                 instrument_id: None,
             })
             .collect();
-        let (rt, ccs, out) = self.forward(s, &forms, &ctx, ms2)?;
-        if self.load_rt && rt.len() == items.len() {
-            let (m, sd) = self.rt_norm;
-            let mut seen = self.rt_seen.lock().expect("Foundation RT cache");
-            for (&(f, z), r) in items.iter().zip(rt) {
-                let v = r * sd + m;
-                let e = seen.entry(f.clone()).or_insert((z, v));
-                if z < e.0 {
-                    *e = (z, v);
-                }
-            }
-        }
+        let (_rt, ccs, out) = self.forward(s, &forms, &ctx, ms2)?;
         if self.load_im && ccs.len() == items.len() {
             let (m, sd) = self.ccs_norm;
             let mut seen = self.ccs_seen.lock().expect("Foundation CCS cache");
@@ -593,21 +578,8 @@ impl Predictor for Foundation {
         Ok(vec![self.engine.load(&self.dir, FOUNDATION_MANIFEST)?])
     }
     fn rt(&self, s: &mut [OnnxSession], forms: &[&Form]) -> Result<Vec<f32>> {
-        let seen = self.rt_seen.lock().expect("Foundation RT cache").clone();
-        let mut out: Vec<f32> = forms
-            .iter()
-            .map(|f| seen.get(*f).map_or(f32::NAN, |v| v.1))
-            .collect();
-        let todo: Vec<usize> = (0..forms.len()).filter(|&i| out[i].is_nan()).collect();
-        if !todo.is_empty() {
-            let fs: Vec<&Form> = todo.iter().map(|&i| forms[i]).collect();
-            let ctx = vec![PrecursorContext::default(); fs.len()];
-            let (rt, _) = self.rt_ccs(&mut s[0], &fs, &ctx)?;
-            for (&i, v) in todo.iter().zip(rt) {
-                out[i] = v;
-            }
-        }
-        Ok(out)
+        let ctx = vec![PrecursorContext::default(); forms.len()];
+        Ok(self.rt_ccs(&mut s[0], forms, &ctx)?.0)
     }
     fn has_im(&self) -> bool {
         self.load_im

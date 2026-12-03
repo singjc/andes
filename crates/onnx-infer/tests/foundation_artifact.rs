@@ -187,8 +187,12 @@ fn foundation_artifact_predicts_rt() {
     assert_eq!(all.forward_count(), 1);
     let im = all.im(&mut sa, &items).unwrap();
     let rt_all = all.rt(&mut sa, &refs).unwrap();
-    assert_eq!(all.forward_count(), 1, "IM and RT must reuse the MS2 pass");
+    assert_eq!(all.forward_count(), 2, "RT must retain its absent-charge context");
     assert_eq!(ms2_all, ms2, "MS2 changed by serving RT/IM");
+    let baseline = Foundation::with(dir.path(), engine_of(), true, true, Some(30.0)).unwrap();
+    let mut sb = baseline.sessions().unwrap();
+    let rt_baseline = baseline.rt(&mut sb, &refs).unwrap();
+    assert_eq!(rt_all, rt_baseline, "MS2 must not change absent-charge RT");
     assert!(
         im.iter().all(|v| v.is_finite() && *v > 0.4 && *v < 1.8),
         "{im:?}"
