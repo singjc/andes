@@ -220,3 +220,38 @@ The controlled prior, expanded-span and leave-one-out arm settings, candidate
 checks, confusion matrices and paired scores are recorded in
 `results/dia-peak-screen-2026-12-03.json`. The 72-cycle half-span is a diagnostic
 probe, not an inferred or recommended production setting.
+
+### Entrapment from actual finalized DIA reports
+
+For the peak-selection experiment, use all three
+`LFQ_Astral_DIA_15min_50ng_Human_{01,02,03}.mzML` runs and the full paired
+ProteoBench peptide FASTA described in [dia/pb_full/README.md](dia/pb_full/README.md).
+Its 1,420,868 real and 1,420,868 entrapment peptide entries give `r = 1`.
+This is a higher-load human Astral check, not direct entrapment validation of
+the 250 pg studies or a held-out instrument. Keep finalizations for seeds
+42, 1 and 2, and use each arm's actual `study.dia_quant.parquet`:
+
+```bash
+H=docs/benchmarks/dia/proteobench_astral
+python3 "$H/entrap_report.py" "$FINAL_PARQUET" --ratio 1 --cutoff 0.01 \
+    --tag _p_target --arm "$ARM" --seed "$SEED" > "$ARM.$SEED.entrap.jsonl"
+(cd "$H" && python3 -m unittest -v test_entrap_report)
+```
+
+The measured evaluator uses Python 3.11.15, numpy 2.4.6, pandas 2.3.3 and
+pyarrow 26.0.1, with four allocated CPUs, 64 GiB RAM and single-threaded BLAS.
+Record the input binary commit, complete search/extract/finalize commands,
+seed, CPU/OS and `/usr/bin/time -v` output alongside the JSONL. This evaluator
+does not run Percolator or recompute a pooled q curve. It applies the finalized
+`q_value <= 0.01`, then counts accepted run/peptide/charge observations, even
+when their quantities are absent. Unknown evidence classes and duplicate keys
+are errors, not silently assigned or deduplicated.
+
+Entrapment requires every listed protein to contain `_p_target`. Report
+`FDP_c = E * (1 + 1/r) / N`, raw `E` and `N`, per run and pooled over runs,
+separately for identified and transfer evidence. Pooled counts are observations,
+not distinct study-wide precursors. Mixed protein assignments, contaminants
+and unassigned rows are counted separately for audit. Missingness is reported
+per quantity column, so missing MS1 alone is not called an absent final quantity.
+An empty class has no FDP estimate. A nominal 1% cutoff and additional IDs
+are not evidence that the measured FDP is at or below 1%.
