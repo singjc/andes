@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::deeplc::{self, DeepLcPeptide};
 use crate::error::{Error, Result};
 use crate::ms2::{Ms2Conditions, Ms2Model, Ms2Scratch, N_BASE_ION, N_ION};
-use crate::peptdeep::{pack_ms2_batch, pack_rt_batch, PeptDeepMs2Batch, PeptDeepPeptide};
+use crate::peptdeep::{pack_ms2_batch, pack_rt_batch, PeptDeepPeptide};
 use crate::rt::{RtModel, Scratch};
 use crate::{BackendKind, BackendOptions, OnnxSession};
 
@@ -170,16 +170,17 @@ pub struct FoundationBatch {
 }
 
 impl FoundationBatch {
-    /// Combines the canonical typed MS2 graph tensors with caller-owned context tensors.
+    /// Combines Redeem's canonical typed graph tensors with caller-owned context tensors.
     ///
     /// The five graph tensors are copied without conversion or defaulting. Every other model
     /// input must be supplied explicitly by the caller, because charge, instrument, RT, CCS,
     /// and MS2 context cannot be recovered from the graph tensors safely.
-    pub fn from_ms2_and_context(
-        graph: &PeptDeepMs2Batch,
+    pub fn from_graph_and_context(
+        graph: FoundationGraphBatch,
         context: impl IntoIterator<Item = crate::NamedTensor>,
     ) -> Result<Self> {
-        let graph_inputs = graph.as_inputs();
+        let batch_size = graph.batch_size;
+        let graph_inputs = graph.into_inputs()?;
         let mut inputs = Vec::with_capacity(5);
         let mut names = std::collections::HashSet::with_capacity(13);
         for tensor in graph_inputs {
@@ -198,12 +199,12 @@ impl FoundationBatch {
                     tensor.name
                 )));
             }
-            if tensor.batch_size() != graph.aa_indices.batch_size() {
+            if tensor.batch_size() != batch_size {
                 return Err(Error::InvalidArg(format!(
                     "Foundation context `{}` has batch size {}, expected {}",
                     tensor.name,
                     tensor.batch_size(),
-                    graph.aa_indices.batch_size()
+                    batch_size
                 )));
             }
             inputs.push(tensor);
@@ -215,6 +216,43 @@ impl FoundationBatch {
             )));
         }
         Ok(Self { inputs })
+    }
+}
+
+/// The five typed tensors emitted by Redeem's `FoundationTensorBatch` boundary.
+#[derive(Clone, Debug)]
+pub struct FoundationGraphBatch {
+    pub batch_size: usize,
+    pub max_sequence_len: usize,
+    pub max_atoms_per_residue: usize,
+    pub atom_feature_dim: usize,
+    pub atom_features: Vec<f32>,
+    pub adjacency: Vec<f32>,
+    pub atom_mask: Vec<f32>,
+    pub residue_ids: Vec<u32>,
+    pub residue_mask: Vec<f32>,
+}
+
+impl FoundationGraphBatch {
+    fn into_inputs(self) -> Result<[crate::NamedTensor; 5]> {
+        let b = self.batch_size;
+        let l = self.max_sequence_len;
+        let a = self.max_atoms_per_residue;
+        let f = self.atom_feature_dim;
+        Ok([
+            crate::NamedTensor::new("atom_features", vec![b, l, a, f], self.atom_features)?,
+            crate::NamedTensor::new("adjacency", vec![b, l, a, a], self.adjacency)?,
+            crate::NamedTensor::new("atom_mask", vec![b, l, a], self.atom_mask)?,
+            crate::NamedTensor::new(
+                "residue_ids",
+                vec![b, l],
+                self.residue_ids
+                    .into_iter()
+                    .map(i64::from)
+                    .collect::<Vec<_>>(),
+            )?,
+            crate::NamedTensor::new("residue_mask", vec![b, l], self.residue_mask)?,
+        ])
     }
 }
 
@@ -734,9 +772,9 @@ mod tests {
 #[cfg(test)]
 mod foundation_tests {
     use super::{
-        FoundationBatch, FoundationInput, FoundationOnnx, FoundationPrediction, FoundationPredictor,
+        FoundationBatch, FoundationGraphBatch, FoundationInput, FoundationOnnx,
+        FoundationPrediction, FoundationPredictor,
     };
-    use crate::peptdeep::{pack_ms2_inputs, INSTRUMENT_DEFAULT, NCE_DEFAULT};
     use crate::Result;
 
     struct Stub;
@@ -785,25 +823,23 @@ mod foundation_tests {
 
     #[test]
     fn foundation_batch_requires_eight_explicit_context_tensors() {
-        let graph =
-            pack_ms2_inputs(&["PEPTIDE"], &[2], 16, NCE_DEFAULT, INSTRUMENT_DEFAULT).unwrap();
+        let graph = test_graph();
         let context = (0..8).map(|i| {
             crate::NamedTensor::new(format!("context_{i}"), vec![1, 1], vec![i as f32]).unwrap()
         });
-        let batch = FoundationBatch::from_ms2_and_context(&graph, context).unwrap();
+        let batch = FoundationBatch::from_graph_and_context(graph, context).unwrap();
         assert_eq!(batch.inputs.len(), 13);
-        assert_eq!(batch.inputs[0].name, "aa_indices");
-        assert_eq!(batch.inputs[4].name, "instrument_indices");
+        assert_eq!(batch.inputs[0].name, "atom_features");
+        assert_eq!(batch.inputs[4].name, "residue_mask");
     }
 
     #[test]
     fn foundation_batch_rejects_implicit_or_mismatched_context() {
-        let graph =
-            pack_ms2_inputs(&["PEPTIDE"], &[2], 16, NCE_DEFAULT, INSTRUMENT_DEFAULT).unwrap();
+        let graph = test_graph();
         let seven = (0..7).map(|i| {
             crate::NamedTensor::new(format!("context_{i}"), vec![1, 1], vec![0.0]).unwrap()
         });
-        assert!(FoundationBatch::from_ms2_and_context(&graph, seven).is_err());
+        assert!(FoundationBatch::from_graph_and_context(graph.clone(), seven).is_err());
         let bad = (0..8).map(|i| {
             crate::NamedTensor::new(
                 format!("context_{i}"),
@@ -812,6 +848,20 @@ mod foundation_tests {
             )
             .unwrap()
         });
-        assert!(FoundationBatch::from_ms2_and_context(&graph, bad).is_err());
+        assert!(FoundationBatch::from_graph_and_context(graph, bad).is_err());
+    }
+
+    fn test_graph() -> FoundationGraphBatch {
+        FoundationGraphBatch {
+            batch_size: 1,
+            max_sequence_len: 1,
+            max_atoms_per_residue: 1,
+            atom_feature_dim: 1,
+            atom_features: vec![0.0],
+            adjacency: vec![0.0],
+            atom_mask: vec![1.0],
+            residue_ids: vec![1],
+            residue_mask: vec![1.0],
+        }
     }
 }
