@@ -579,7 +579,14 @@ struct Trace {
     peak: Vec<[u32; TOP_IONS]>,
 }
 
+#[cfg(test)]
 fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
+    trace_within(w, n, rt_cal, shift, HALF_CYCLES)
+}
+
+/// The nominee's trace over the cycles within `half` of its calibrated RT; the other cycles of the
+/// traced span stay invalid.
+fn trace_within(w: &Window, n: &Nominee, rt_cal: f64, shift: f64, half: usize) -> Trace {
     let c_first = w.rt.partition_point(|&t| t < rt_cal) as isize;
     let c0 = c_first - HALF_CYCLES as isize;
     let mut valid = [false; CYCLES];
@@ -587,7 +594,7 @@ fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
     let mut peak = vec![[u32::MAX; TOP_IONS]; CYCLES];
     for (k, v) in valid.iter_mut().enumerate() {
         let c = c0 + k as isize;
-        if c < 0 || c as usize >= w.rt.len() {
+        if c < 0 || c as usize >= w.rt.len() || k.abs_diff(HALF_CYCLES) > half {
             continue;
         }
         *v = true;
@@ -722,6 +729,50 @@ fn row_features(
 pub(crate) fn exp_peak_prior() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("ANDES_EXP_PEAK_PRIOR").is_ok_and(|v| v == "1"))
+}
+
+/// EXPERIMENT (do not merge): `ANDES_EXP_SPAN_Q=<q>` traces each run within the q-quantile of the
+/// absolute RT residual of its confident targets (in each window's cycles, at most the compiled
+/// span), instead of the full compiled span.
+fn exp_span_q() -> Option<f64> {
+    static Q: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
+    *Q.get_or_init(|| {
+        std::env::var("ANDES_EXP_SPAN_Q")
+            .ok()
+            .and_then(|v| v.parse::<f64>().ok())
+            .filter(|q| (0.0..=1.0).contains(q))
+    })
+}
+
+/// Experiment: the q-quantile (min) of the absolute RT residual of the run's confident targets;
+/// `None` without more than `RT_TERMS` of them.
+fn residual_quantile(refs: &[&Nominee], rt_cal: &[f64], q: f64) -> Option<f64> {
+    let mut res: Vec<f64> = refs
+        .iter()
+        .zip(rt_cal)
+        .filter(|(n, _)| rt_fit_member(n))
+        .map(|(n, c)| (n.apex_rt - c).abs())
+        .collect();
+    if res.len() <= RT_TERMS {
+        return None;
+    }
+    res.sort_by(f64::total_cmp);
+    let i = ((res.len() - 1) as f64 * q).ceil() as usize;
+    Some(res[i.min(res.len() - 1)])
+}
+
+/// Experiment: cycles of window `w` covering `span_min` (min) either side, at most the compiled span.
+fn window_half(w: &Window, span_min: Option<f64>) -> usize {
+    let Some(span) = span_min else {
+        return HALF_CYCLES;
+    };
+    let mut d: Vec<f64> = w.rt.windows(2).map(|p| p[1] - p[0]).filter(|v| *v > 0.0).collect();
+    if d.is_empty() {
+        return HALF_CYCLES;
+    }
+    d.sort_by(f64::total_cmp);
+    let cycle = d[d.len() / 2];
+    ((span / cycle).ceil() as usize).clamp(1, HALF_CYCLES)
 }
 
 fn row_features_prior(
@@ -1110,6 +1161,10 @@ pub(crate) fn extract(
         let idx: Vec<usize> = (0..n).filter(|&i| noms[i].run as usize == run).collect();
         let refs: Vec<&Nominee> = idx.iter().map(|&i| &noms[i]).collect();
         let (rt_cal, rt_sigma) = calibrate_rt(&refs);
+        let span_min = exp_span_q().and_then(|q| residual_quantile(&refs, &rt_cal, q));
+        if let Some(s) = span_min {
+            log::info!(target: "dia", "experiment: run {run} traced within {s:.3} min of the calibrated RT");
+        }
         let mut by_win: Vec<Vec<usize>> = vec![Vec::new(); wins.len()];
         let places: Vec<Place> = wins
             .iter()
@@ -1132,8 +1187,9 @@ pub(crate) fn extract(
             .map(|(w, ks)| {
                 let mut r = Rates::default();
                 let mut widths = Vec::new();
+                let wh = window_half(&wins[w].1, span_min);
                 for &k in ks.iter().filter(|&&k| confident(refs[k]) || null_member(refs[k])) {
-                    let t = trace(&wins[w].1, refs[k], rt_cal[k], shift);
+                    let t = trace_within(&wins[w].1, refs[k], rt_cal[k], shift, wh);
                     r.add(&collect_rates(&wins[w].1, refs[k], &t));
                     if confident(refs[k]) {
                         widths.extend(half_max_width(&wins[w].1, refs[k], &t));
@@ -1175,7 +1231,7 @@ pub(crate) fn extract(
                     .iter()
                     .enumerate()
                     .map(|(pos, &k)| {
-                        let t = trace(win, refs[k], rt_cal[k], shift);
+                        let t = trace_within(win, refs[k], rt_cal[k], shift, window_half(win, span_min));
                         let prior_sigma = exp_peak_prior().then_some(rt_sigma);
                         let mut f = row_features_prior(win, scans, refs[k], &t, &terms, rt_cal[k], prior_sigma);
                         (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
