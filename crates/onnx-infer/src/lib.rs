@@ -21,4 +21,4 @@ pub mod rt;
 pub use error::{BackendKind, Error, Result};
 pub use manifest::{ModelManifest, ModelTask, Provenance, TensorSpec};
 pub use session::{BackendOptions, InferenceBackend, OnnxSession};
-pub use tensor::NamedTensor;
+pub use tensor::{NamedTensor, TensorDType, TensorData};

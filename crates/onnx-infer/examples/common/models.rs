@@ -239,7 +239,7 @@ impl Predictor for Prosit {
         Ok(
             s[0].run(std::slice::from_ref(&input)).expect("prosit irt")[0]
                 .data
-                .clone(),
+                .to_f32(),
         )
     }
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
@@ -254,7 +254,8 @@ impl Predictor for Prosit {
             .iter()
             .enumerate()
             .map(|(b, (f, z))| {
-                let raw = &out.data[b * prosit::N_OUT..(b + 1) * prosit::N_OUT];
+                let values = out.data.to_f32();
+                let raw = &values[b * prosit::N_OUT..(b + 1) * prosit::N_OUT];
                 prosit::decode_intensity(raw, f.seq.len(), *z).unwrap()
             })
             .collect())

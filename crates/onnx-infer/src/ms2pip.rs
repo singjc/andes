@@ -180,7 +180,12 @@ pub fn log2_predictions(out: &NamedTensor) -> Result<Vec<f32>> {
             out.shape
         )));
     }
-    Ok(out.data.iter().map(|v| v.max(LOG2_FLOOR)).collect())
+    Ok(out
+        .data
+        .to_f32()
+        .into_iter()
+        .map(|v| v.max(LOG2_FLOOR))
+        .collect())
 }
 
 pub fn to_linear(log2: f32) -> f32 {

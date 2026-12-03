@@ -1,15 +1,111 @@
+use std::ops::Index;
+
 use crate::error::{Error, Result};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TensorDType {
+    F32,
+    I32,
+    I64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum TensorData {
+    F32(Vec<f32>),
+    I32(Vec<i32>),
+    I64(Vec<i64>),
+}
+
+impl TensorData {
+    pub fn dtype(&self) -> TensorDType {
+        match self {
+            Self::F32(_) => TensorDType::F32,
+            Self::I32(_) => TensorDType::I32,
+            Self::I64(_) => TensorDType::I64,
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        match self {
+            Self::F32(v) => v.len(),
+            Self::I32(v) => v.len(),
+            Self::I64(v) => v.len(),
+        }
+    }
+
+    pub fn iter(&self) -> std::slice::Iter<'_, f32> {
+        match self {
+            Self::F32(v) => v.iter(),
+            _ => panic!("typed tensor is not f32"),
+        }
+    }
+
+    pub fn as_f32(&self) -> Option<&[f32]> {
+        match self {
+            Self::F32(v) => Some(v),
+            _ => None,
+        }
+    }
+
+    pub fn to_f32(&self) -> Vec<f32> {
+        match self {
+            Self::F32(v) => v.clone(),
+            Self::I32(v) => v.iter().map(|&x| x as f32).collect(),
+            Self::I64(v) => v.iter().map(|&x| x as f32).collect(),
+        }
+    }
+}
+
+impl Index<usize> for TensorData {
+    type Output = f32;
+
+    fn index(&self, index: usize) -> &Self::Output {
+        match self {
+            Self::F32(v) => &v[index],
+            _ => panic!("typed tensor is not f32"),
+        }
+    }
+}
+
+impl PartialEq<Vec<f32>> for TensorData {
+    fn eq(&self, other: &Vec<f32>) -> bool {
+        matches!(self, Self::F32(data) if data == other)
+    }
+}
+
+impl From<Vec<f32>> for TensorData {
+    fn from(data: Vec<f32>) -> Self {
+        Self::F32(data)
+    }
+}
+
+impl From<Vec<i32>> for TensorData {
+    fn from(data: Vec<i32>) -> Self {
+        Self::I32(data)
+    }
+}
+
+impl From<Vec<i64>> for TensorData {
+    fn from(data: Vec<i64>) -> Self {
+        Self::I64(data)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NamedTensor {
     pub name: String,
     pub shape: Vec<usize>,
-    pub data: Vec<f32>,
+    pub data: TensorData,
 }
 
 impl NamedTensor {
-    pub fn new(name: impl Into<String>, shape: Vec<usize>, data: Vec<f32>) -> Result<Self> {
+    pub fn new<T: Into<TensorData>>(
+        name: impl Into<String>,
+        shape: Vec<usize>,
+        data: T,
+    ) -> Result<Self> {
         let name = name.into();
+        let data = data.into();
         let expected = element_count(&shape).ok_or_else(|| {
             Error::InvalidArg(format!("tensor `{name}`: shape {shape:?} overflows usize"))
         })?;
@@ -24,12 +120,16 @@ impl NamedTensor {
         Ok(Self { name, shape, data })
     }
 
+    pub fn dtype(&self) -> TensorDType {
+        self.data.dtype()
+    }
+
     pub fn len(&self) -> usize {
         self.data.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.data.is_empty()
+        self.data.len() == 0
     }
 
     pub fn batch_size(&self) -> usize {
@@ -54,10 +154,15 @@ impl NamedTensor {
         for i in 0..batch {
             let start = i * row_nelem;
             let end = start + row_nelem;
+            let row_data = match &self.data {
+                TensorData::F32(v) => TensorData::F32(v[start..end].to_vec()),
+                TensorData::I32(v) => TensorData::I32(v[start..end].to_vec()),
+                TensorData::I64(v) => TensorData::I64(v[start..end].to_vec()),
+            };
             out.push(NamedTensor::new(
                 format!("{}[{i}]", self.name),
                 row_shape.clone(),
-                self.data[start..end].to_vec(),
+                row_data,
             )?);
         }
         Ok(out)
@@ -78,8 +183,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn preserves_integer_dtype() {
+        let tensor = NamedTensor::new("residue_ids", vec![2], vec![1_i64, 2]).unwrap();
+        assert_eq!(tensor.dtype(), TensorDType::I64);
+        assert_eq!(tensor.data, TensorData::I64(vec![1, 2]));
+    }
+
+    #[test]
     fn rejects_overflowing_shape() {
-        let err = NamedTensor::new("x", vec![usize::MAX, 2], Vec::new()).unwrap_err();
+        let err = NamedTensor::new("x", vec![usize::MAX, 2], Vec::<f32>::new()).unwrap_err();
         assert!(matches!(err, Error::InvalidArg(_)), "{err:?}");
         assert_eq!(element_count(&[]), Some(1));
         assert_eq!(element_count(&[3, 0, usize::MAX]), Some(0));
@@ -96,8 +208,7 @@ mod tests {
     fn splits_batch_rows() {
         let t = NamedTensor::new("x", vec![2, 3], vec![1., 2., 3., 4., 5., 6.]).unwrap();
         let rows = t.rows().unwrap();
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0].data, vec![1., 2., 3.]);
-        assert_eq!(rows[1].data, vec![4., 5., 6.]);
+        assert_eq!(rows[0].data, TensorData::F32(vec![1., 2., 3.]));
+        assert_eq!(rows[1].data, TensorData::F32(vec![4., 5., 6.]));
     }
 }

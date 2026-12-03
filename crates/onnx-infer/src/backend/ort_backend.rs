@@ -173,29 +173,22 @@ impl OrtSession {
 
 fn to_value(nt: &NamedTensor, ty: TensorElementType) -> Result<DynValue> {
     let shape = nt.shape.clone();
-    let v: DynValue = match ty {
-        TensorElementType::Float32 => Tensor::from_array((shape, nt.data.clone())).map(Into::into),
-        TensorElementType::Float64 => {
-            Tensor::from_array((shape, nt.data.iter().map(|&x| x as f64).collect::<Vec<_>>()))
-                .map(Into::into)
+    let v: DynValue = match (ty, &nt.data) {
+        (TensorElementType::Float32, crate::tensor::TensorData::F32(data)) => {
+            Tensor::from_array((shape, data.clone())).map(Into::into)
         }
-        TensorElementType::Int64 => {
-            Tensor::from_array((shape, nt.data.iter().map(|&x| x as i64).collect::<Vec<_>>()))
-                .map(Into::into)
+        (TensorElementType::Int64, crate::tensor::TensorData::I64(data)) => {
+            Tensor::from_array((shape, data.clone())).map(Into::into)
         }
-        TensorElementType::Int32 => {
-            Tensor::from_array((shape, nt.data.iter().map(|&x| x as i32).collect::<Vec<_>>()))
-                .map(Into::into)
+        (TensorElementType::Int32, crate::tensor::TensorData::I32(data)) => {
+            Tensor::from_array((shape, data.clone())).map(Into::into)
         }
-        TensorElementType::Bool => {
-            Tensor::from_array((shape, nt.data.iter().map(|&x| x != 0.0).collect::<Vec<_>>()))
-                .map(Into::into)
-        }
-        other => {
+        (model_type, data) => {
             return Err(Error::Inference(format!(
-                "ort: input `{}` has unsupported element type {other:?}",
-                nt.name
-            )));
+                "ort: input `{}` has dtype {:?}, model requires {model_type:?}",
+                nt.name,
+                data.dtype()
+            )))
         }
     }
     .map_err(|e| Error::Inference(format!("ort tensor `{}`: {e}", nt.name)))?;
@@ -213,33 +206,22 @@ fn to_named(name: &str, v: &DynValue) -> Result<NamedTensor> {
         }
     };
     macro_rules! extract {
-        ($t:ty) => {{
+        ($t:ty, $variant:ident) => {{
             let (shape, data) = v.try_extract_tensor::<$t>().map_err(err)?;
             (
                 shape.iter().map(|&d| d as usize).collect::<Vec<_>>(),
-                data.iter().map(|&x| x as f32).collect(),
+                crate::tensor::TensorData::$variant(data.to_vec()),
             )
         }};
     }
-    let (shape, data): (Vec<usize>, Vec<f32>) = match ty {
-        TensorElementType::Float32 => {
-            let (shape, data) = v.try_extract_tensor::<f32>().map_err(err)?;
-            (shape.iter().map(|&d| d as usize).collect(), data.to_vec())
-        }
-        TensorElementType::Float64 => extract!(f64),
-        TensorElementType::Int64 => extract!(i64),
-        TensorElementType::Int32 => extract!(i32),
-        TensorElementType::Bool => {
-            let (shape, data) = v.try_extract_tensor::<bool>().map_err(err)?;
-            (
-                shape.iter().map(|&d| d as usize).collect(),
-                data.iter().map(|&b| f32::from(u8::from(b))).collect(),
-            )
-        }
+    let (shape, data) = match ty {
+        TensorElementType::Float32 => extract!(f32, F32),
+        TensorElementType::Int64 => extract!(i64, I64),
+        TensorElementType::Int32 => extract!(i32, I32),
         other => {
             return Err(Error::Inference(format!(
                 "ort output `{name}` has unsupported element type {other:?}"
-            )));
+            )))
         }
     };
     NamedTensor::new(name, shape, data)

@@ -53,7 +53,7 @@ fn pack_sequences(
     peptides: &[PeptDeepPeptide<'_>],
     seq_len: usize,
     mod_dim: usize,
-) -> Result<(Vec<f32>, Vec<f32>)> {
+) -> Result<(Vec<i64>, Vec<f32>)> {
     if peptides.is_empty() {
         return Err(Error::InvalidArg("empty peptide batch".into()));
     }
@@ -66,7 +66,7 @@ fn pack_sequences(
     let mut mod_x = vec![0f32; mod_len];
     for (b, p) in peptides.iter().enumerate() {
         let idx = encode_aa_sequence(p.sequence, seq_len)?;
-        aa.extend(idx.into_iter().map(|v| v as f32));
+        aa.extend(idx.into_iter().map(|v| v as i64));
         let n = p.sequence.chars().count();
         for &(site, feat) in &p.mods {
             if site > n + 1 {
@@ -175,13 +175,12 @@ pub fn pack_ms2_batch(
     let (aa, mod_x) = pack_sequences(peptides, seq_len, mod_dim)?;
     let charges_f: Vec<f32> = charges.iter().map(|&c| c as f32 * CHARGE_FACTOR).collect();
     let nce_f = vec![nce * NCE_FACTOR; b];
-    let inst: Vec<f32> = vec![instrument as f32; b];
     Ok(PeptDeepMs2Batch {
         aa_indices: NamedTensor::new("aa_indices", vec![b, seq_len + 2], aa)?,
         mod_x: NamedTensor::new("mod_x", vec![b, seq_len + 2, mod_dim], mod_x)?,
         charges: NamedTensor::new("charges", vec![b, 1], charges_f)?,
         nce: NamedTensor::new("nce", vec![b, 1], nce_f)?,
-        instrument_indices: NamedTensor::new("instrument_indices", vec![b], inst)?,
+        instrument_indices: NamedTensor::new("instrument_indices", vec![b], vec![instrument; b])?,
     })
 }
 
@@ -201,8 +200,8 @@ mod tests {
         let batch =
             pack_ms2_inputs(&["PEPTIDE"], &[2], 7, NCE_DEFAULT, INSTRUMENT_DEFAULT).unwrap();
         assert_eq!(batch.aa_indices.shape, vec![1, 9]);
-        assert!((batch.charges.data[0] - 0.2).abs() < 1e-6);
-        assert!((batch.nce.data[0] - 0.3).abs() < 1e-6);
+        assert!((batch.charges.data.to_f32()[0] - 0.2).abs() < 1e-6);
+        assert!((batch.nce.data.to_f32()[0] - 0.3).abs() < 1e-6);
     }
 
     #[test]
@@ -213,7 +212,7 @@ mod tests {
             mods: vec![(0, &f[..]), (2, &f[..]), (2, &f[..])],
         };
         let batch = pack_rt_batch(&[pep], 3, 3).unwrap();
-        let m = &batch.mod_x.data;
+        let m = batch.mod_x.data.to_f32();
         assert_eq!(&m[0..3], &[1.0, 2.0, 0.0]);
         assert_eq!(&m[6..9], &[2.0, 4.0, 0.0]);
         assert!(m[3..6].iter().chain(&m[9..]).all(|&v| v == 0.0));

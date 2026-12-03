@@ -152,9 +152,29 @@ impl InferenceBackend for TractSession {
         let ordered = self.resolve_inputs(inputs)?;
         let mut tensors = TVec::new();
         for (i, nt) in ordered.into_iter().enumerate() {
-            let arr = tract_ndarray::ArrayD::from_shape_vec(nt.shape.clone(), nt.data.clone())
-                .map_err(|e| Error::Inference(format!("ndarray shape for `{}`: {e}", nt.name)))?;
-            let tensor: Tensor = arr.into();
+            let tensor: Tensor = match &nt.data {
+                crate::tensor::TensorData::F32(data) => {
+                    tract_ndarray::ArrayD::from_shape_vec(nt.shape.clone(), data.clone())
+                        .map_err(|e| {
+                            Error::Inference(format!("ndarray shape for `{}`: {e}", nt.name))
+                        })?
+                        .into()
+                }
+                crate::tensor::TensorData::I32(data) => {
+                    tract_ndarray::ArrayD::from_shape_vec(nt.shape.clone(), data.clone())
+                        .map_err(|e| {
+                            Error::Inference(format!("ndarray shape for `{}`: {e}", nt.name))
+                        })?
+                        .into()
+                }
+                crate::tensor::TensorData::I64(data) => {
+                    tract_ndarray::ArrayD::from_shape_vec(nt.shape.clone(), data.clone())
+                        .map_err(|e| {
+                            Error::Inference(format!("ndarray shape for `{}`: {e}", nt.name))
+                        })?
+                        .into()
+                }
+            };
             let dt = self
                 .model
                 .model()
@@ -184,18 +204,40 @@ impl InferenceBackend for TractSession {
                 .get(i)
                 .cloned()
                 .unwrap_or_else(|| format!("output_{i}"));
-            let t = if t.datum_type() == f32::datum_type() {
-                t.into_tensor()
-            } else {
-                t.cast_to::<f32>()
-                    .map_err(|e| Error::Inference(format!("cast output `{name}` to f32: {e}")))?
-                    .into_owned()
+            let (shape, data) = match t.datum_type() {
+                dt if dt == f32::datum_type() => {
+                    let view = t.to_array_view::<f32>().map_err(|e| {
+                        Error::Inference(format!("output `{name}` is not f32: {e}"))
+                    })?;
+                    (
+                        view.shape().to_vec(),
+                        crate::tensor::TensorData::F32(view.iter().copied().collect()),
+                    )
+                }
+                dt if dt == i32::datum_type() => {
+                    let view = t.to_array_view::<i32>().map_err(|e| {
+                        Error::Inference(format!("output `{name}` is not i32: {e}"))
+                    })?;
+                    (
+                        view.shape().to_vec(),
+                        crate::tensor::TensorData::I32(view.iter().copied().collect()),
+                    )
+                }
+                dt if dt == i64::datum_type() => {
+                    let view = t.to_array_view::<i64>().map_err(|e| {
+                        Error::Inference(format!("output `{name}` is not i64: {e}"))
+                    })?;
+                    (
+                        view.shape().to_vec(),
+                        crate::tensor::TensorData::I64(view.iter().copied().collect()),
+                    )
+                }
+                other => {
+                    return Err(Error::Inference(format!(
+                        "output `{name}` has unsupported type {other:?}"
+                    )))
+                }
             };
-            let view = t
-                .to_array_view::<f32>()
-                .map_err(|e| Error::Inference(format!("output `{name}` is not f32: {e}")))?;
-            let shape: Vec<usize> = view.shape().to_vec();
-            let data = view.iter().copied().collect::<Vec<_>>();
             named.push(NamedTensor::new(name, shape, data)?);
         }
         Ok(named)

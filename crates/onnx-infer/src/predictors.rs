@@ -108,7 +108,7 @@ impl FoundationOnnx {
         outputs
             .iter()
             .find(|output| output.name == name)
-            .map(|output| output.data.clone())
+            .map(|output| output.data.to_f32())
             .ok_or_else(|| Error::Inference(format!("Foundation model did not produce `{name}`")))
     }
 }
@@ -495,7 +495,7 @@ impl Predictor for PeptDeep {
             .into_iter()
             .next()
             .ok_or_else(|| Error::Inference("PeptDeep RT produced no output".into()))?;
-        Ok(first.data)
+        Ok(first.data.to_f32())
     }
     fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
         let len = items[0].0.seq.len();
@@ -527,7 +527,7 @@ impl Predictor for PeptDeep {
                 let mut v = Vec::with_capacity(rows * 4);
                 for r in 0..rows {
                     for (k, &c) in self.cols.iter().enumerate() {
-                        let x = out.data[(b * rows + r) * ncol + c].max(0.0);
+                        let x = out.data.to_f32()[(b * rows + r) * ncol + c].max(0.0);
                         v.push(if PDEEP_IONS[k].1 > charges[b] { 0.0 } else { x });
                     }
                 }
@@ -604,7 +604,7 @@ impl Predictor for DeepLc {
             .into_iter()
             .next()
             .ok_or_else(|| Error::Inference("DeepLC produced no output".into()))?;
-        Ok(first.data)
+        Ok(first.data.to_f32())
     }
     fn ms2(&self, _: &mut [OnnxSession], _: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
         Err(Error::InvalidArg("DeepLC has no MS2 model".into()))

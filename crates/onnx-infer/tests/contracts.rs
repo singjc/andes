@@ -9,7 +9,7 @@ use onnx_infer::rescoring::{
     CandidateKey, FeatureRow, RescoringBatch, TopNPolicy, ALPHAPEPTDEEP_CORE_FEATURES,
     DEEPLC_CORE_FEATURES, SPECTRUM_CORE_FEATURES,
 };
-use onnx_infer::{ModelManifest, ModelTask};
+use onnx_infer::{ModelManifest, ModelTask, TensorDType};
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures")
@@ -106,6 +106,8 @@ fn peptdeep_packing_matches_reference_export_tensor_names() {
     assert_eq!(ms2.nce.name, "nce");
     assert_eq!(ms2.instrument_indices.name, "instrument_indices");
     assert_eq!(ms2.aa_indices.shape, vec![2, 22]);
+    assert_eq!(ms2.aa_indices.dtype(), TensorDType::I64);
+    assert_eq!(ms2.instrument_indices.dtype(), TensorDType::I64);
     assert!((ms2.charges.data[0] - 0.2).abs() < 1e-6 && (ms2.charges.data[1] - 0.3).abs() < 1e-6);
     assert!((ms2.nce.data[0] - NCE_DEFAULT * 0.01).abs() < 1e-6);
 
