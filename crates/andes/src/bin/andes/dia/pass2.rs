@@ -873,7 +873,7 @@ fn quant_half_cycles(widths: &mut [usize]) -> usize {
     }
     let m = widths.len() / 2;
     let (_, med, _) = widths.select_nth_unstable(m);
-    (2 * *med).clamp(QUANT_MIN_HALF_CYCLES, HALF_CYCLES - 1)
+    (*med / 2).clamp(1, HALF_CYCLES - 1)
 }
 
 /// MS1 quantity of a row over the retention times `rt_lo_min..=rt_hi_min` (minutes).
