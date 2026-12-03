@@ -1,0 +1,784 @@
+{
+ "_provenance": "Trace-dump diagnostic, December 3, 2026. Control apex (presence LLR, no RT prior, +-36 cycles). Own rows only; transferred rows are not dumped by search. Agreement with DIA-NN is not identity truth.",
+ "build": "exp/peak-diag 62e0768d (70fbf462 + per-ion trace dump 5bef3de3 + per-cycle presence LLR)",
+ "command": "python3 docs/benchmarks/dia/proteobench_astral/peak_diag.py DIAG_QDIR CONTROL_QDIR FINAL_PARQUET DIANN_REPORT",
+ "validation": "The dump build reproduces control p2_rtstar and p2_llr on every row of all 12 runs, and each dumped presence-LLR trace reproduces its row's apex and p2_llr.",
+ "definitions": {
+  "same": "apex within 2 cycles of DIA-NN RT",
+  "inside": "DIA-NN RT within the traced cycles",
+  "ref cycle": "highest presence-LLR cycle within 2 cycles of the cycle nearest the DIA-NN RT",
+  "tie": "presence LLR at ref cycle equals the apex's",
+  "coelution": "mean Pearson of ions present at the cycle with their summed trace over +-3 cycles"
+ },
+ "reading": [
+  "Reported rows whose apex is off the DIA-NN peak (5,091 DI15, 10,798 M9) are mostly score ties: the DIA-NN cycle has the same presence LLR in 64-67% and the earliest tied cycle wins (apex earlier in 57-65%, median 2.1 cycles away). Breaking ties by summed ion intensity moves 725 / 3,033 rows onto the DIA-NN peak and 84 / 180 off it.",
+  "Missed rows whose apex is off the DIA-NN peak inside the span (9,319 DI15, 9,645 M9) are far (median 17-18 cycles) and are not ties (11-13%). At the DIA-NN cycle andes sees about one ion fewer (presence LLR lower by a median 1.96), no more intensity (higher in 34-38%) and the same low co-elution (0.43-0.48). With the 12 top predicted ions at 7 ppm, andes's own evidence does not prefer DIA-NN's peak for these rows.",
+  "No replayed rule fixes the missed in-span rows: smoothing over 3 cycles rescues 3,552 / 3,771 and loses 3,049 / 2,904; adding log intensity rescues 411 / 448 and loses 259 / 485; intensity alone loses far more than it rescues."
+ ],
+ "studies": {
+  "di15": {
+   "runs": {
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP1": {
+     "rows": 19392,
+     "inside": 18765,
+     "same": 16244,
+     "inside_wrong": 2560,
+     "ref_cycle_ties_apex_llr": 0.312109375,
+     "median_llr_deficit_at_ref": 1.0954873785376549,
+     "median_ions_present_apex_ref": [
+      6.0,
+      5.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.31328125,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.49504247641994237,
+      0.49598812175577145
+     ],
+     "apex_earlier_than_ref": 0.48359375,
+     "median_abs_offset_cycles": 7.41033262173825,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1264,
+       "lost": 1103
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 142,
+       "lost": 13
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 286,
+       "lost": 81
+      },
+      "intensity": {
+       "rescued": 589,
+       "lost": 7548
+      }
+     }
+    },
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP2": {
+     "rows": 19601,
+     "inside": 18959,
+     "same": 16550,
+     "inside_wrong": 2451,
+     "ref_cycle_ties_apex_llr": 0.3378212974296206,
+     "median_llr_deficit_at_ref": 0.9774012565612793,
+     "median_ions_present_apex_ref": [
+      6.0,
+      5.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.3198694410444716,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5030001250607146,
+      0.5058702852165866
+     ],
+     "apex_earlier_than_ref": 0.514483884128927,
+     "median_abs_offset_cycles": 6.345204695104495,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1240,
+       "lost": 1147
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 143,
+       "lost": 18
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 266,
+       "lost": 89
+      },
+      "intensity": {
+       "rescued": 580,
+       "lost": 7831
+      }
+     }
+    },
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP3": {
+     "rows": 19518,
+     "inside": 18909,
+     "same": 16453,
+     "inside_wrong": 2499,
+     "ref_cycle_ties_apex_llr": 0.3273309323729492,
+     "median_llr_deficit_at_ref": 0.9914276599884033,
+     "median_ions_present_apex_ref": [
+      6.0,
+      5.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.31092436974789917,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5081681744326904,
+      0.4963936781764057
+     ],
+     "apex_earlier_than_ref": 0.5238095238095238,
+     "median_abs_offset_cycles": 7.347176934957955,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1248,
+       "lost": 1139
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 143,
+       "lost": 17
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 261,
+       "lost": 79
+      },
+      "intensity": {
+       "rescued": 592,
+       "lost": 7856
+      }
+     }
+    },
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP1": {
+     "rows": 17499,
+     "inside": 17010,
+     "same": 14767,
+     "inside_wrong": 2284,
+     "ref_cycle_ties_apex_llr": 0.3051663747810858,
+     "median_llr_deficit_at_ref": 1.0762481689453125,
+     "median_ions_present_apex_ref": [
+      6.0,
+      5.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      3.0
+     ],
+     "ref_more_intense": 0.3309982486865149,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5078641648422499,
+      0.5078182743378186
+     ],
+     "apex_earlier_than_ref": 0.4982486865148862,
+     "median_abs_offset_cycles": 7.347970648933731,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1086,
+       "lost": 1102
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 93,
+       "lost": 9
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 192,
+       "lost": 75
+      },
+      "intensity": {
+       "rescued": 516,
+       "lost": 6563
+      }
+     }
+    },
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP2": {
+     "rows": 17931,
+     "inside": 17409,
+     "same": 15189,
+     "inside_wrong": 2260,
+     "ref_cycle_ties_apex_llr": 0.315929203539823,
+     "median_llr_deficit_at_ref": 1.161993071436882,
+     "median_ions_present_apex_ref": [
+      6.0,
+      5.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      3.0
+     ],
+     "ref_more_intense": 0.3084070796460177,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5097815943575483,
+      0.4926636791193002
+     ],
+     "apex_earlier_than_ref": 0.5004424778761062,
+     "median_abs_offset_cycles": 7.339696126809981,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1092,
+       "lost": 1158
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 86,
+       "lost": 17
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 203,
+       "lost": 75
+      },
+      "intensity": {
+       "rescued": 552,
+       "lost": 6757
+      }
+     }
+    },
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP3": {
+     "rows": 19007,
+     "inside": 18390,
+     "same": 16074,
+     "inside_wrong": 2356,
+     "ref_cycle_ties_apex_llr": 0.3293718166383701,
+     "median_llr_deficit_at_ref": 1.0625696182250977,
+     "median_ions_present_apex_ref": [
+      6.0,
+      5.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      3.0
+     ],
+     "ref_more_intense": 0.317062818336163,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5109868346707569,
+      0.5048806344119364
+     ],
+     "apex_earlier_than_ref": 0.49787775891341257,
+     "median_abs_offset_cycles": 7.345406279851835,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1127,
+       "lost": 1136
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 118,
+       "lost": 10
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 232,
+       "lost": 83
+      },
+      "intensity": {
+       "rescued": 532,
+       "lost": 7361
+      }
+     }
+    }
+   },
+   "all": {
+    "rows": 112948,
+    "inside": 109442,
+    "same": 95277,
+    "inside_wrong": 14410,
+    "ref_cycle_ties_apex_llr": 0.32144344205412906,
+    "median_llr_deficit_at_ref": 1.052893130108714,
+    "median_ions_present_apex_ref": [
+     6.0,
+     5.0
+    ],
+    "median_top6_present_apex_ref": [
+     4.0,
+     4.0
+    ],
+    "ref_more_intense": 0.31665510062456625,
+    "median_log10_intensity_ratio_ref_over_apex": 0.0,
+    "median_coelution_apex_ref": [
+     0.5048471085952506,
+     0.5015072239371334
+    ],
+    "apex_earlier_than_ref": 0.5031228313671062,
+    "median_abs_offset_cycles": 7.344890587467539,
+    "alternative_rules_inside_span": {
+     "llr_sum3": {
+      "rescued": 7057,
+      "lost": 6785
+     },
+     "llr_ties_by_intensity": {
+      "rescued": 725,
+      "lost": 84
+     },
+     "llr_plus_log_intensity": {
+      "rescued": 1440,
+      "lost": 482
+     },
+     "intensity": {
+      "rescued": 3361,
+      "lost": 43916
+     }
+    }
+   },
+   "reported": {
+    "rows": 87322,
+    "inside": 86295,
+    "same": 81353,
+    "inside_wrong": 5091,
+    "ref_cycle_ties_apex_llr": 0.6702023178157533,
+    "median_llr_deficit_at_ref": 0.0,
+    "median_ions_present_apex_ref": [
+     7.0,
+     7.0
+    ],
+    "median_top6_present_apex_ref": [
+     5.0,
+     5.0
+    ],
+    "ref_more_intense": 0.204871341583186,
+    "median_log10_intensity_ratio_ref_over_apex": 0.0,
+    "median_coelution_apex_ref": [
+     0.5403962990966432,
+     0.5446466446599095
+    ],
+    "apex_earlier_than_ref": 0.567472009428403,
+    "median_abs_offset_cycles": 2.1166179085642174,
+    "alternative_rules_inside_span": {
+     "llr_sum3": {
+      "rescued": 3505,
+      "lost": 3736
+     },
+     "llr_ties_by_intensity": {
+      "rescued": 647,
+      "lost": 50
+     },
+     "llr_plus_log_intensity": {
+      "rescued": 1029,
+      "lost": 223
+     },
+     "intensity": {
+      "rescued": 2317,
+      "lost": 33610
+     }
+    }
+   },
+   "missed": {
+    "rows": 25626,
+    "inside": 23147,
+    "same": 13924,
+    "inside_wrong": 9319,
+    "ref_cycle_ties_apex_llr": 0.130915334263333,
+    "median_llr_deficit_at_ref": 1.9602481052279472,
+    "median_ions_present_apex_ref": [
+     5.0,
+     5.0
+    ],
+    "median_top6_present_apex_ref": [
+     3.0,
+     3.0
+    ],
+    "ref_more_intense": 0.3777229316450263,
+    "median_log10_intensity_ratio_ref_over_apex": -0.001093201063804892,
+    "median_coelution_apex_ref": [
+     0.48492564900793145,
+     0.47648425051280185
+    ],
+    "apex_earlier_than_ref": 0.4679686661658976,
+    "median_abs_offset_cycles": 16.8002634895177,
+    "alternative_rules_inside_span": {
+     "llr_sum3": {
+      "rescued": 3552,
+      "lost": 3049
+     },
+     "llr_ties_by_intensity": {
+      "rescued": 78,
+      "lost": 34
+     },
+     "llr_plus_log_intensity": {
+      "rescued": 411,
+      "lost": 259
+     },
+     "intensity": {
+      "rescued": 1044,
+      "lost": 10306
+     }
+    }
+   }
+  },
+  "m9": {
+   "runs": {
+    "M9_250pg_Condition_A_REP1": {
+     "rows": 34355,
+     "inside": 30854,
+     "same": 27745,
+     "inside_wrong": 3294,
+     "ref_cycle_ties_apex_llr": 0.3761384335154827,
+     "median_llr_deficit_at_ref": 0.5861841440200806,
+     "median_ions_present_apex_ref": [
+      7.0,
+      6.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.29326047358834245,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5043136527316102,
+      0.5042136728026699
+     ],
+     "apex_earlier_than_ref": 0.5722525804493017,
+     "median_abs_offset_cycles": 4.246408913859426,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1618,
+       "lost": 1473
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 442,
+       "lost": 23
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 586,
+       "lost": 171
+      },
+      "intensity": {
+       "rescued": 818,
+       "lost": 15694
+      }
+     }
+    },
+    "M9_250pg_Condition_A_REP2": {
+     "rows": 34611,
+     "inside": 31061,
+     "same": 27921,
+     "inside_wrong": 3322,
+     "ref_cycle_ties_apex_llr": 0.4015653220951234,
+     "median_llr_deficit_at_ref": 0.44238583743572235,
+     "median_ions_present_apex_ref": [
+      7.0,
+      6.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.2859723058398555,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5047427207463615,
+      0.514585242319172
+     ],
+     "apex_earlier_than_ref": 0.5791691751956652,
+     "median_abs_offset_cycles": 4.069731599545202,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1709,
+       "lost": 1356
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 475,
+       "lost": 18
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 663,
+       "lost": 160
+      },
+      "intensity": {
+       "rescued": 855,
+       "lost": 15742
+      }
+     }
+    },
+    "M9_250pg_Condition_A_REP3": {
+     "rows": 34661,
+     "inside": 31027,
+     "same": 28098,
+     "inside_wrong": 3122,
+     "ref_cycle_ties_apex_llr": 0.37732222934016657,
+     "median_llr_deficit_at_ref": 0.564858078956604,
+     "median_ions_present_apex_ref": [
+      7.0,
+      6.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.30877642536835365,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5142412407063093,
+      0.5276760413123437
+     ],
+     "apex_earlier_than_ref": 0.5794362588084562,
+     "median_abs_offset_cycles": 5.17448429350261,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1625,
+       "lost": 1317
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 486,
+       "lost": 28
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 643,
+       "lost": 181
+      },
+      "intensity": {
+       "rescued": 843,
+       "lost": 15805
+      }
+     }
+    },
+    "M9_250pg_Condition_B_REP1": {
+     "rows": 35777,
+     "inside": 31804,
+     "same": 28600,
+     "inside_wrong": 3430,
+     "ref_cycle_ties_apex_llr": 0.3752186588921283,
+     "median_llr_deficit_at_ref": 0.5085321664810181,
+     "median_ions_present_apex_ref": [
+      7.0,
+      6.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.3116618075801749,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5122176897432598,
+      0.5199793924031981
+     ],
+     "apex_earlier_than_ref": 0.5793002915451895,
+     "median_abs_offset_cycles": 5.174634718959446,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1797,
+       "lost": 1351
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 495,
+       "lost": 34
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 692,
+       "lost": 181
+      },
+      "intensity": {
+       "rescued": 907,
+       "lost": 16187
+      }
+     }
+    },
+    "M9_250pg_Condition_B_REP2": {
+     "rows": 36926,
+     "inside": 32798,
+     "same": 29375,
+     "inside_wrong": 3648,
+     "ref_cycle_ties_apex_llr": 0.39473684210526316,
+     "median_llr_deficit_at_ref": 0.41089147329330444,
+     "median_ions_present_apex_ref": [
+      7.0,
+      7.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.3267543859649123,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.4987677269023034,
+      0.5171722894267053
+     ],
+     "apex_earlier_than_ref": 0.5951206140350878,
+     "median_abs_offset_cycles": 4.22402363627589,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1991,
+       "lost": 1307
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 563,
+       "lost": 36
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 756,
+       "lost": 193
+      },
+      "intensity": {
+       "rescued": 1021,
+       "lost": 16625
+      }
+     }
+    },
+    "M9_250pg_Condition_B_REP3": {
+     "rows": 36283,
+     "inside": 32131,
+     "same": 28737,
+     "inside_wrong": 3627,
+     "ref_cycle_ties_apex_llr": 0.4154948993658671,
+     "median_llr_deficit_at_ref": 0.32927608489990234,
+     "median_ions_present_apex_ref": [
+      7.0,
+      7.0
+     ],
+     "median_top6_present_apex_ref": [
+      4.0,
+      4.0
+     ],
+     "ref_more_intense": 0.3027295285359802,
+     "median_log10_intensity_ratio_ref_over_apex": 0.0,
+     "median_coelution_apex_ref": [
+      0.5087496774062535,
+      0.5200155663544829
+     ],
+     "apex_earlier_than_ref": 0.5891921698373311,
+     "median_abs_offset_cycles": 3.9863991457314674,
+     "alternative_rules_inside_span": {
+      "llr_sum3": {
+       "rescued": 1937,
+       "lost": 1290
+      },
+      "llr_ties_by_intensity": {
+       "rescued": 572,
+       "lost": 41
+      },
+      "llr_plus_log_intensity": {
+       "rescued": 758,
+       "lost": 232
+      },
+      "intensity": {
+       "rescued": 1017,
+       "lost": 16261
+      }
+     }
+    }
+   },
+   "all": {
+    "rows": 212613,
+    "inside": 189675,
+    "same": 170476,
+    "inside_wrong": 20443,
+    "ref_cycle_ties_apex_llr": 0.39059824878931665,
+    "median_llr_deficit_at_ref": 0.46672964096069336,
+    "median_ions_present_apex_ref": [
+     7.0,
+     6.0
+    ],
+    "median_top6_present_apex_ref": [
+     4.0,
+     4.0
+    ],
+    "ref_more_intense": 0.3051900406006946,
+    "median_log10_intensity_ratio_ref_over_apex": 0.0,
+    "median_coelution_apex_ref": [
+     0.5070499683065728,
+     0.517219813506126
+    ],
+    "apex_earlier_than_ref": 0.5827422589639485,
+    "median_abs_offset_cycles": 4.193832092662317,
+    "alternative_rules_inside_span": {
+     "llr_sum3": {
+      "rescued": 10677,
+      "lost": 8094
+     },
+     "llr_ties_by_intensity": {
+      "rescued": 3033,
+      "lost": 180
+     },
+     "llr_plus_log_intensity": {
+      "rescued": 4098,
+      "lost": 1118
+     },
+     "intensity": {
+      "rescued": 5461,
+      "lost": 96314
+     }
+    }
+   },
+   "reported": {
+    "rows": 173833,
+    "inside": 163079,
+    "same": 153290,
+    "inside_wrong": 10798,
+    "ref_cycle_ties_apex_llr": 0.6372476384515651,
+    "median_llr_deficit_at_ref": 0.0,
+    "median_ions_present_apex_ref": [
+     9.0,
+     8.0
+    ],
+    "median_top6_present_apex_ref": [
+     5.0,
+     5.0
+    ],
+    "ref_more_intense": 0.2745878866456751,
+    "median_log10_intensity_ratio_ref_over_apex": 0.0,
+    "median_coelution_apex_ref": [
+     0.588776840840664,
+     0.5942737578074184
+    ],
+    "apex_earlier_than_ref": 0.654936099277644,
+    "median_abs_offset_cycles": 2.122691510046266,
+    "alternative_rules_inside_span": {
+     "llr_sum3": {
+      "rescued": 6906,
+      "lost": 5190
+     },
+     "llr_ties_by_intensity": {
+      "rescued": 2956,
+      "lost": 152
+     },
+     "llr_plus_log_intensity": {
+      "rescued": 3650,
+      "lost": 633
+     },
+     "intensity": {
+      "rescued": 4771,
+      "lost": 82235
+     }
+    }
+   },
+   "missed": {
+    "rows": 38780,
+    "inside": 26596,
+    "same": 17186,
+    "inside_wrong": 9645,
+    "ref_cycle_ties_apex_llr": 0.11446345256609643,
+    "median_llr_deficit_at_ref": 1.9606003761291504,
+    "median_ions_present_apex_ref": [
+     6.0,
+     5.0
+    ],
+    "median_top6_present_apex_ref": [
+     3.0,
+     3.0
+    ],
+    "ref_more_intense": 0.3394504924831519,
+    "median_log10_intensity_ratio_ref_over_apex": -0.054951487309571695,
+    "median_coelution_apex_ref": [
+     0.43399315289079826,
+     0.44186472234650775
+    ],
+    "apex_earlier_than_ref": 0.5019180922757905,
+    "median_abs_offset_cycles": 18.095266555103994,
+    "alternative_rules_inside_span": {
+     "llr_sum3": {
+      "rescued": 3771,
+      "lost": 2904
+     },
+     "llr_ties_by_intensity": {
+      "rescued": 77,
+      "lost": 28
+     },
+     "llr_plus_log_intensity": {
+      "rescued": 448,
+      "lost": 485
+     },
+     "intensity": {
+      "rescued": 690,
+      "lost": 14079
+     }
+    }
+   }
+  }
+ }
+}
