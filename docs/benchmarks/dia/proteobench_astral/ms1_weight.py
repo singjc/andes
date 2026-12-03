@@ -8,22 +8,33 @@ MS1 signal variance not explained by the fragment's, vE = S_MM - S_FM^2 / S_FF, 
 repeats within a group (interference that differs between conditions); the last weight adds it.
 """
 import itertools
+import re
 import sys
 
 import numpy as np
 import pyarrow.parquet as pq
 
 
-def wide(e):
-    """Run-centred log2 fragment and MS1 quantities (precursor x run) of the precursors with both
-    in every run."""
+def wide(e, centre=True):
+    """Log2 fragment and MS1 quantities (precursor x run) of the precursors with both in every
+    run, each run centred on its median unless `centre` is false (a dilution series, where every
+    precursor changes with the run)."""
     e = e[(e.quantity > 0) & (e.quantity_ms1 > 0)]
     k = e.peptide + "/" + e.charge.astype(str)
     F = np.log2(e.assign(k=k).pivot_table(index="k", columns="filename", values="quantity", aggfunc="first"))
     M = np.log2(e.assign(k=k).pivot_table(index="k", columns="filename", values="quantity_ms1", aggfunc="first"))
     idx = F.dropna().index.intersection(M.dropna().index)
     F, M = F.loc[idx], M.loc[idx]
+    if not centre:
+        return F, M
     return F - F.median(axis=0), M - M.median(axis=0)
+
+
+def groups_by(F, pattern):
+    """Replicate groups from the run names: runs whose names give the same first capture of the
+    regular expression `pattern` form one group (a design the benchmark states, not inferred)."""
+    keys = [re.search(pattern, str(c)).group(1) for c in F.columns]
+    return [[i for i, k in enumerate(keys) if k == u] for u in sorted(set(keys))]
 
 
 def replicate_groups(F):
@@ -57,9 +68,10 @@ def infer(F, M, groups):
         cols = [runs[i] for i in g]
         f = F[cols].sub(F[cols].mean(axis=1), axis=0).values.ravel()
         m = M[cols].sub(M[cols].mean(axis=1), axis=0).values.ravel()
-        nf.append(cov(f, f)); nm.append(cov(m, m)); nc.append(cov(f, m))
-    gsz = n // 2
-    s2F, s2M, s2c = [np.mean(x) * gsz / (gsz - 1) for x in (nf, nm, nc)]
+        k = len(g) / (len(g) - 1)
+        nf.append(cov(f, f) * k); nm.append(cov(m, m) * k); nc.append(cov(f, m) * k)
+    size = [len(g) for g in groups]
+    s2F, s2M, s2c = [float(np.average(x, weights=size)) for x in (nf, nm, nc)]
     a, b = dF.values.ravel(), dM.values.ravel()
     tF, tM, tc = cov(a, a), cov(b, b), cov(a, b)
     q = (n - 1) / n
