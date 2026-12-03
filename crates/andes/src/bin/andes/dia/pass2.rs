@@ -1221,14 +1221,23 @@ pub(crate) fn extract(
                         });
                         let n_k = refs[k];
                         if !n_k.decoy
-                            && f.quant_window.is_some()
                             && dump_keys.as_ref().is_some_and(|s| s.contains(&format!("{}/{}", n_k.peptide, n_k.charge)))
                         {
                             let nj = n_k.ions.len();
+                            let presence_llr = (0..CYCLES).map(|c| {
+                                if t.valid[c] {
+                                    (0..nj)
+                                        .map(|j| if t.x[c][j] > 0.0 { terms[j].0 } else { terms[j].1 })
+                                        .sum::<f64>() as f32
+                                } else {
+                                    f32::NAN
+                                }
+                            });
                             f.dump = Some(Box::new(RowTrace {
                                 trace: (0..nj)
                                     .flat_map(|j| (0..CYCLES).map(move |c| (j, c)))
                                     .map(|(j, c)| if t.valid[c] { t.x[c][j] } else { f32::NAN })
+                                    .chain(presence_llr)
                                     .collect(),
                                 rt: f.tt.iter().map(|&v| v as f32).collect(),
                             }));
