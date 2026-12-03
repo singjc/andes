@@ -52,7 +52,7 @@ pub(crate) const CONFIDENT_LLR: f64 = 15.0;
 pub(crate) const TRANSFER_DIA_LLR: f64 = -50.0;
 /// Name of the pass-2 column that marks transferred nominees (1) against the run's own (0).
 pub(crate) const XFER_COLUMN: &str = "xfer";
-pub(crate) const HALF_CYCLES: usize = 36;
+pub(crate) const HALF_CYCLES: usize = 72;
 pub(crate) const CYCLES: usize = 2 * HALF_CYCLES + 1;
 /// m/z tolerance (ppm) of a predicted fragment's peak in a cycle of its trace, around the run's
 /// shifted fragment position; tighter than the pool search's tolerance because the shift is
