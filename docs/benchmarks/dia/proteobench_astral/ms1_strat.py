@@ -10,6 +10,9 @@ reported run; other precursors keep the fragment quantity (rt_norm.py's geoP rul
 for rt_norm.py (arm frag). With a third argument `gate`, a stratum where MS1 is more compressed
 than the fragment (r plus two bootstrap standard errors below 1) keeps the fragment (w = 0):
 compression is a bias the variance-based weight undercounts against the true ratio.
+Further arguments: `nocentre` keeps each run's level (a dilution series, see ms1_weight.wide), and
+`groups=REGEX` takes the replicate groups from the run names (ms1_weight.groups_by) instead of
+the label-free two-group split.
 """
 import os
 import sys
@@ -37,11 +40,14 @@ def r_se(F, M, groups, rng):
 
 def main():
     src, out = sys.argv[1:3]
-    gate = len(sys.argv) > 3 and sys.argv[3] == "gate"
+    opts = sys.argv[3:]
+    gate = "gate" in opts
+    centre = "nocentre" not in opts
+    pattern = next((o.split("=", 1)[1] for o in opts if o.startswith("groups=")), None)
     rng = np.random.default_rng(0)
     rep = pq.read_table(src).to_pandas()
-    F, M = mw.wide(rep)
-    groups = mw.replicate_groups(F)
+    F, M = mw.wide(rep, centre)
+    groups = mw.groups_by(F, pattern) if pattern else mw.replicate_groups(F)
     level = F.mean(axis=1)
     edges = np.quantile(level, np.linspace(0, 1, STRATA + 1)[1:-1])
     strat = np.searchsorted(edges, level.values)
@@ -60,7 +66,8 @@ def main():
     both = has & (rep.quantity_ms1 > 0)
     frag_only = (has & ~both).groupby(key).transform("any").values
     lf = np.log2(rep.quantity.where(has))
-    lf = lf - lf.groupby(rep.filename).transform("median")
+    if centre:
+        lf = lf - lf.groupby(rep.filename).transform("median")
     pl = lf.groupby(key).transform("mean").values
     w = np.asarray(ws)[np.searchsorted(edges, np.nan_to_num(pl, nan=-np.inf))]
     mix = rep.quantity ** (1 - w) * rep.quantity_ms1.where(both) ** w
