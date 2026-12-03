@@ -313,7 +313,14 @@ impl Foundation {
         load_ms2: bool,
         nce: Option<f32>,
     ) -> Result<Self> {
-        let session = engine.load(dir, FOUNDATION_MANIFEST)?;
+        let session = engine.load(dir, FOUNDATION_MANIFEST).map_err(|e| match engine.kind {
+            BackendKind::Tract => Error::InvalidArg(format!(
+                "{e}. The Foundation model needs ONNX Runtime: tract cannot optimize its graph \
+                 (PushSliceUp, tract 0.21 and 0.22); use --predictor-backend ort with a build \
+                 that has --features ort"
+            )),
+            _ => e,
+        })?;
         let extras = &session
             .manifest()
             .ok_or_else(|| {
