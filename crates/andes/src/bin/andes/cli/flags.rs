@@ -112,7 +112,8 @@ pub(crate) enum PredictFeature {
     /// Retention-time deviation from DeepLC
     #[value(name = "deeplc-rt")]
     DeepLcRt,
-    /// Retention-time deviation from the redeem Foundation model
+    /// Retention-time deviation from the redeem Foundation model (with foundation-ms2, taken
+    /// from the MS2 forward pass at the peptidoform's lowest PIN charge; one pass serves both)
     #[value(name = "foundation-rt")]
     FoundationRt,
     /// Spectral similarity to the b/y fragment intensities of the redeem Foundation model
