@@ -1,0 +1,53 @@
+{
+  "_provenance": "Saved-evidence diagnostic on December 3, 2026. No scoring, cutoff or reported output was changed. This is not an FDR-controlled improvement claim.",
+  "search_commit": "597e2bf6",
+  "finalize_seed": 42,
+  "command": "python3 docs/benchmarks/dia/proteobench_astral/report_loss.py QUANT_DIR FINAL_DIR BASE DIANN_REPORT",
+  "runtime": {"python": "3.11.15", "numpy": "2.4.6", "pandas": "2.3.3", "pyarrow": "26.0.1"},
+  "measurement": "DIA-NN Q.Value <= 0.01, one reference key per run. Reference key collapses oxidation localization. Actual report acceptance is verified with exact peptide and charge keys before reference matching. Own and transferred candidates are recalibrated separately using best precursor scores, tied score groups, (D+1)/T and monotone q-values.",
+  "candidate_selection": "Lowest actual class-wise q, then own before transfer, then spec_id. The peak-centre audit instead prefers own source before highest presence LLR, then deduplicates reference keys, so its same-peak counts differ slightly.",
+  "same_peak_definition": "Absolute apex difference <= two inferred cycles; cycle duration is median positive quantification RT width / 4, using the measured quantity half-width of two cycles.",
+  "validation": "Every scored target and decoy joined exactly once. Predicted report keys equal finalized report keys in every one of the twelve runs, with zero missing or excess keys. All candidates in these runs had a saved score.",
+  "same_peak_q_bin_order": ["(0.01,0.02]", "(0.02,0.05]", "(0.05,0.1]", "(0.1,0.2]", "(0.2,0.5]", "(0.5,1]"],
+  "studies": {
+    "di15": {
+      "dataset": "PXD071205, DI15 250 pg, six runs",
+      "scored_rows_per_run": 2286388,
+      "exact_report_counts_in_run_order": [17283, 17081, 17022, 16050, 16131, 17143],
+      "reference_outcomes": {"reported": 94032, "class_q_above_1pct": 45995, "no_candidate": 10287},
+      "same_peak_missed": 25945,
+      "same_peak_missed_q_bins": [6130, 6235, 4115, 3192, 3479, 2794],
+      "same_peak_missed_raw_q_le_1pct": 2326,
+      "same_peak_missed_pooled_q_le_1pct": 2326,
+      "same_peak_missed_actual_q_le_1pct": 0,
+      "raw_q_passing_misses_are_all_transfer": true,
+      "low_two_reference_intensity_fifths": {
+        "same_peak_missed": {"n": 16513, "p2_logI": 3.1466, "p2_n6": 3.0, "p2_cor": 0.5307, "p2_ms1_log": 3.2469, "p2_ms1_corr": 0.4307},
+        "same_peak_reported": {"n": 22686, "p2_logI": 3.0838, "p2_n6": 4.0, "p2_cor": 0.5993, "p2_ms1_log": 3.4033, "p2_ms1_corr": 0.6692}
+      }
+    },
+    "m9": {
+      "dataset": "PXD049412, Module 9 250 pg, six runs",
+      "scored_rows_per_run": 2891520,
+      "exact_report_counts_in_run_order": [32092, 32048, 32087, 32487, 33431, 33232],
+      "reference_outcomes": {"reported": 183452, "class_q_above_1pct": 66869, "no_candidate": 11899},
+      "same_peak_missed": 31057,
+      "same_peak_missed_q_bins": [6547, 7275, 4929, 4225, 4804, 3277],
+      "same_peak_missed_raw_q_le_1pct": 2975,
+      "same_peak_missed_pooled_q_le_1pct": 2975,
+      "same_peak_missed_actual_q_le_1pct": 0,
+      "raw_q_passing_misses_are_all_transfer": true,
+      "low_two_reference_intensity_fifths": {
+        "same_peak_missed": {"n": 23235, "p2_logI": 3.5817, "p2_n6": 4.0, "p2_cor": 0.4800, "p2_ms1_log": 3.3580, "p2_ms1_corr": 0.2767},
+        "same_peak_reported": {"n": 45614, "p2_logI": 3.4940, "p2_n6": 4.0, "p2_cor": 0.5686, "p2_ms1_log": 3.5192, "p2_ms1_corr": 0.5658}
+      }
+    }
+  },
+  "run_order": ["Condition_A_REP1", "Condition_A_REP2", "Condition_A_REP3", "Condition_B_REP1", "Condition_B_REP2", "Condition_B_REP3"],
+  "corrections": [
+    "Raw Percolator q is not the actual own/transfer class-wise reporting q. Passing a raw or pooled 1% cutoff does not imply a reporting bug.",
+    "Finalization does not exclude identified rows solely because their quantity is absent. The earlier possible quantity-filter explanation is rejected.",
+    "Most same-peak misses are not immediately above 1%: only 6130/25945 in di15 and 6547/31057 in m9 lie in (1%,2%]. Loosening the cutoff is not a validated remedy.",
+    "Feature medians and bounded-intensity AUCs are observational. They neither establish that coelution has no information nor prove a specific feature causes the missed identifications."
+  ]
+}

@@ -1,16 +1,16 @@
 """same_peak.py <quant dir> <finalize dir> <base> <andes dia_quant.parquet> <diann report.parquet>: the
 DIA-NN 1 % precursors on which andes scores the same peak as DIA-NN (apex within 2 cycles of the
-DIA-NN RT) but does not report: their finalize q, and how their pass-2 and joint-model features
-compare with the reported same-peak precursors and with decoys at matched intensity.
+DIA-NN RT) but does not report: their raw Percolator q, and how their pass-2 and joint-model features
+compare with the reported same-peak precursors and with decoys in a bounded intensity range.
+Raw Percolator q is not the class-wise precursor q used by finalize; use report_loss.py for that.
 
-Runs whose Percolator spec ids do not join the pass-2 table are skipped (as id_q.py). Feature
-comparison: median per group within DIA-NN intensity fifths 0-1 (lowest two), and the AUC of each
-feature against the run's decoys (best row per decoy precursor, same quantity bins by the andes
-p2_logI); AUC 0.5 = no separation."""
+Invalid Percolator joins fail instead of silently skipping runs. Feature comparison uses medians
+within DIA-NN intensity fifths 0-1 (lowest two), and AUC against decoys whose p2_logI is between
+the tenth and ninetieth percentiles of those reference rows. This is not exact intensity matching
+or a causal feature ablation. AUC 0.5 means no separation in this selected comparison."""
 import glob, os, sys, numpy as np, pandas as pd, pyarrow.parquet as pq
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from error_budget import key_of_andes
-from percolator import read_leading_columns
 
 QUANT_HALF = 2
 FEATS = ["p2_llr", "p2_z", "p2_gap", "p2_n6", "p2_nall", "p2_expl", "p2_angle", "p2_cor", "p2_cor6", "p2_apex",
@@ -32,11 +32,7 @@ def main():
     qdir, fdir, base, fin, rep = sys.argv[1:6]
     a = pq.read_table(fin).to_pandas()
     a["key"] = key_of_andes(a)
-    dn = pq.read_table(rep, columns=["Run", "Q.Value", "Stripped.Sequence", "Modified.Sequence",
-                                     "Precursor.Charge", "RT", "Precursor.Quantity"]).to_pandas()
-    dn = dn[dn["Q.Value"] <= 0.01]
-    dn["key"] = (dn["Stripped.Sequence"] + "/" + dn["Modified.Sequence"].str.count("UniMod:35").astype(str) + "/"
-                 + dn["Precursor.Charge"].astype(str))
+    dn_path = rep
     rows, decs = [], []
     for path in sorted(glob.glob(os.path.join(qdir, "dia_pass2", "xfer", "*.parquet"))):
         run = os.path.basename(path)[: -len(".parquet")]
@@ -44,17 +40,22 @@ def main():
         schema = pq.read_schema(path).names
         c = pq.read_table(path, columns=[x for x in cols if x in schema]).to_pandas()
         c["key"] = key_of_andes(c)
+        dn = pq.read_table(dn_path, filters=[("Run", "=", run)], columns=["Run", "Q.Value", "Stripped.Sequence",
+                                                                      "Modified.Sequence", "Precursor.Charge", "RT",
+                                                                      "Precursor.Quantity"]).to_pandas()
+        dn = dn[dn["Q.Value"] <= 0.01]
+        dn["key"] = (dn["Stripped.Sequence"] + "/" + dn["Modified.Sequence"].str.count("UniMod:35").astype(str) + "/"
+                     + dn["Precursor.Charge"].astype(str))
         p = pd.read_csv(os.path.join(fdir, f"{base}.{run}.percolator.target.psms.txt"), sep="\t",
-                        usecols=[0, 3], names=["PSMId", "q-value"], header=0, dtype=str, index_col=False)
+                        usecols=["PSMId", "q-value"], dtype=str, index_col=False)
         p["q-value"] = pd.to_numeric(p["q-value"])
         pdc = pd.read_csv(os.path.join(fdir, f"{base}.{run}.percolator.decoy.psms.txt"), sep="\t",
-                          usecols=[0, 2], names=["PSMId", "score"], header=0, dtype=str, index_col=False)
+                          usecols=["PSMId", "score"], dtype=str, index_col=False)
         pdc["score"] = pd.to_numeric(pdc["score"])
         n0 = len(p)
-        c = c.merge(p, left_on="spec_id", right_on="PSMId", how="left")
-        if c["q-value"].notna().sum() < n0 // 2:
-            print(f"{run[-14:]}: Percolator ids do not join, skipped")
-            continue
+        c = c.merge(p, left_on="spec_id", right_on="PSMId", how="left", validate="one_to_one")
+        if c["q-value"].notna().sum() != n0:
+            raise ValueError(f"{run}: Percolator ids do not join")
         cyc = c[c.quant_rt_lo.notna() & (c.quant_rt_hi > c.quant_rt_lo)]
         cycle = float(np.median(cyc.quant_rt_hi - cyc.quant_rt_lo)) / (2 * QUANT_HALF)
         t = c[~c.decoy].sort_values("q-value").drop_duplicates("key").set_index("key")
@@ -73,14 +74,14 @@ def main():
     dec = pd.concat(decs)
     s = j[j.same]
     s = s.assign(grp=np.where(s.rep, "reported", "missed"))
-    print("\nsame-peak DIA-NN precursors: finalize q of the missed ones, share per DIA-NN intensity fifth")
+    print("\nsame-peak DIA-NN precursors: raw Percolator q of the missed ones, share per DIA-NN intensity fifth")
     m = s[~s.rep]
     print(pd.crosstab(m.quint, pd.cut(m["q-value"], QBINS), normalize="index").round(3).to_string())
     print(f"missed same-peak rows {len(m)}, reported same-peak rows {int(s.rep.sum())}")
     low = s[s.quint <= 1]
     lo_i, hi_i = low.p2_logI.quantile([0.1, 0.9])
     dlow = dec[(dec.p2_logI >= lo_i) & (dec.p2_logI <= hi_i)]
-    print(f"\nlowest two DIA-NN fifths, same peak: medians (missed | reported | decoys at matched p2_logI "
+    print(f"\nlowest two DIA-NN fifths, same peak: medians (missed | reported | decoys in bounded p2_logI range "
           f"{lo_i:.2f}-{hi_i:.2f}) and AUC against those decoys (missed | reported)")
     for f in FEATS:
         if f not in s:

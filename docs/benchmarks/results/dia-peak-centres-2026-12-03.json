@@ -19,14 +19,27 @@
       "dataset": "PXD071205, DI15 250 pg, six runs",
       "candidate_rows_per_run": 2286388,
       "missed_reference_candidates": {"same": 25938, "inside": 15980, "outside_approx": 4077},
-      "reported_reference_candidates": {"same": 88992, "inside": 4157, "outside_approx": 883}
+      "reported_reference_candidates": {"same": 88992, "inside": 4157, "outside_approx": 883},
+      "joint_apex_replay": {
+        "missed_eligible": 44086,
+        "missed_baseline_same_by_joint_same": [[11741, 7101], [8707, 16537]],
+        "reported_eligible": 92956,
+        "reported_baseline_same_by_joint_same": [[1814, 2992], [8810, 79340]]
+      }
     },
     "m9": {
       "dataset": "PXD049412, Module 9 250 pg, six runs",
       "candidate_rows_per_run": 2891520,
       "missed_reference_candidates": {"same": 31055, "inside": 16044, "outside_approx": 19770},
-      "reported_reference_candidates": {"same": 163620, "inside": 9970, "outside_approx": 9862}
+      "reported_reference_candidates": {"same": 163620, "inside": 9970, "outside_approx": 9862},
+      "joint_apex_replay": {
+        "missed_eligible": 62859,
+        "missed_baseline_same_by_joint_same": [[27443, 6013], [12710, 16693]],
+        "reported_eligible": 177857,
+        "reported_baseline_same_by_joint_same": [[11538, 6643], [23018, 136658]]
+      }
     }
   },
+  "joint_replay_method": "Use the saved union of apex and quantification-boundary RTs within each quant_window to reconstruct cycle offsets. Exclude rows with out-of-range indices, missing windows, or a grid gap on the path to the selected offset. This is not raw-trace re-extraction. Matrices have baseline same false/true rows and joint same false/true columns, restricted to eligible rows. The existing joint argmax loses more reference agreements than it rescues in both studies.",
   "correction": "The earlier peak_pick.py sign heuristic estimated outside-span shares among missed reference candidates at about 7.6% for di15 and 25.4% for m9. Direct calibrated-centre replay gives 8.9% and 29.6%. The same-peak shares are unchanged."
 }

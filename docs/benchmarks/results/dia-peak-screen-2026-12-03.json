@@ -1,0 +1,100 @@
+{
+  "_provenance": "Controlled screening experiment on December 3, 2026. One finalize seed, two low-load Astral studies. Not an FDR-controlled gain or an adoption recommendation.",
+  "search_base": "597e2bf6",
+  "finalize_seed": 42,
+  "threads": {"search_extract_finalize": 16, "diagnostic_allocation": 4, "numpy_blas": 1},
+  "diagnostic_hardware": {"cpu": "AMD EPYC 9555 64-Core Processor", "logical_cpus_per_host": 128, "host_memory_kib_approx": 792144940, "job_memory_gib": 64, "os": "Linux 5.14.0-687.5.3.el9_8.x86_64 x86_64", "reference_vm": false},
+  "runtime": {"python": "3.11.15", "numpy": "2.4.6", "pandas": "2.3.3", "pyarrow": "26.0.1"},
+  "arms": {
+    "c36": {"commit": "70fbf4623079f563adc3d7707294c77821c84c7e", "trace_half_cycles": 36, "rt_prior": false, "leave_one_out_correlation": false},
+    "p36": {"commit": "70fbf4623079f563adc3d7707294c77821c84c7e", "trace_half_cycles": 36, "rt_prior": true, "leave_one_out_correlation": false},
+    "p72": {"commit": "0ad240b8684a2b770d9dc75ba504d0f55f56cb73", "trace_half_cycles": 72, "rt_prior": true, "leave_one_out_correlation": false},
+    "l36": {"commit": "cf3db9913938d4adffb511f088cc5821210a5b19", "trace_half_cycles": 36, "rt_prior": false, "leave_one_out_correlation": true},
+    "pl36": {"commit": "cf3db9913938d4adffb511f088cc5821210a5b19", "trace_half_cycles": 36, "rt_prior": true, "leave_one_out_correlation": true}
+  },
+  "settings": "Experimental snapshots only. Apex score is fragment-presence LLR, optionally plus -0.5*((RT-calibrated RT)/run-fitted sigma)^2. The wider arm also refits per-run presence rates over the expanded traces. Leave-one-out correlation changes evidence features, not apex selection. No scores are comparable in absolute LLR units between independently fitted arms.",
+  "validation": "Every paired run has identical saved own nominee stamps, identical target/decoy candidate counts, and identical reference-key candidate availability. Six runs per study, four non-control arms.",
+  "reference_agreement": "DIA-NN Q.Value <= 0.01; apex RT within two inferred cycles. One key per run, stripped sequence / oxidation count / charge. Missing candidates count as discordant in confusion matrices. Candidate representation chooses highest presence LLR before key collapse.",
+  "confusion_order": "Rows: c36 false, true. Columns: arm false, true. Counts are run-precursor observations, not distinct study precursors.",
+  "studies": {
+    "di15": {
+      "dataset": "PXD071205, DI15 250 pg, six runs",
+      "reference_rows": 150314,
+      "reference_rows_with_candidate": 140027,
+      "candidate_target_decoy_per_run": [1150183, 1136205],
+      "apex_agreement_confusion": {
+        "p36": [[32929, 2451], [1562, 113372]],
+        "p72": [[29616, 5764], [1907, 113027]],
+        "l36": [[35380, 0], [0, 114934]],
+        "pl36": [[32929, 2451], [1562, 113372]]
+      },
+      "reported_reference_confusion": {
+        "p36": [[53886, 2396], [1936, 92096]],
+        "p72": [[50976, 5306], [2818, 91214]],
+        "l36": [[54944, 1338], [1290, 92742]],
+        "pl36": [[53972, 2310], [2109, 91923]]
+      },
+      "matched_positive_rows_p72": {
+        "precursors": 15614, "rows_each": 82023,
+        "median_abs_log2_ratio_error_control_arm": [0.18849801958488044, 0.18289618961992016],
+        "median_condition_cv_control_arm": [0.1496384031892798, 0.147387429688523],
+        "species_error_control_arm": {"HUMAN": [0.17998379681298893, 0.17574929589852495], "YEAST": [0.21082486401090073, 0.20544447906615648], "ECOLI": [0.2756006631259238, 0.2738854728619753]}
+      },
+      "matched_precursors_p72": {
+        "precursors": 15753, "rows_control_arm": [83780, 84929],
+        "median_abs_log2_ratio_error_control_arm": [0.1889702634016892, 0.18283220788585552],
+        "ecoli_error_control_arm": [0.2669724077306821, 0.2832338734633302]
+      },
+      "matched_positive_rows_other_arms": {
+        "p36": {"precursors": 15844, "rows_each": 83224, "median_abs_log2_ratio_error_control_arm": [0.1908291167645091, 0.1902971448884081]},
+        "l36": {"precursors": 15974, "rows_each": 83975, "median_abs_log2_ratio_error_control_arm": [0.19210879677922588, 0.1918306679069257]},
+        "pl36": {"precursors": 15795, "rows_each": 82983, "median_abs_log2_ratio_error_control_arm": [0.1904203349365421, 0.18938950273801325]}
+      }
+    },
+    "m9": {
+      "dataset": "PXD049412, Module 9 250 pg, six runs",
+      "reference_rows": 262220,
+      "reference_rows_with_candidate": 250321,
+      "candidate_target_decoy_per_run": [1455392, 1436128],
+      "apex_agreement_confusion": {
+        "p36": [[64724, 2817], [2573, 192106]],
+        "p72": [[43895, 23646], [4056, 190623]],
+        "l36": [[67541, 0], [0, 194679]],
+        "pl36": [[64724, 2817], [2573, 192106]]
+      },
+      "reported_reference_confusion": {
+        "p36": [[76256, 2512], [2446, 181006]],
+        "p72": [[66040, 12728], [4631, 178821]],
+        "pl36": [[76269, 2499], [2471, 180981]]
+      },
+      "matched_positive_rows_p72": {
+        "precursors": 29419, "rows_each": 158752,
+        "median_abs_log2_ratio_error_control_arm": [0.21765329375239162, 0.1996795923956345],
+        "median_condition_cv_control_arm": [0.13376721902026084, 0.12658438376720083],
+        "species_error_control_arm": {"HUMAN": [0.17883212728946596, 0.16503241916262112], "YEAST": [0.779158107845249, 0.7588420729953675]}
+      },
+      "matched_precursors_p72": {
+        "precursors": 29627, "rows_control_arm": [161862, 165633],
+        "median_abs_log2_ratio_error_control_arm": [0.21765329375239162, 0.19829874886461418]
+      },
+      "matched_positive_rows_other_arms": {
+        "p36": {"precursors": 29960, "rows_each": 161962, "median_abs_log2_ratio_error_control_arm": [0.22039454145670767, 0.22002815954887112]},
+        "l36": {"precursors": 30161, "rows_each": 163068, "median_abs_log2_ratio_error_control_arm": [0.22171840847953206, 0.2216603467385756]},
+        "pl36": {"precursors": 29942, "rows_each": 161931, "median_abs_log2_ratio_error_control_arm": [0.22034070835070363, 0.22030810395370448]}
+      }
+    }
+  },
+  "commands": [
+    "python3 docs/benchmarks/dia/proteobench_astral/peak_compare.py DIANN_REPORT CONTROL_ROOT P36_ROOT P72_ROOT L36_ROOT PL36_ROOT",
+    "python3 docs/benchmarks/dia/proteobench_astral/paired_quant.py CONTROL_NORMALIZED_PARQUET ARM_NORMALIZED_PARQUET"
+  ],
+  "quantitative_method": "rt_norm.py stable0.5, independently fitted on each arm, then ion_arms.quick median absolute log2 ratio error and condition CV. Row matching retains identical positive finite run/peptide/charge observations, at least three per precursor with both conditions represented. Precursor matching permits different observed runs, so it does not control missingness.",
+  "limitations": [
+    "The RT prior alone makes small net changes. The p36-to-p72 comparison holds that prior enabled while expanding the traced support, but also changes fitted presence-rate estimates.",
+    "RT agreement is a reference comparison, not proof of correct identity. More reported reference rows at nominal 1% is not an FDR-controlled gain.",
+    "The wider arm loses some previously reported or reference-agreeing rows. It is not a monotone rescue rule.",
+    "The DI15 E. coli precursor-matched error regresses, even though identical-row error is slightly lower. Both comparisons are retained, not only the favorable one.",
+    "The joint model still restricts its own offset search to plus or minus 28 cycles in the wide trace snapshot.",
+    "Only seed 42 is recorded here. Additional seeds and entrapment are running; held-out study validation remains necessary. No production default is changed."
+  ]
+}

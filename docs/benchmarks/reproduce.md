@@ -183,3 +183,40 @@ with DIA-NN is not identification truth. Neither a changed apex nor more reporte
 reference rows establishes an FDR-controlled gain, which still needs entrapment
 and multiple seeds. The matching key collapses oxidation localization. Reported
 rows are quantity-table rows, not simply raw Percolator results below 1%.
+
+### Actual reporting losses and matched quantitative comparisons
+
+Keep both target and decoy Percolator result files from each seed's finalization.
+The result files can contain an optional filename field and additional protein
+fields, so read named columns with implicit index inference disabled. To replay
+the actual reporting cutoff, run:
+
+```bash
+python3 "$H/report_loss.py" "$QUANT_DIR" "$FINAL_DIR" "$STUDY" "$DIANN_REPORT" > report-loss.log
+python3 "$H/paired_quant.py" "$CONTROL_NORMALIZED_PARQUET" "$ARM_NORMALIZED_PARQUET" > paired-quant.jsonl
+(cd "$H" && python3 -m unittest -v test_peak_centres test_percolator test_report_loss test_paired_quant)
+```
+
+The reporting replay uses the saved scores, not the raw Percolator q column.
+It recomputes precursor q independently for own and transfer classes and requires
+exact agreement with every finalized run/peptide/charge key before analyzing
+reference losses. No scored row may fail to join. The measured counts and the
+corrections to earlier raw-q interpretations are in
+`results/dia-reporting-loss-2026-12-03.json`. Matching a reference peak does not
+by itself make the identification pass the target-decoy cutoff. Feature medians
+are descriptive comparisons, not causal feature ablations.
+
+For quantitative comparisons, use each arm's `rt_norm.py` output
+`stable0.5.dia_quant.parquet`. Set `PB_EXPECTED=HUMAN=0,YEAST=-2.585,ECOLI=-2`
+for Module 9 and leave it unset for DI15. The precursor-matched comparison keeps
+each arm's observed runs. The row-matched comparison uses identical positive,
+finite run/peptide/charge observations. Both require at least three observations
+per precursor and at least one in each condition, using the existing quick
+log-ratio error and CV metrics. Each input retains its independently fitted
+normalization, so this does not isolate peak selection from normalization changes.
+These screening results use seed 42 only and are not adoption evidence without
+the entrapment, multi-seed and held-out checks.
+The controlled prior, expanded-span and leave-one-out arm settings, candidate
+checks, confusion matrices and paired scores are recorded in
+`results/dia-peak-screen-2026-12-03.json`. The 72-cycle half-span is a diagnostic
+probe, not an inferred or recommended production setting.
