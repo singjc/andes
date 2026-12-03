@@ -2421,7 +2421,7 @@ dependencies = [
 [[package]]
 name = "redeem-foundation-featurizer"
 version = "0.1.0"
-source = "git+https://github.com/singjc/redeem?branch=stack%2F05-featurizer-optional-candle#9693d4a55abeddb11c3dc5943a8f60e338e24fea"
+source = "git+https://github.com/singjc/redeem?branch=stack%2F05-featurizer-optional-candle#13b1481019cda259ff927d7ef61405244f95f001"
 dependencies = [
  "serde",
 ]

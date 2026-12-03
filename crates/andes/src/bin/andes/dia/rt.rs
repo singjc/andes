@@ -67,6 +67,9 @@ pub(crate) fn feature_tolerance(cli: &Cli, high_res: bool) -> FragmentTolerance 
     }
 }
 
+/// Largest Foundation batch: the model's memory grows steeply with batch (28 GB at 256).
+const FOUNDATION_BATCH: usize = 32;
+
 pub(crate) const ANCHOR_Q: f64 = 0.01;
 
 /// The bundled andes-rt model as the per-form RT predictor of the DIA vote cut: the raw
@@ -90,6 +93,8 @@ struct Source {
     sessions: Vec<OnnxSession>,
     rt: bool,
     ms2: bool,
+    /// Batch size of this source; `None`: --predictor-batch.
+    batch: Option<usize>,
 }
 
 /// Predicted fragment intensities of the first MS2 source, kept for the DIA pool scores.
@@ -214,6 +219,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
+                batch: None,
             });
         }
         if has(PredictFeature::Ms2) {
@@ -222,6 +228,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: false,
                 ms2: true,
+                batch: None,
             });
         }
         if has(PredictFeature::PeptDeepMs2) || has(PredictFeature::PeptDeepRt) {
@@ -261,6 +268,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: has(PredictFeature::PeptDeepRt),
                 ms2: has(PredictFeature::PeptDeepMs2),
+                batch: None,
             });
         }
         if has(PredictFeature::DeepLcRt) {
@@ -272,6 +280,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
+                batch: None,
             });
         }
         if has(PredictFeature::FoundationRt) || has(PredictFeature::FoundationMs2) {
@@ -283,6 +292,10 @@ impl Predictors {
             let nce = cli
                 .predictor_nce
                 .or_else(|| acquisition.predictor_nce().map(|v| v as f32));
+            // Measured on a 300-spectrum Astral slice: --threads workers x 1 ORT thread beat
+            // 1 x 4 and 2 x 2, and ORT's low-memory mode (no arena/memory pattern) doubled CPU.
+            let batch = cli.predictor_batch.min(FOUNDATION_BATCH);
+            log::info!(target: "predict", "Foundation batch {batch}");
             let p = Foundation::with(dir, engine.clone(), rt, ms2, nce)
                 .map_err(|e| format!("--predict: {e}"))?;
             log::info!(
@@ -296,6 +309,7 @@ impl Predictors {
                 sessions: Vec::new(),
                 rt,
                 ms2,
+                batch: Some(batch),
             });
         }
         for s in &mut sources {
@@ -539,7 +553,10 @@ impl Predictors {
         let ix: Vec<usize> = (0..forms.len())
             .filter(|&i| pred.supports_rt(&forms[i].0))
             .collect();
-        let jobs = batches(ix.iter().map(|&i| pred.batch_key(&forms[i].0)), self.batch);
+        let jobs = batches(
+            ix.iter().map(|&i| pred.batch_key(&forms[i].0)),
+            src.batch.unwrap_or(self.batch),
+        );
         let out = Mutex::new(vec![f32::NAN; forms.len()]);
         let t = Instant::now();
         run_parallel(&src.sessions, self.threads, &jobs, |s, job| {
@@ -626,7 +643,7 @@ impl Predictors {
         let jobs = batches(
             fz.iter()
                 .map(|(f, _)| pred.batch_key(&forms[*f as usize].0)),
-            self.batch,
+            src.batch.unwrap_or(self.batch),
         );
         let tol = self.tol;
         let dia = self.dia.then(|| crate::dia::windows(spectra, run_ends));
