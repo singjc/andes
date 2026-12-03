@@ -1475,6 +1475,7 @@ mod tests {
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
+                batch: None,
             }],
             tol: FragmentTolerance::Ppm(20.0),
             threads: 2,
