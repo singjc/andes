@@ -246,10 +246,7 @@ impl FoundationGraphBatch {
             crate::NamedTensor::new(
                 "residue_ids",
                 vec![b, l],
-                self.residue_ids
-                    .into_iter()
-                    .map(i64::from)
-                    .collect::<Vec<_>>(),
+                self.residue_ids,
             )?,
             crate::NamedTensor::new("residue_mask", vec![b, l], self.residue_mask)?,
         ])

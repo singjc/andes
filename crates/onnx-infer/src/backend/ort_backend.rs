@@ -183,6 +183,9 @@ fn to_value(nt: &NamedTensor, ty: TensorElementType) -> Result<DynValue> {
         (TensorElementType::Int32, crate::tensor::TensorData::I32(data)) => {
             Tensor::from_array((shape, data.clone())).map(Into::into)
         }
+        (TensorElementType::Uint32, crate::tensor::TensorData::U32(data)) => {
+            Tensor::from_array((shape, data.clone())).map(Into::into)
+        }
         (model_type, data) => {
             return Err(Error::Inference(format!(
                 "ort: input `{}` has dtype {:?}, model requires {model_type:?}",
@@ -218,6 +221,7 @@ fn to_named(name: &str, v: &DynValue) -> Result<NamedTensor> {
         TensorElementType::Float32 => extract!(f32, F32),
         TensorElementType::Int64 => extract!(i64, I64),
         TensorElementType::Int32 => extract!(i32, I32),
+        TensorElementType::Uint32 => extract!(u32, U32),
         other => {
             return Err(Error::Inference(format!(
                 "ort output `{name}` has unsupported element type {other:?}"

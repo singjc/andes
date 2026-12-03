@@ -7,6 +7,7 @@ pub enum TensorDType {
     F32,
     I32,
     I64,
+    U32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -14,6 +15,7 @@ pub enum TensorData {
     F32(Vec<f32>),
     I32(Vec<i32>),
     I64(Vec<i64>),
+    U32(Vec<u32>),
 }
 
 impl TensorData {
@@ -22,6 +24,7 @@ impl TensorData {
             Self::F32(_) => TensorDType::F32,
             Self::I32(_) => TensorDType::I32,
             Self::I64(_) => TensorDType::I64,
+            Self::U32(_) => TensorDType::U32,
         }
     }
 
@@ -30,6 +33,7 @@ impl TensorData {
             Self::F32(v) => v.len(),
             Self::I32(v) => v.len(),
             Self::I64(v) => v.len(),
+            Self::U32(v) => v.len(),
         }
     }
 
@@ -52,6 +56,7 @@ impl TensorData {
             Self::F32(v) => v.clone(),
             Self::I32(v) => v.iter().map(|&x| x as f32).collect(),
             Self::I64(v) => v.iter().map(|&x| x as f32).collect(),
+            Self::U32(v) => v.iter().map(|&x| x as f32).collect(),
         }
     }
 }
@@ -88,6 +93,12 @@ impl From<Vec<i32>> for TensorData {
 impl From<Vec<i64>> for TensorData {
     fn from(data: Vec<i64>) -> Self {
         Self::I64(data)
+    }
+}
+
+impl From<Vec<u32>> for TensorData {
+    fn from(data: Vec<u32>) -> Self {
+        Self::U32(data)
     }
 }
 
@@ -158,6 +169,7 @@ impl NamedTensor {
                 TensorData::F32(v) => TensorData::F32(v[start..end].to_vec()),
                 TensorData::I32(v) => TensorData::I32(v[start..end].to_vec()),
                 TensorData::I64(v) => TensorData::I64(v[start..end].to_vec()),
+                TensorData::U32(v) => TensorData::U32(v[start..end].to_vec()),
             };
             out.push(NamedTensor::new(
                 format!("{}[{i}]", self.name),
