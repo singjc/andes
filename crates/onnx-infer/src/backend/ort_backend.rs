@@ -187,6 +187,10 @@ fn to_value(nt: &NamedTensor, ty: TensorElementType) -> Result<DynValue> {
             Tensor::from_array((shape, nt.data.iter().map(|&x| x as i32).collect::<Vec<_>>()))
                 .map(Into::into)
         }
+        TensorElementType::Uint32 => {
+            Tensor::from_array((shape, nt.data.iter().map(|&x| x as u32).collect::<Vec<_>>()))
+                .map(Into::into)
+        }
         TensorElementType::Bool => {
             Tensor::from_array((shape, nt.data.iter().map(|&x| x != 0.0).collect::<Vec<_>>()))
                 .map(Into::into)
@@ -229,6 +233,7 @@ fn to_named(name: &str, v: &DynValue) -> Result<NamedTensor> {
         TensorElementType::Float64 => extract!(f64),
         TensorElementType::Int64 => extract!(i64),
         TensorElementType::Int32 => extract!(i32),
+        TensorElementType::Uint32 => extract!(u32),
         TensorElementType::Bool => {
             let (shape, data) = v.try_extract_tensor::<bool>().map_err(err)?;
             (

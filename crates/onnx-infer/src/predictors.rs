@@ -185,6 +185,189 @@ pub trait FoundationFeaturizer: Sync {
     fn featurize(&self, form: &Form) -> Result<FoundationBatch>;
 }
 
+/// The canonical Foundation featurizer (`redeem-foundation-featurizer`) over andes [`Form`]s.
+///
+/// Integer inputs (`residue_ids`, `instrument_ids`) are carried as exact `f32` values and cast
+/// by the backend to the model's declared type (ONNX `UINT32` for the Foundation artifacts).
+pub struct RedeemFoundationFeaturizer {
+    inner: redeem_foundation_featurizer::PeptideGraphFeaturizer,
+}
+
+impl RedeemFoundationFeaturizer {
+    pub fn new(config: redeem_foundation_featurizer::FoundationFeaturizerConfig) -> Result<Self> {
+        config.validate().map_err(Error::InvalidArg)?;
+        let inner = redeem_foundation_featurizer::PeptideGraphFeaturizer::new(config)
+            .map_err(|e| Error::InvalidArg(format!("Foundation featurizer: {e}")))?;
+        Ok(Self { inner })
+    }
+
+    /// The featurizer input of `form`: site 0 is the N-terminus, site k residue k.
+    pub fn peptidoform(form: &Form) -> redeem_foundation_featurizer::PeptidoformInput {
+        use redeem_foundation_featurizer::{FoundationModification, FoundationModificationSite};
+        let modifications = form
+            .mods
+            .iter()
+            .map(|&(site, m)| {
+                let (scope, index) = if site == 0 {
+                    (FoundationModificationSite::NTerm, 0)
+                } else {
+                    (FoundationModificationSite::Residue(site - 1), site - 1)
+                };
+                FoundationModification::unimod(scope, index, m.unimod(), m.mono() as f32)
+            })
+            .collect();
+        redeem_foundation_featurizer::PeptidoformInput {
+            sequence: form.seq.clone(),
+            modifications,
+        }
+    }
+
+    pub fn featurize_forms(&self, forms: &[&Form]) -> Result<FoundationBatch> {
+        let peptides: Vec<_> = forms.iter().map(|f| Self::peptidoform(f)).collect();
+        let d = self
+            .inner
+            .featurize_data(&peptides)
+            .map_err(|e| Error::InvalidArg(format!("Foundation featurizer: {e}")))?;
+        let (b, l, a, f) = (
+            d.batch_size,
+            d.max_sequence_len,
+            d.max_atoms_per_residue,
+            d.atom_feature_dim,
+        );
+        let ids = |v: Vec<u32>| v.into_iter().map(|x| x as f32).collect::<Vec<_>>();
+        let t = crate::NamedTensor::new;
+        Ok(FoundationBatch {
+            inputs: vec![
+                t("atom_features", vec![b, l, a, f], d.atom_features)?,
+                t("adjacency", vec![b, l, a, a], d.adjacency)?,
+                t("atom_mask", vec![b, l, a], d.atom_mask)?,
+                t("residue_ids", vec![b, l], ids(d.residue_ids))?,
+                t("residue_mask", vec![b, l], d.residue_mask)?,
+                t("charge", vec![b], d.charge)?,
+                t("charge_present", vec![b], d.charge_present)?,
+                t("precursor_mz", vec![b], d.precursor_mz)?,
+                t("precursor_mz_present", vec![b], d.precursor_mz_present)?,
+                t("nce", vec![b], d.nce)?,
+                t("nce_present", vec![b], d.nce_present)?,
+                t("instrument_ids", vec![b], ids(d.instrument_ids))?,
+                t("instrument_present", vec![b], d.instrument_present)?,
+            ],
+        })
+    }
+}
+
+impl FoundationFeaturizer for RedeemFoundationFeaturizer {
+    fn featurize(&self, form: &Form) -> Result<FoundationBatch> {
+        self.featurize_forms(&[form])
+    }
+}
+
+/// Manifest file name of the Foundation model in `--predictor-models`.
+pub const FOUNDATION_MANIFEST: &str = "foundation.json";
+
+/// The Foundation model as an RT [`Predictor`]: featurized natively, run through ONNX.
+pub struct Foundation {
+    dir: PathBuf,
+    engine: Engine,
+    featurizer: RedeemFoundationFeaturizer,
+    rt_output: String,
+    max_len: usize,
+}
+
+impl Foundation {
+    pub fn new(dir: &Path, engine: Engine) -> Result<Self> {
+        let session = engine.load(dir, FOUNDATION_MANIFEST)?;
+        let extras = &session
+            .manifest()
+            .ok_or_else(|| {
+                Error::Inference("Foundation model must be loaded from a manifest".into())
+            })?
+            .extras;
+        let num = |k: &str, d: usize| {
+            extras
+                .get(k)
+                .and_then(serde_json::Value::as_u64)
+                .map_or(d, |v| v as usize)
+        };
+        let def = redeem_foundation_featurizer::FoundationFeaturizerConfig::default();
+        let config = redeem_foundation_featurizer::FoundationFeaturizerConfig {
+            max_sequence_len: num("sequence_length", def.max_sequence_len),
+            max_atoms_per_residue: num("atoms_per_residue", def.max_atoms_per_residue),
+            atom_feature_dim: num("atom_feature_dim", def.atom_feature_dim),
+        };
+        let rt_output = extras
+            .get("rt_output")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("rt")
+            .to_string();
+        if !session.output_names().iter().any(|n| n == &rt_output) {
+            return Err(Error::ManifestInvalid(format!(
+                "Foundation output `{rt_output}` is not present in the model"
+            )));
+        }
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            engine,
+            featurizer: RedeemFoundationFeaturizer::new(config)?,
+            rt_output,
+            max_len: config.max_sequence_len,
+        })
+    }
+
+    fn encodable(&self, f: &Form) -> bool {
+        !f.seq.is_empty()
+            && f.seq.len() <= self.max_len
+            && f.seq
+                .chars()
+                .all(|c| redeem_foundation_featurizer::residue_token_id(c) != 0)
+    }
+}
+
+impl Predictor for Foundation {
+    fn prefix(&self) -> &str {
+        "foundation"
+    }
+    fn ions(&self) -> &[Ion] {
+        &[]
+    }
+    fn has_rt(&self) -> bool {
+        true
+    }
+    fn supports_rt(&self, f: &Form) -> bool {
+        self.encodable(f)
+    }
+    fn supports_ms2(&self, _: &Form, _: u8) -> bool {
+        false
+    }
+    fn batch_key(&self, _: &Form) -> usize {
+        0
+    }
+    fn sessions(&self) -> Result<Vec<OnnxSession>> {
+        Ok(vec![self.engine.load(&self.dir, FOUNDATION_MANIFEST)?])
+    }
+    fn rt(&self, s: &mut [OnnxSession], forms: &[&Form]) -> Result<Vec<f32>> {
+        if forms.is_empty() {
+            return Ok(Vec::new());
+        }
+        let batch = self.featurizer.featurize_forms(forms)?;
+        let out = s[0].run(&batch.inputs)?;
+        let rt = FoundationOnnx::output(&out, &self.rt_output)?;
+        if rt.len() != forms.len() {
+            return Err(Error::Inference(format!(
+                "Foundation RT output has {} values for {} peptides",
+                rt.len(),
+                forms.len()
+            )));
+        }
+        Ok(rt)
+    }
+    fn ms2(&self, _: &mut [OnnxSession], _: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
+        Err(Error::Inference(
+            "Foundation MS2 is not wired into andes yet".into(),
+        ))
+    }
+}
+
 pub fn predict_form(
     predictor: &dyn FoundationPredictor,
     form: &Form,

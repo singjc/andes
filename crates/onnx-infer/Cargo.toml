@@ -25,6 +25,8 @@ thiserror = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = "1"
 tracing = { workspace = true }
+# Canonical Foundation peptide chemistry featurizer (shared with redeem training/export).
+redeem-foundation-featurizer = { git = "https://github.com/singjc/redeem", branch = "stack/05-featurizer-optional-candle", default-features = false }
 
 # Classic tract-onnx API (model_for_path / into_optimized / into_runnable).
 # 0.21.x pulls liquid → kstring; keep Cargo.lock on kstring ≤2.0.2 until MSRV ≥1.96.

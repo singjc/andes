@@ -19,7 +19,8 @@ use onnx_infer::predictors::spectral::{
     ms2_features, ms2_features_with, FragmentTolerance, MS2_FEATURES,
 };
 use onnx_infer::predictors::{
-    DeepLc, Engine, NativeMs2, NativeRt, PeptDeep, Predictor, DEEPLC_FILE, PEPTDEEP_FILES,
+    DeepLc, Engine, Foundation, NativeMs2, NativeRt, PeptDeep, Predictor, DEEPLC_FILE,
+    FOUNDATION_MANIFEST, PEPTDEEP_FILES,
 };
 use onnx_infer::{BackendKind, BackendOptions, OnnxSession};
 use search::tdc::{qvalues, ScoredLabel};
@@ -70,8 +71,7 @@ pub(crate) const ANCHOR_Q: f64 = 0.01;
 
 /// The bundled andes-rt model as the per-form RT predictor of the DIA vote cut: the raw
 /// prediction of a peptidoform's own sequence, NaN when the model cannot encode it.
-pub(crate) fn andes_rt_form_model(
-) -> Result<std::sync::Arc<search::dia::FormRtModel>, String> {
+pub(crate) fn andes_rt_form_model() -> Result<std::sync::Arc<search::dia::FormRtModel>, String> {
     use onnx_infer::rt::{RtModel, RtPeptide, Scratch};
     thread_local! {
         static RT_SCRATCH: std::cell::RefCell<Scratch> = std::cell::RefCell::new(Scratch::default());
@@ -183,23 +183,26 @@ impl Predictors {
         };
         let third_party = has(PredictFeature::PeptDeepMs2)
             || has(PredictFeature::PeptDeepRt)
-            || has(PredictFeature::DeepLcRt);
+            || has(PredictFeature::DeepLcRt)
+            || has(PredictFeature::FoundationRt);
         let dir: Option<PathBuf> = cli.predictor_models.clone();
         if third_party && dir.is_none() {
             return Err(format!(
-                "--predict {} loads exported ONNX models: pass --predictor-models DIR, a directory holding {} (AlphaPeptDeep) and/or {} \
-                 (DeepLC), as written by the onnx-infer export scripts",
+                "--predict {} loads exported ONNX models: pass --predictor-models DIR, a directory holding {} (AlphaPeptDeep), {} \
+                 (DeepLC) and/or {} (Foundation), as written by the onnx-infer export scripts",
                 want.iter()
                     .filter_map(|f| match f {
                         PredictFeature::PeptDeepMs2 => Some("peptdeep-ms2"),
                         PredictFeature::PeptDeepRt => Some("peptdeep-rt"),
                         PredictFeature::DeepLcRt => Some("deeplc-rt"),
+                        PredictFeature::FoundationRt => Some("foundation-rt"),
                         _ => None,
                     })
                     .collect::<Vec<_>>()
                     .join(","),
                 PEPTDEEP_FILES.join(", "),
-                DEEPLC_FILE
+                DEEPLC_FILE,
+                FOUNDATION_MANIFEST
             ));
         }
         let mut sources = Vec::new();
@@ -264,6 +267,17 @@ impl Predictors {
                 pred: Box::new(
                     DeepLc::new(dir, engine.clone()).map_err(|e| format!("--predict: {e}"))?,
                 ),
+                sessions: Vec::new(),
+                rt: true,
+                ms2: false,
+            });
+        }
+        if has(PredictFeature::FoundationRt) {
+            let dir = dir.as_deref().expect("checked above");
+            let p = Foundation::new(dir, engine.clone()).map_err(|e| format!("--predict: {e}"))?;
+            log::info!(target: "predict", "Foundation RT from {}", dir.join(FOUNDATION_MANIFEST).display());
+            sources.push(Source {
+                pred: Box::new(p),
                 sessions: Vec::new(),
                 rt: true,
                 ms2: false,
@@ -396,8 +410,7 @@ impl Predictors {
                         })
                         .filter(|(_, p, o)| p.is_finite() && o.is_finite())
                         .collect();
-                    let pts: Vec<(f64, f64)> =
-                        anchor_pts.iter().map(|&(_, p, o)| (p, o)).collect();
+                    let pts: Vec<(f64, f64)> = anchor_pts.iter().map(|&(_, p, o)| (p, o)).collect();
                     let cal = RtCalibration::fit(&pts);
                     let held_out = cross_fit_calibrations(&table.rows, &anchor_pts);
                     let resid = cal.as_ref().map(|c| {
@@ -638,8 +651,9 @@ impl Predictors {
             }
         };
         let out = Mutex::new(vec![vec![f64::NAN; table.rows.len()]; width]);
-        let kept_pred: Option<Mutex<Vec<Vec<f32>>>> =
-            keep.is_some().then(|| Mutex::new(vec![Vec::new(); fz.len()]));
+        let kept_pred: Option<Mutex<Vec<Vec<f32>>>> = keep
+            .is_some()
+            .then(|| Mutex::new(vec![Vec::new(); fz.len()]));
         let t = Instant::now();
         run_parallel(&src.sessions, self.threads, &jobs, |s, job| {
             let items: Vec<(&Form, u8)> = job
@@ -1279,11 +1293,15 @@ mod tests {
     fn the_table_of_a_pin_describes_it_after_columns_are_added() {
         let dir = tempfile::tempdir().unwrap();
         let pin = dir.path().join("x.pin");
-        let mut text = String::from(
-            "SpecId\tLabel\tScanNr\tRawScore\tcharge2\tcharge3\tPeptide\tProteins\n",
-        );
+        let mut text =
+            String::from("SpecId\tLabel\tScanNr\tRawScore\tcharge2\tcharge3\tPeptide\tProteins\n");
         let mut spectra = Vec::new();
-        let peptides = ["K.AEFVEVTK.L", "K.YLYEIAR.R", "K.AEFVEVTK.L", "R.HPEYAVSVLLR.L"];
+        let peptides = [
+            "K.AEFVEVTK.L",
+            "K.YLYEIAR.R",
+            "K.AEFVEVTK.L",
+            "R.HPEYAVSVLLR.L",
+        ];
         for (i, p) in peptides.iter().enumerate() {
             let scan = i as i32 + 1;
             let title = format!("t.{scan}");
@@ -1308,8 +1326,7 @@ mod tests {
                 (b.spec, b.form, b.charge, b.decoy, b.score.to_bits())
             );
         }
-        let forms =
-            |t: &PinTable| -> Vec<Form> { t.forms.iter().map(|f| f.0.clone()).collect() };
+        let forms = |t: &PinTable| -> Vec<Form> { t.forms.iter().map(|f| f.0.clone()).collect() };
         assert_eq!(forms(&table), forms(&fresh));
         assert!(check_new_columns(&pin, &cols).is_err());
         assert!(check_new_columns(&pin, &["b".to_string()]).is_ok());

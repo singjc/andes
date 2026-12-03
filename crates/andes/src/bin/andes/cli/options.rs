@@ -12,17 +12,15 @@ use search::PrecursorCalMode;
 use super::flags::{
     parse_decoy_strategy, parse_enzyme_list, parse_fixed_mods, parse_open_fdr, parse_plex,
     parse_precursor_cal, parse_uniprot_evidence, parse_variable_mods, EnzymeSpecificity,
-    EthcdActivationFlag,
-    FragmentIndexFlag, Fragmentation, GlycoCoreFlag, GlycoSpeciesFlag, Listed, ModList,
-    OpenFdrMode, PrecursorMonoFlag, PredictFeature, PredictorBackend, Protocol, ScoreFlag,
+    EthcdActivationFlag, FragmentIndexFlag, Fragmentation, GlycoCoreFlag, GlycoSpeciesFlag, Listed,
+    ModList, OpenFdrMode, PrecursorMonoFlag, PredictFeature, PredictorBackend, Protocol, ScoreFlag,
     TmtUnmix, XlSet,
 };
 use super::{
     ADVANCED_FDR, COARSE_QUANT_FDR, DECOY_STRATEGIES, DEFAULT_DECOY_STRATEGY, DEFAULT_FDR, ENZYMES,
     EVIDENCE_LEVELS, H_DATABASE, H_FDR, H_GLYCO, H_IO, H_ISOBARIC, H_LABEL, H_LFQ, H_MODES,
     H_PREDICTION, H_QUANT, H_RESCORING, H_RUNTIME, H_SEARCH, OPEN_FDR_MODES, PLEXES,
-    PRECURSOR_CAL_MODES,
-    PROTEOFORM_FDR_FLOOR,
+    PRECURSOR_CAL_MODES, PROTEOFORM_FDR_FLOOR,
 };
 use crate::cli::parse::{
     parse_charge_range, parse_dia_interference, parse_isotope_error_range, parse_non_negative,
@@ -791,7 +789,7 @@ pub(crate) struct SearchArgs {
     /// Predicted features added to the PIN, comma-separated
     ///
     /// Predicted retention times are calibrated to the observed ones per input file.
-    /// peptdeep-ms2, peptdeep-rt and deeplc-rt load exported ONNX models from
+    /// peptdeep-ms2, peptdeep-rt, deeplc-rt and foundation-rt load exported ONNX models from
     /// --predictor-models and fail at start-up when a model file is missing. With --xl and an
     /// MS-cleavable linker, ms2 adds to <base>.xl.pin the andes-ms2 similarity of each
     /// peptide's fragments that do not carry the link; the other features do not apply.

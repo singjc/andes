@@ -127,6 +127,11 @@ impl Mod {
         self.0
     }
 
+    /// Monoisotopic mass delta of the mod.
+    pub fn mono(self) -> f64 {
+        self.entry().mono
+    }
+
     fn at(id: u32, site: usize, seq: &[u8]) -> Option<Self> {
         let m = Self::from_unimod(id)?;
         let sites = m.entry().sites.as_bytes();
