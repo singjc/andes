@@ -18,6 +18,10 @@ error, on all precursors and on those DIA-NN also quantifies at that point:
            heavy twin shares; not a candidate rule)
   raw6     the six most intense predicted ions without background subtraction (area plus
            ion_arms.WINDOW_CYCLES x background)
+  obsK     the K ions (of all, or of the six summed: obsKof6) with the largest median observed
+           log2 area over the precursor's runs
+
+With --quick the per-ion tables and ion_arms.py's rules are skipped.
 """
 import os
 import re
@@ -176,8 +180,14 @@ def arms(ions):
         v = a.area.where(mask & a.pos, 0.0) * (1.0 if w is None else w)
         s = v.groupby([a.key, a.filename]).sum()
         return s.where(s > 0)
-    out = {"own": summed(top, a.own1.clip(0, 1)), "ownsel6": summed(a.selrank <= TOP),
+    out = {"top6": summed(top), "own": summed(top, a.own1.clip(0, 1)), "ownsel6": summed(a.selrank <= TOP),
            "y6": summed(a.yrank <= TOP)}
+    med = np.log2(a.area.where(a.pos)).groupby([a.key, a.ion]).transform("median")
+    a["obsrank"] = med.groupby(a.key).rank(method="dense", ascending=False)
+    a["obsrank6"] = med.where(top).groupby(a.key).rank(method="dense", ascending=False)
+    for k in (1, 2, 3, 4, 6):
+        out[f"obs{k}"] = summed(a.obsrank <= k)
+        out[f"obs{k}of6"] = summed(a.obsrank6 <= k)
     raw = (a.area.where(a.pos, 0.0) + WINDOW_CYCLES * a.background.fillna(0.0)).where(top & a.area.notna(), 0.0)
     s = raw.groupby([a.key, a.filename]).sum()
     out["raw6"] = s.where(s > 0)
@@ -190,19 +200,23 @@ def arms(ions):
 
 
 def main():
-    qdir, src = sys.argv[1:3]
+    quick = "--quick" in sys.argv
+    argv = [x for x in sys.argv if x != "--quick"]
+    qdir, src = argv[1:3]
     rep = pq.read_table(src).to_pandas()
     d = load(qdir, rep)
     ions = long_ions(d)
     print(f"ions: {len(ions)}, types {ions[ions.ion < TOP].type.value_counts().to_dict()}", flush=True)
     dn = None
     keep = {}
-    if len(sys.argv) > 3:
-        dn, _ = dl.errors(dl.diann(sys.argv[3]))
+    if len(argv) > 3:
+        dn, _ = dl.errors(dl.diann(argv[3]))
         keep = {c: set(dn["e"][c].index) for c in POINTS}
-    show_ions(ion_errors(ions), keep)
-    print()
-    every = cross_run_arms(d)
+    every = {}
+    if not quick:
+        show_ions(ion_errors(ions), keep)
+        print()
+        every = cross_run_arms(d)
     del d
     every.update(arms(ions))
     for name, t in every.items():
