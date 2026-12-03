@@ -111,6 +111,18 @@ impl FoundationOnnx {
             .map(|output| output.data.clone())
             .ok_or_else(|| Error::Inference(format!("Foundation model did not produce `{name}`")))
     }
+
+    pub fn predict_batch(&self, batch: &FoundationBatch) -> Result<FoundationPrediction> {
+        <Self as FoundationPredictor>::predict(self, FoundationInput { batch })
+    }
+
+    pub fn predict_form<F>(&self, form: &Form, featurizer: &F) -> Result<FoundationPrediction>
+    where
+        F: FoundationFeaturizer + ?Sized,
+    {
+        let batch = featurizer.featurize(form)?;
+        self.predict_batch(&batch)
+    }
 }
 
 impl FoundationPredictor for FoundationOnnx {
@@ -167,6 +179,19 @@ pub struct FoundationInput<'a> {
 #[derive(Clone, Debug, Default)]
 pub struct FoundationBatch {
     pub inputs: Vec<crate::NamedTensor>,
+}
+
+pub trait FoundationFeaturizer: Sync {
+    fn featurize(&self, form: &Form) -> Result<FoundationBatch>;
+}
+
+pub fn predict_form(
+    predictor: &dyn FoundationPredictor,
+    form: &Form,
+    featurizer: &dyn FoundationFeaturizer,
+) -> Result<FoundationPrediction> {
+    let batch = featurizer.featurize(form)?;
+    predictor.predict(FoundationInput { batch: &batch })
 }
 
 /// Outputs produced together by a shared Foundation forward model.
@@ -684,17 +709,37 @@ mod tests {
 
 #[cfg(test)]
 mod foundation_tests {
-    use super::{FoundationInput, FoundationOnnx, FoundationPrediction, FoundationPredictor};
+    use super::{
+        predict_form, FoundationBatch, FoundationFeaturizer, FoundationInput, FoundationOnnx,
+        FoundationPrediction, FoundationPredictor,
+    };
+    use crate::predictors::form::parse_peptide;
     use crate::Result;
 
     struct Stub;
 
     impl FoundationPredictor for Stub {
-        fn predict(&self, _: FoundationInput<'_>) -> Result<FoundationPrediction> {
+        fn predict(&self, input: FoundationInput<'_>) -> Result<FoundationPrediction> {
+            assert_eq!(input.batch.inputs[0].name, "sequence");
             Ok(FoundationPrediction {
                 rt: 1.0,
                 ccs: 2.0,
                 ms2: vec![3.0],
+            })
+        }
+    }
+
+    struct FormFeaturizer;
+
+    impl FoundationFeaturizer for FormFeaturizer {
+        fn featurize(&self, form: &super::form::Form) -> Result<FoundationBatch> {
+            crate::NamedTensor::new(
+                "sequence",
+                vec![1, form.seq.len()],
+                vec![0.0; form.seq.len()],
+            )
+            .map(|input| FoundationBatch {
+                inputs: vec![input],
             })
         }
     }
@@ -729,5 +774,14 @@ mod foundation_tests {
         assert_eq!(prediction.ccs, 2.0);
         assert_eq!(prediction.ms2, vec![3.0]);
         let _ = predictor;
+    }
+
+    #[test]
+    fn form_prediction_uses_the_featurizer_and_shared_predictor_boundary() {
+        let (form, _) = parse_peptide("K.PEPTIDE.R").expect("fixture peptide parses");
+        let prediction = predict_form(&Stub, &form, &FormFeaturizer).unwrap();
+        assert_eq!(prediction.rt, 1.0);
+        assert_eq!(prediction.ccs, 2.0);
+        assert_eq!(prediction.ms2, vec![3.0]);
     }
 }
