@@ -223,11 +223,21 @@ impl RedeemFoundationFeaturizer {
     }
 
     pub fn featurize_forms(&self, forms: &[&Form]) -> Result<FoundationBatch> {
+        self.featurize_with_context(forms, &vec![PrecursorContext::default(); forms.len()])
+    }
+
+    /// Featurizes `forms` with one precursor context each, encoded as in Redeem training.
+    pub fn featurize_with_context(
+        &self,
+        forms: &[&Form],
+        contexts: &[PrecursorContext],
+    ) -> Result<FoundationBatch> {
         let peptides: Vec<_> = forms.iter().map(|f| Self::peptidoform(f)).collect();
-        let d = self
-            .inner
-            .featurize_data(&peptides)
-            .map_err(|e| Error::InvalidArg(format!("Foundation featurizer: {e}")))?;
+        let err = |e: redeem_foundation_featurizer::FeaturizerError| {
+            Error::InvalidArg(format!("Foundation featurizer: {e}"))
+        };
+        let mut d = self.inner.featurize_data(&peptides).map_err(err)?;
+        d.set_context(contexts).map_err(err)?;
         let (b, l, a, f) = (
             d.batch_size,
             d.max_sequence_len,
@@ -262,6 +272,8 @@ impl FoundationFeaturizer for RedeemFoundationFeaturizer {
     }
 }
 
+pub use redeem_foundation_featurizer::PrecursorContext;
+
 /// Manifest file name of the Foundation model in `--predictor-models`.
 pub const FOUNDATION_MANIFEST: &str = "foundation.json";
 
@@ -271,11 +283,36 @@ pub struct Foundation {
     engine: Engine,
     featurizer: RedeemFoundationFeaturizer,
     rt_output: String,
+    ccs_output: String,
+    ms2_output: String,
+    /// Channels per cleavage of the MS2 output; the first four are b1, b2, y1, y2.
+    ms2_channels: usize,
     max_len: usize,
+    load_rt: bool,
+    load_ms2: bool,
+    nce: Option<f32>,
 }
 
+/// The Foundation MS2 head channels andes scores: b1, b2, y1, y2 of each cleavage, the first
+/// four channels of the head (then b-H2O, y-H2O, b-NH3, y-NH3, which andes does not use).
+/// Cleavage i holds b(i+1) and y(n-1-i), the same site-major layout as [`MS2_IONS`].
+const FOUNDATION_IONS: [Ion; 4] = MS2_IONS;
+
 impl Foundation {
+    /// RT only, without precursor context.
     pub fn new(dir: &Path, engine: Engine) -> Result<Self> {
+        Self::with(dir, engine, true, false, None)
+    }
+
+    /// `load_rt`/`load_ms2` choose the predictions served; `nce` is the run's collision energy
+    /// (unknown when `None`).
+    pub fn with(
+        dir: &Path,
+        engine: Engine,
+        load_rt: bool,
+        load_ms2: bool,
+        nce: Option<f32>,
+    ) -> Result<Self> {
         let session = engine.load(dir, FOUNDATION_MANIFEST)?;
         let extras = &session
             .manifest()
@@ -300,18 +337,75 @@ impl Foundation {
             .and_then(serde_json::Value::as_str)
             .unwrap_or("rt")
             .to_string();
-        if !session.output_names().iter().any(|n| n == &rt_output) {
+        let ccs_output = extras
+            .get("ccs_output")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("ccs")
+            .to_string();
+        let ms2_output = extras
+            .get("ms2_output")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("ms2")
+            .to_string();
+        let ms2_channels = num("ms2_channels", 8);
+        if load_ms2 && ms2_channels < FOUNDATION_IONS.len() {
             return Err(Error::ManifestInvalid(format!(
-                "Foundation output `{rt_output}` is not present in the model"
+                "Foundation ms2_channels {ms2_channels} < 4 (b1, b2, y1, y2)"
             )));
+        }
+        for out in [&rt_output, &ccs_output, &ms2_output] {
+            if !session.output_names().iter().any(|n| n == out) {
+                return Err(Error::ManifestInvalid(format!(
+                    "Foundation output `{out}` is not present in the model"
+                )));
+            }
         }
         Ok(Self {
             dir: dir.to_path_buf(),
             engine,
             featurizer: RedeemFoundationFeaturizer::new(config)?,
             rt_output,
+            ccs_output,
+            ms2_output,
+            ms2_channels,
+            load_rt,
+            load_ms2,
+            nce,
             max_len: config.max_sequence_len,
         })
+    }
+
+    /// RT and CCS of `forms`, one context each, from one forward pass.
+    pub fn rt_ccs(
+        &self,
+        s: &mut OnnxSession,
+        forms: &[&Form],
+        contexts: &[PrecursorContext],
+    ) -> Result<(Vec<f32>, Vec<f32>)> {
+        if forms.is_empty() {
+            return Ok((Vec::new(), Vec::new()));
+        }
+        let batch = self.featurizer.featurize_with_context(forms, contexts)?;
+        let out = s.run(&batch.inputs)?;
+        let rt = FoundationOnnx::output(&out, &self.rt_output)?;
+        let ccs = FoundationOnnx::output(&out, &self.ccs_output)?;
+        if rt.len() != forms.len() || ccs.len() != forms.len() {
+            return Err(Error::Inference(format!(
+                "Foundation output has {} RT / {} CCS values for {} peptides",
+                rt.len(),
+                ccs.len(),
+                forms.len()
+            )));
+        }
+        Ok((rt, ccs))
+    }
+
+    /// Monoisotopic precursor m/z of `f` at charge `z`.
+    pub fn precursor_mz(f: &Form, z: u8) -> Option<f32> {
+        let res: f64 = f.seq.chars().map(form::residue_mass).sum::<Option<f64>>()?;
+        let mods: f64 = f.mods.iter().map(|(_, m)| m.mono()).sum();
+        let z = f64::from(z.max(1));
+        Some(((res + mods + form::H2O + z * form::PROTON) / z) as f32)
     }
 
     fn encodable(&self, f: &Form) -> bool {
@@ -328,16 +422,20 @@ impl Predictor for Foundation {
         "foundation"
     }
     fn ions(&self) -> &[Ion] {
-        &[]
+        if self.load_ms2 {
+            &FOUNDATION_IONS
+        } else {
+            &[]
+        }
     }
     fn has_rt(&self) -> bool {
-        true
+        self.load_rt
     }
     fn supports_rt(&self, f: &Form) -> bool {
-        self.encodable(f)
+        self.load_rt && self.encodable(f)
     }
-    fn supports_ms2(&self, _: &Form, _: u8) -> bool {
-        false
+    fn supports_ms2(&self, f: &Form, z: u8) -> bool {
+        self.load_ms2 && z > 0 && f.seq.len() >= 2 && self.encodable(f)
     }
     fn batch_key(&self, _: &Form) -> usize {
         0
@@ -346,25 +444,45 @@ impl Predictor for Foundation {
         Ok(vec![self.engine.load(&self.dir, FOUNDATION_MANIFEST)?])
     }
     fn rt(&self, s: &mut [OnnxSession], forms: &[&Form]) -> Result<Vec<f32>> {
-        if forms.is_empty() {
+        let ctx = vec![PrecursorContext::default(); forms.len()];
+        Ok(self.rt_ccs(&mut s[0], forms, &ctx)?.0)
+    }
+    fn ms2(&self, s: &mut [OnnxSession], items: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
+        if items.is_empty() {
             return Ok(Vec::new());
         }
-        let batch = self.featurizer.featurize_forms(forms)?;
+        let forms: Vec<&Form> = items.iter().map(|(f, _)| *f).collect();
+        let ctx: Vec<PrecursorContext> = items
+            .iter()
+            .map(|&(f, z)| PrecursorContext {
+                charge: Some(i32::from(z)),
+                precursor_mz: Self::precursor_mz(f, z),
+                nce: self.nce,
+                instrument_id: None,
+            })
+            .collect();
+        let batch = self.featurizer.featurize_with_context(&forms, &ctx)?;
         let out = s[0].run(&batch.inputs)?;
-        let rt = FoundationOnnx::output(&out, &self.rt_output)?;
-        if rt.len() != forms.len() {
+        let ms2 = FoundationOnnx::output(&out, &self.ms2_output)?;
+        let c = self.ms2_channels;
+        let rows = self.max_len - 1;
+        if ms2.len() != items.len() * rows * c {
             return Err(Error::Inference(format!(
-                "Foundation RT output has {} values for {} peptides",
-                rt.len(),
-                forms.len()
+                "Foundation MS2 output has {} values, expected {} x {rows} x {c}",
+                ms2.len(),
+                items.len()
             )));
         }
-        Ok(rt)
-    }
-    fn ms2(&self, _: &mut [OnnxSession], _: &[(&Form, u8)]) -> Result<Vec<Vec<f32>>> {
-        Err(Error::Inference(
-            "Foundation MS2 is not wired into andes yet".into(),
-        ))
+        Ok(items
+            .iter()
+            .enumerate()
+            .map(|(i, (f, _))| {
+                let block = &ms2[i * rows * c..(i + 1) * rows * c];
+                (0..f.seq.len() - 1)
+                    .flat_map(|k| block[k * c..k * c + FOUNDATION_IONS.len()].iter().copied())
+                    .collect()
+            })
+            .collect())
     }
 }
 

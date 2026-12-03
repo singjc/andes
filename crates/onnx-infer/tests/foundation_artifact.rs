@@ -6,8 +6,8 @@
 
 use onnx_infer::predictors::form::{parse_peptide, Form};
 use onnx_infer::predictors::{
-    Engine, Foundation, FoundationFeaturizer, Predictor, RedeemFoundationFeaturizer,
-    FOUNDATION_MANIFEST,
+    Engine, Foundation, FoundationFeaturizer, PrecursorContext, Predictor,
+    RedeemFoundationFeaturizer, FOUNDATION_MANIFEST,
 };
 use onnx_infer::{BackendKind, BackendOptions};
 
@@ -56,6 +56,35 @@ fn featurizer_emits_the_foundation_contract() {
 }
 
 #[test]
+fn instrument_id_zero_is_unknown() {
+    let f = RedeemFoundationFeaturizer::new(Default::default()).unwrap();
+    let pep = form("K.PEPTIDEK.A");
+    let get = |ctx: PrecursorContext| {
+        let b = f.featurize_with_context(&[&pep], &[ctx]).unwrap();
+        let v = |n: &str| b.inputs.iter().find(|t| t.name == n).unwrap().data.clone();
+        (
+            v("instrument_ids"),
+            v("instrument_present"),
+            v("charge"),
+            v("charge_present"),
+        )
+    };
+    let unknown = get(PrecursorContext::default());
+    assert_eq!(unknown, (vec![0.0], vec![0.0], vec![0.0], vec![0.0]));
+    let zero = get(PrecursorContext {
+        instrument_id: Some(0),
+        ..Default::default()
+    });
+    assert_eq!(zero, unknown, "instrument id 0 must encode as unknown");
+    let known = get(PrecursorContext {
+        instrument_id: Some(3),
+        charge: Some(2),
+        ..Default::default()
+    });
+    assert_eq!(known, (vec![3.0], vec![1.0], vec![2.0], vec![1.0]));
+}
+
+#[test]
 fn foundation_artifact_predicts_rt() {
     let Some(onnx) = std::env::var_os("ANDES_FOUNDATION_ONNX") else {
         eprintln!("skipped: set ANDES_FOUNDATION_ONNX to run the Foundation artifact test");
@@ -73,6 +102,10 @@ fn foundation_artifact_predicts_rt() {
     let kind = match std::env::var("ANDES_FOUNDATION_BACKEND").as_deref() {
         Ok("ort") => BackendKind::Ort,
         _ => BackendKind::Tract,
+    };
+    let engine_of = || Engine {
+        kind,
+        opts: BackendOptions::default(),
     };
     let engine = Engine {
         kind,
@@ -99,5 +132,20 @@ fn foundation_artifact_predicts_rt() {
             f.seq
         );
     }
+    let ctx = vec![PrecursorContext::default(); 3];
+    let (rt, ccs) = p.rt_ccs(&mut s[0], &refs, &ctx).unwrap();
+    assert_eq!(rt, batch);
+    assert!(ccs.iter().all(|v| v.is_finite()), "{ccs:?}");
+    let ms2p = Foundation::with(dir.path(), engine_of(), false, true, Some(30.0)).unwrap();
+    let mut s2 = ms2p.sessions().unwrap();
+    let items: Vec<(&Form, u8)> = refs.iter().map(|f| (*f, 2u8)).collect();
+    let ms2 = ms2p.ms2(&mut s2, &items).expect("MS2");
+    for ((f, _), v) in items.iter().zip(&ms2) {
+        assert_eq!(v.len(), (f.seq.len() - 1) * 4, "{}", f.seq);
+        assert!(v.iter().all(|x| x.is_finite()));
+        assert!(v.iter().any(|x| *x > 0.0), "{}: all-zero MS2", f.seq);
+    }
+    eprintln!("Foundation MS2[0][..8]: {:?}", &ms2[0][..8]);
     eprintln!("Foundation RT: {batch:?}");
+    eprintln!("Foundation CCS: {ccs:?}");
 }

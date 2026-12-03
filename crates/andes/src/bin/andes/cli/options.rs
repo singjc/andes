@@ -815,7 +815,7 @@ pub(crate) struct SearchArgs {
     /// Predicted features added to the PIN, comma-separated
     ///
     /// Predicted retention times are calibrated to the observed ones per input file.
-    /// peptdeep-ms2, peptdeep-rt, deeplc-rt and foundation-rt load exported ONNX models from
+    /// peptdeep-ms2, peptdeep-rt, deeplc-rt, foundation-rt and foundation-ms2 load exported ONNX models from
     /// --predictor-models and fail at start-up when a model file is missing. With --xl and an
     /// MS-cleavable linker, ms2 adds to <base>.xl.pin the andes-ms2 similarity of each
     /// peptide's fragments that do not carry the link; the other features do not apply.
