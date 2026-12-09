@@ -38,6 +38,7 @@ use crate::dia::rt::{PinTable, PredictedMs2, NONE};
 
 mod anchor;
 mod mixture;
+mod peaks;
 mod quantity;
 use quantity::row_quantity;
 #[cfg(test)]
@@ -111,7 +112,7 @@ const QUANT_HALF_CYCLES_FALLBACK: usize = 3;
 /// Confident targets with a measurable peak a run needs to learn its peak width.
 const QUANT_WIDTH_MIN_TARGETS: usize = 50;
 
-pub(crate) const COLUMNS: [&str; 27] = [
+pub(crate) const COLUMNS: [&str; 37] = [
     "p2_llr",
     "p2_llr2",
     "p2_z",
@@ -139,7 +140,43 @@ pub(crate) const COLUMNS: [&str; 27] = [
     "p2_dia_llr",
     "p2_rt_pred_err",
     "p2_ok",
+    "mt_z_med",
+    "mt_z_trim",
+    "mt_n_z2",
+    "mt_n_z3",
+    "mt_loo_med",
+    "mt_loo_n",
+    "mt_cos",
+    "mt_dom",
+    "mt_llr",
+    "mt_coel",
 ];
+
+/// Index of the first matched-filter column ([`peaks::MT_COLUMNS`]) in [`COLUMNS`].
+const MT_FIRST: usize = 27;
+
+/// EXPERIMENT (do not merge): `ANDES_EXP_MULTIPEAK=1` offers each nominee up to
+/// [`peaks::MAX_PEAKS`] consensus peaks besides its presence-LLR apex and keeps the one a
+/// per-run, cross-fitted linear discriminant scores highest (confident targets' peak at their
+/// nominating scan against every decoy candidate), targets and decoys alike.
+pub(crate) fn exp_multipeak() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("ANDES_EXP_MULTIPEAK").is_ok_and(|v| v == "1"))
+}
+
+/// Columns of the selector, then the RT error over the run's RT spread and its square.
+const SELECTOR_COLUMNS: [&str; 24] = [
+    "p2_llr", "p2_z", "p2_gap", "p2_n6", "p2_nall", "p2_any6", "p2_expl", "p2_angle", "p2_cor",
+    "p2_cor6", "p2_apex", "p2_lsum3", "p2_logI", "p2_width", "mt_z_med", "mt_z_trim", "mt_n_z2",
+    "mt_n_z3", "mt_loo_med", "mt_loo_n", "mt_cos", "mt_dom", "mt_llr", "mt_coel",
+];
+const SELECTOR_DIM: usize = SELECTOR_COLUMNS.len() + 2;
+/// Positives and negatives each fold of the selector needs; with fewer the run keeps the
+/// presence-LLR apex.
+const SELECTOR_MIN_ROWS: f64 = 50.0;
+/// A confident target's candidate within this many cycles of its nominating scan is its
+/// positive.
+const SELECTOR_POSITIVE_REACH: usize = 2;
 
 /// One nominated precursor of one run.
 #[derive(Clone, Debug)]
@@ -724,6 +761,7 @@ pub(crate) fn exp_peak_prior() -> bool {
     *ON.get_or_init(|| std::env::var("ANDES_EXP_PEAK_PRIOR").is_ok_and(|v| v == "1"))
 }
 
+#[cfg(test)]
 fn row_features_prior(
     w: &Window,
     win_scans: &[u32],
@@ -733,17 +771,28 @@ fn row_features_prior(
     rt_cal: f64,
     prior_sigma: Option<f64>,
 ) -> RowFeatures {
+    let lc = presence_llr(n, t, terms);
+    let cs = presence_apex(w, t, &lc, rt_cal, prior_sigma);
+    row_features_at(w, win_scans, n, t, terms, rt_cal, &lc, cs)
+}
+
+/// Presence log-likelihood ratio of each traced cycle (−∞ outside the run).
+fn presence_llr(n: &Nominee, t: &Trace, terms: &[(f64, f64); TOP_IONS]) -> [f64; CYCLES] {
     let nj = n.ions.len();
-    let wt: Vec<f64> = n.ions.iter().map(|i| f64::from(i.1)).collect();
-    let pres = |k: usize, j: usize| t.x[k][j] > 0.0;
     let mut lc = [f64::NEG_INFINITY; CYCLES];
     for (k, l) in lc.iter_mut().enumerate() {
         if t.valid[k] {
             *l = (0..nj)
-                .map(|j| if pres(k, j) { terms[j].0 } else { terms[j].1 })
+                .map(|j| if t.x[k][j] > 0.0 { terms[j].0 } else { terms[j].1 })
                 .sum();
         }
     }
+    lc
+}
+
+/// The cycle of the highest presence LLR (plus the RT prior with `prior_sigma`), the first on
+/// ties.
+fn presence_apex(w: &Window, t: &Trace, lc: &[f64; CYCLES], rt_cal: f64, prior_sigma: Option<f64>) -> usize {
     let prior = |k: usize| match prior_sigma {
         Some(s) if s > 0.0 && t.valid[k] => -0.5 * ((t.rt(w, k) - rt_cal) / s).powi(2),
         _ => 0.0,
@@ -754,6 +803,183 @@ fn row_features_prior(
             cs = k;
         }
     }
+    cs
+}
+
+/// One candidate cycle of a nominee: the cycle, its peak bounds (exclusive end) and the
+/// peak's summed co-elution.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Candidate {
+    cycle: usize,
+    bounds: (usize, usize),
+    coel: f64,
+}
+
+/// The presence-LLR apex `cs0` first, then up to `extra` consensus peaks by co-elution
+/// (others than `cs0`). The apex takes the bounds of the best consensus peak that holds it,
+/// or apex − 1 .. apex + 2 without one.
+fn candidates(t: &Trace, nj: usize, cs0: usize, extra: usize) -> Vec<Candidate> {
+    let found = peaks::peaks(&t.x, &t.valid, nj);
+    let first = match found.iter().find(|p| p.lo <= cs0 && cs0 <= p.hi) {
+        Some(p) => Candidate {
+            cycle: cs0,
+            bounds: (p.lo, p.hi + 1),
+            coel: p.coel,
+        },
+        None => {
+            let (a, b) = peaks::core(cs0, cs0, cs0, CYCLES);
+            Candidate {
+                cycle: cs0,
+                bounds: (cs0.saturating_sub(1), (cs0 + 2).min(CYCLES)),
+                coel: peaks::coelution(&t.x, &t.valid, nj, a, b),
+            }
+        }
+    };
+    let mut out = vec![first];
+    out.extend(
+        found
+            .iter()
+            .filter(|p| p.apex != cs0)
+            .take(extra)
+            .map(|p| Candidate {
+                cycle: p.apex,
+                bounds: (p.lo, p.hi + 1),
+                coel: p.coel,
+            }),
+    );
+    out
+}
+
+/// Pass-2 columns of a nominee at a candidate, with the matched-filter columns.
+#[allow(clippy::too_many_arguments)]
+fn features_at(
+    w: &Window,
+    win_scans: &[u32],
+    n: &Nominee,
+    t: &Trace,
+    terms: &[(f64, f64); TOP_IONS],
+    rt_cal: f64,
+    lc: &[f64; CYCLES],
+    c: &Candidate,
+    floor: f64,
+) -> RowFeatures {
+    let mut f = row_features_at(w, win_scans, n, t, terms, rt_cal, lc, c.cycle);
+    let pred: Vec<f32> = n.ions.iter().map(|i| i.1).collect();
+    let mt = peaks::mt_features(&t.x, &t.valid, n.ions.len(), &pred, c.cycle, c.bounds, c.coel, floor);
+    for (i, v) in mt.iter().enumerate() {
+        f.vals[MT_FIRST + i] = *v as f32;
+    }
+    f
+}
+
+/// The selector's row of a candidate's columns: [`SELECTOR_COLUMNS`], then |RT error| over the
+/// run's RT spread and its square.
+fn selector_row(vals: &[f32; COLUMNS.len()], rt_sigma: f64) -> [f64; SELECTOR_DIM] {
+    let mut x = [0.0; SELECTOR_DIM];
+    for (i, name) in SELECTOR_COLUMNS.iter().enumerate() {
+        let v = f64::from(vals[col_ix(name)]);
+        x[i] = if v.is_finite() { v } else { 0.0 };
+    }
+    let r = f64::from(vals[col_ix("p2_rterr")]) / rt_sigma.max(DIV_EPS);
+    let r = if r.is_finite() { r } else { 0.0 };
+    x[SELECTOR_COLUMNS.len()] = r;
+    x[SELECTOR_COLUMNS.len() + 1] = r * r;
+    x
+}
+
+/// The selector of a run (`ANDES_EXP_MULTIPEAK=1`): one Fisher discriminant per composition
+/// fold ([`peaks::fold_of`]), fitted on that fold's confident targets (their candidate nearest
+/// the nominating scan, within [`SELECTOR_POSITIVE_REACH`] cycles) against every candidate of
+/// its decoys. A nominee is scored by the other fold's model. `None`, logged, when a fold has
+/// too few rows or a singular fit.
+#[allow(clippy::too_many_arguments)]
+fn fit_selector(
+    run: usize,
+    wins: &[(&Vec<u32>, Window)],
+    by_win: &[Vec<usize>],
+    refs: &[&Nominee],
+    rt_cal: &[f64],
+    shift: f64,
+    terms: &[(f64, f64); TOP_IONS],
+    floor: f64,
+    rt_sigma: f64,
+) -> Option<[Vec<f64>; 2]> {
+    let per_win: Vec<[peaks::Moments; 2]> = by_win
+        .par_iter()
+        .enumerate()
+        .map(|(w, ks)| {
+            let (scans, win) = &wins[w];
+            let mut m = [peaks::Moments::new(SELECTOR_DIM), peaks::Moments::new(SELECTOR_DIM)];
+            for &k in ks.iter().filter(|&&k| confident(refs[k]) || null_member(refs[k])) {
+                let n = refs[k];
+                let t = trace(win, n, rt_cal[k], shift);
+                let lc = presence_llr(n, &t, terms);
+                let cs0 = presence_apex(win, &t, &lc, rt_cal[k], None);
+                let cands = candidates(&t, n.ions.len(), cs0, peaks::MAX_PEAKS);
+                let fold = peaks::fold_of(&n.seq);
+                if confident(n) {
+                    let near = (0..CYCLES).filter(|&c| t.valid[c]).min_by(|&a, &b| {
+                        (t.rt(win, a) - n.apex_rt)
+                            .abs()
+                            .total_cmp(&(t.rt(win, b) - n.apex_rt).abs())
+                    });
+                    let pos = near.and_then(|near| {
+                        cands
+                            .iter()
+                            .filter(|c| c.cycle.abs_diff(near) <= SELECTOR_POSITIVE_REACH)
+                            .min_by_key(|c| c.cycle.abs_diff(near))
+                    });
+                    if let Some(c) = pos {
+                        let f = features_at(win, scans, n, &t, terms, rt_cal[k], &lc, c, floor);
+                        m[fold].push(true, &selector_row(&f.vals, rt_sigma));
+                    }
+                } else {
+                    for c in &cands {
+                        let f = features_at(win, scans, n, &t, terms, rt_cal[k], &lc, c, floor);
+                        m[fold].push(false, &selector_row(&f.vals, rt_sigma));
+                    }
+                }
+            }
+            m
+        })
+        .collect();
+    let mut m = [peaks::Moments::new(SELECTOR_DIM), peaks::Moments::new(SELECTOR_DIM)];
+    for pw in &per_win {
+        m[0].add(&pw[0]);
+        m[1].add(&pw[1]);
+    }
+    let fits = [m[0].fit(SELECTOR_MIN_ROWS), m[1].fit(SELECTOR_MIN_ROWS)];
+    log::info!(
+        target: "dia",
+        "pass 2 multipeak, run {run}: selector folds {:.0}/{:.0} and {:.0}/{:.0} positives/negatives, {}",
+        m[0].n[1],
+        m[0].n[0],
+        m[1].n[1],
+        m[1].n[0],
+        if fits.iter().all(Option::is_some) { "fitted" } else { "not fitted: the presence-LLR apex stays" }
+    );
+    match fits {
+        [Some(a), Some(b)] => Some([a, b]),
+        _ => None,
+    }
+}
+
+/// Pass-2 columns at the traced cycle `cs`, from the presence LLR `lc` of every cycle; the
+/// matched-filter columns stay 0.
+#[allow(clippy::too_many_arguments)]
+fn row_features_at(
+    w: &Window,
+    win_scans: &[u32],
+    n: &Nominee,
+    t: &Trace,
+    terms: &[(f64, f64); TOP_IONS],
+    rt_cal: f64,
+    lc: &[f64; CYCLES],
+    cs: usize,
+) -> RowFeatures {
+    let nj = n.ions.len();
+    let wt: Vec<f64> = n.ions.iter().map(|i| f64::from(i.1)).collect();
+    let pres = |k: usize, j: usize| t.x[k][j] > 0.0;
     let best = lc[cs];
     let vk: Vec<usize> = (0..CYCLES).filter(|&k| t.valid[k]).collect();
     let vm = vk.len().max(1) as f64;
@@ -1126,29 +1352,50 @@ pub(crate) fn extract(
             }
         }
         let shift = 1.0 + shift_ppm.get(run).copied().unwrap_or(0.0) * 1e-6;
-        let per_win_rates: Vec<(Rates, Vec<usize>)> = by_win
+        let per_win_rates: Vec<(Rates, Vec<usize>, peaks::NoiseHist)> = by_win
             .par_iter()
             .enumerate()
             .map(|(w, ks)| {
                 let mut r = Rates::default();
                 let mut widths = Vec::new();
+                let mut noise = peaks::NoiseHist::default();
                 for &k in ks.iter().filter(|&&k| confident(refs[k]) || null_member(refs[k])) {
                     let t = trace(&wins[w].1, refs[k], rt_cal[k], shift);
                     r.add(&collect_rates(&wins[w].1, refs[k], &t));
                     if confident(refs[k]) {
                         widths.extend(half_max_width(&wins[w].1, refs[k], &t));
                     }
+                    if null_member(refs[k]) {
+                        for (xk, _) in t.x.iter().zip(&t.valid).filter(|(_, v)| **v) {
+                            for &v in &xk[..refs[k].ions.len()] {
+                                noise.push(v);
+                            }
+                        }
+                    }
                 }
-                (r, widths)
+                (r, widths, noise)
             })
             .collect();
         let mut widths: Vec<usize> = Vec::new();
-        let rates = per_win_rates.iter().fold(Rates::default(), |mut a, (b, wb)| {
+        let mut noise = peaks::NoiseHist::default();
+        let rates = per_win_rates.iter().fold(Rates::default(), |mut a, (b, wb, nb)| {
             a.add(b);
             widths.extend(wb);
+            noise.add(nb);
             a
         });
         let terms = rates.terms();
+        let floor = noise.median().unwrap_or(1.0);
+        log::info!(
+            target: "dia",
+            "pass 2 matched filter, run {run}: chance-peak intensity {floor:.4e} (median of {} decoy trace peaks)",
+            noise.count()
+        );
+        let selector = if exp_multipeak() {
+            fit_selector(run, &wins, &by_win, &refs, &rt_cal, shift, &terms, floor, rt_sigma)
+        } else {
+            None
+        };
         let n_widths = widths.len();
         let half = quant_half_cycles(&mut widths);
         if n_widths >= QUANT_WIDTH_MIN_TARGETS {
@@ -1164,6 +1411,7 @@ pub(crate) fn extract(
                  confident targets with a peak, {QUANT_WIDTH_MIN_TARGETS} needed)"
             );
         }
+        let chosen_other = std::sync::atomic::AtomicUsize::new(0);
         let per_win: Vec<WindowRows> = by_win
             .par_iter()
             .enumerate()
@@ -1177,7 +1425,30 @@ pub(crate) fn extract(
                     .map(|(pos, &k)| {
                         let t = trace(win, refs[k], rt_cal[k], shift);
                         let prior_sigma = exp_peak_prior().then_some(rt_sigma);
-                        let mut f = row_features_prior(win, scans, refs[k], &t, &terms, rt_cal[k], prior_sigma);
+                        let n = refs[k];
+                        let lc = presence_llr(n, &t, &terms);
+                        let cs0 = presence_apex(win, &t, &lc, rt_cal[k], prior_sigma);
+                        let extra = if selector.is_some() { peaks::MAX_PEAKS } else { 0 };
+                        let cands = candidates(&t, n.ions.len(), cs0, extra);
+                        let mut f = features_at(win, scans, n, &t, &terms, rt_cal[k], &lc, &cands[0], floor);
+                        if let Some(models) = &selector {
+                            let wv = &models[1 - peaks::fold_of(&n.seq)];
+                            let score = |f: &RowFeatures| -> f64 {
+                                selector_row(&f.vals, rt_sigma).iter().zip(wv).map(|(a, b)| a * b).sum()
+                            };
+                            let mut best = score(&f);
+                            for c in &cands[1..] {
+                                let g = features_at(win, scans, n, &t, &terms, rt_cal[k], &lc, c, floor);
+                                let s = score(&g);
+                                if s > best {
+                                    best = s;
+                                    f = g;
+                                }
+                            }
+                            if f.apex != cs0 {
+                                chosen_other.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            }
+                        }
                         (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
                         if !refs[k].decoy {
                             let (own, own_window) = (&f.quant, f.quant_window.as_ref());
@@ -1239,6 +1510,14 @@ pub(crate) fn extract(
             }
         }
         drop(per_win);
+        if selector.is_some() {
+            log::info!(
+                target: "dia",
+                "pass 2 multipeak, run {run}: {} of {} nominees keep another peak than their presence-LLR apex",
+                chosen_other.load(std::sync::atomic::Ordering::Relaxed),
+                idx.len()
+            );
+        }
         log::info!(
             target: "dia",
             "pass 2 mixture, run {run}: {mixed_rows} target rows with a quantity window in {} \
