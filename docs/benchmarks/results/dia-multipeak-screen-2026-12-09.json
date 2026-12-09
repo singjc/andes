@@ -1,0 +1,142 @@
+{
+ "_provenance": "Target-only screen of the exp/dia-multipeak candidate set on the e71 trace dump (exp/peak-diag 62e0768d, control apex), December 9, 2026. Slurm job 50658091 on hl-codon-cn-104, script sha256 8150733d7d96. Dump holds targets only: no false-discovery measurement; agreement with DIA-NN is not identity truth.",
+ "command": "python3 docs/benchmarks/dia/proteobench_astral/multipeak_screen.py pk_dg_ST/q pk_c36_ST/q pk_c36_ST/fin_s42/ST.dia_quant.parquet diann_ST/report.parquet",
+ "runtime": {
+  "python": "3.11.15",
+  "numpy": "2.4.6",
+  "pandas": "2.3.3",
+  "pyarrow": "26.0.1"
+ },
+ "definitions": {
+  "rows_inside": "dumped DIA-NN 1 % target rows whose DIA-NN RT lies inside the traced cycles",
+  "apex_same": "presence-LLR apex within 2 cycles of DIA-NN RT",
+  "any_candidate_same": "one of the up to 5 candidates (apex + 4 consensus peaks) within 2 cycles",
+  "rule_*": "rows a single fixed rule moves onto (rescued) or off (lost) DIA-NN's peak against the apex"
+ },
+ "studies": {
+  "di15": {
+   "all": {
+    "rows_inside": 109442,
+    "apex_same": 95032,
+    "any_candidate_same": 103634,
+    "wrong_apex_rescuable": 8602,
+    "wrong_apex": 14410,
+    "median_candidates": 5.0,
+    "rule_best_coelution": {
+     "rescued": 1607,
+     "lost": 16158
+    },
+    "rule_best_mt_llr": {
+     "rescued": 6584,
+     "lost": 7201
+    },
+    "rule_consensus_top1": {
+     "rescued": 4930,
+     "lost": 20903
+    }
+   },
+   "reported": {
+    "rows_inside": 86295,
+    "apex_same": 81204,
+    "any_candidate_same": 84936,
+    "wrong_apex_rescuable": 3732,
+    "wrong_apex": 5091,
+    "median_candidates": 5.0,
+    "rule_best_coelution": {
+     "rescued": 283,
+     "lost": 10399
+    },
+    "rule_best_mt_llr": {
+     "rescued": 3421,
+     "lost": 4004
+    },
+    "rule_consensus_top1": {
+     "rescued": 3001,
+     "lost": 13860
+    }
+   },
+   "missed": {
+    "rows_inside": 23147,
+    "apex_same": 13828,
+    "any_candidate_same": 18698,
+    "wrong_apex_rescuable": 4870,
+    "wrong_apex": 9319,
+    "median_candidates": 5.0,
+    "rule_best_coelution": {
+     "rescued": 1324,
+     "lost": 5759
+    },
+    "rule_best_mt_llr": {
+     "rescued": 3163,
+     "lost": 3197
+    },
+    "rule_consensus_top1": {
+     "rescued": 1929,
+     "lost": 7043
+    }
+   }
+  },
+  "m9": {
+   "all": {
+    "rows_inside": 189675,
+    "apex_same": 169232,
+    "any_candidate_same": 181515,
+    "wrong_apex_rescuable": 12283,
+    "wrong_apex": 20443,
+    "median_candidates": 5.0,
+    "rule_best_coelution": {
+     "rescued": 2135,
+     "lost": 26412
+    },
+    "rule_best_mt_llr": {
+     "rescued": 9144,
+     "lost": 18461
+    },
+    "rule_consensus_top1": {
+     "rescued": 8669,
+     "lost": 39180
+    }
+   },
+   "reported": {
+    "rows_inside": 163079,
+    "apex_same": 152281,
+    "any_candidate_same": 160030,
+    "wrong_apex_rescuable": 7749,
+    "wrong_apex": 10798,
+    "median_candidates": 5.0,
+    "rule_best_coelution": {
+     "rescued": 695,
+     "lost": 18863
+    },
+    "rule_best_mt_llr": {
+     "rescued": 6851,
+     "lost": 12776
+    },
+    "rule_consensus_top1": {
+     "rescued": 6670,
+     "lost": 29498
+    }
+   },
+   "missed": {
+    "rows_inside": 26596,
+    "apex_same": 16951,
+    "any_candidate_same": 21485,
+    "wrong_apex_rescuable": 4534,
+    "wrong_apex": 9645,
+    "median_candidates": 5.0,
+    "rule_best_coelution": {
+     "rescued": 1440,
+     "lost": 7549
+    },
+    "rule_best_mt_llr": {
+     "rescued": 2293,
+     "lost": 5685
+    },
+    "rule_consensus_top1": {
+     "rescued": 1999,
+     "lost": 9682
+    }
+   }
+  }
+ }
+}
