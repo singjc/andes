@@ -3,7 +3,7 @@
 #   Pass 2 writes every candidate peak of every nominee (ANDES_EXP_CAND_DUMP); the per-run selector
 #   stays off (ANDES_EXP_MULTIPEAK=0), so the searches' own outputs are the main-branch rows plus the
 #   ten mt_* columns. peak_choice_screen.py (exp/trace-align) then ranks peak-choice rules, decoys included.
-#   build | search (1-12: study x run) | screen (1-2: study)
+#   build | search (1-12: study x run) | screen (1-2: study) | ent_search (1-3) | ent_screen
 set -uo pipefail
 STAGE=$1
 ROOT=/hps/nobackup/juan/pride/reanalysis
@@ -51,4 +51,15 @@ screen)
   ST=${STUDIES[$i]}; O=$R/pk_cd_$ST
   /usr/bin/time -v -o $O/screen.time $PY $S/ta/peak_choice_screen.py $O/dump $R/diann_$ST/report.parquet $O/peak_choice_screen.json > $O/screen.log 2>&1
   RC=$?; echo "screen $ST rc=$RC"; tail -8 $O/screen.log; grep -E "Elapsed|Maximum" $O/screen.time; exit $RC ;;
+ent_search)
+  DATA=$W/2026-11-17_01_test_dia-gap/data; FAE=$DATA/fasta/ProteoBenchFASTA_Entrapment_Human_with_contaminants_entrapment_pep.fasta
+  O=$S/peak-recovery/ent-v2/cd; raw=$(printf '%02d' $((i + 1))); RUN=LFQ_Astral_DIA_15min_50ng_Human_$raw; mkdir -p $O/dump; cd $O
+  export ANDES_EXP_CAND_DUMP=$O/dump/run$raw
+  /usr/bin/time -v -o run$raw.time $A --spectrum $DATA/mzml/$RUN.mzML --database $FAE --enzyme nocleavage --fixed-mods "Carbamidomethyl (C)" --variable-mods "" \
+    --charge 1..4 --min-length 7 --max-length 30 --dia --model hcd_astral_tryp --predict rt,ms2 --rescore --threads 14 --quant-dir $O/q --output-pin $O/run$raw.pin > run$raw.log 2>&1
+  RC=$?; echo "ent search $RUN rc=$RC"; grep -E "ERROR|panicked|candidate dump" run$raw.log | cut -c1-220 | head -8; grep -E "Elapsed|Maximum" run$raw.time; exit $RC ;;
+ent_screen)
+  O=$S/peak-recovery/ent-v2/cd
+  /usr/bin/time -v -o $O/screen.time $PY $S/ta/peak_choice_screen.py $O/dump - $O/peak_choice_screen.json "$O/run*.pin" _p_target > $O/screen.log 2>&1
+  RC=$?; echo "ent screen rc=$RC"; tail -6 $O/screen.log; grep -E "Elapsed|Maximum" $O/screen.time; exit $RC ;;
 esac
