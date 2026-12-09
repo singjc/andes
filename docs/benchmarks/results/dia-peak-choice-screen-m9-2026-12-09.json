@@ -1,0 +1,86 @@
+{
+ "names": [
+  "p2_llr",
+  "p2_llr2",
+  "p2_z",
+  "p2_gap",
+  "p2_n6",
+  "p2_nall",
+  "p2_any6",
+  "p2_expl",
+  "p2_angle",
+  "p2_cor",
+  "p2_cor6",
+  "p2_apex",
+  "p2_lsum3",
+  "p2_logI",
+  "p2_width",
+  "p2_rterr",
+  "p2_ms1_log",
+  "p2_ms1_iso",
+  "p2_ms1_off",
+  "p2_ms1_corr",
+  "p2_dia_llr",
+  "p2_rt_pred_err",
+  "mt_z_med",
+  "mt_z_trim",
+  "mt_n_z2",
+  "mt_n_z3",
+  "mt_loo_med",
+  "mt_loo_n",
+  "mt_cos",
+  "mt_dom",
+  "mt_llr",
+  "mt_coel",
+  "abs_rterr",
+  "rterr2"
+ ],
+ "nominees": 6159553,
+ "runs": {},
+ "arms": {
+  "apex": {
+   "accepted_1pct": 81554,
+   "per_run": {
+    "M9_250pg_Condition_A_REP1": 12853,
+    "M9_250pg_Condition_A_REP2": 13534,
+    "M9_250pg_Condition_A_REP3": 13575,
+    "M9_250pg_Condition_B_REP1": 13473,
+    "M9_250pg_Condition_B_REP2": 13786,
+    "M9_250pg_Condition_B_REP3": 14333
+   },
+   "in_diann_1pct": 79587,
+   "on_diann_peak": 75803,
+   "accepted_off_apex": 0
+  },
+  "ssl_max": {
+   "accepted_1pct": 87581,
+   "per_run": {
+    "M9_250pg_Condition_A_REP1": 14100,
+    "M9_250pg_Condition_A_REP2": 14267,
+    "M9_250pg_Condition_A_REP3": 14257,
+    "M9_250pg_Condition_B_REP1": 14441,
+    "M9_250pg_Condition_B_REP2": 15281,
+    "M9_250pg_Condition_B_REP3": 15235
+   },
+   "in_diann_1pct": 85412,
+   "on_diann_peak": 83991,
+   "accepted_off_apex": 20367
+  },
+  "sel_pooled": {
+   "accepted_1pct": 75822,
+   "per_run": {
+    "M9_250pg_Condition_A_REP1": 12222,
+    "M9_250pg_Condition_A_REP2": 12633,
+    "M9_250pg_Condition_A_REP3": 12518,
+    "M9_250pg_Condition_B_REP1": 12311,
+    "M9_250pg_Condition_B_REP2": 12881,
+    "M9_250pg_Condition_B_REP3": 13257
+   },
+   "in_diann_1pct": 73893,
+   "on_diann_peak": 72780,
+   "accepted_off_apex": 26314
+  }
+ },
+ "diann_targets_nominated": 213220,
+ "apex_on_diann_peak": 172694
+}

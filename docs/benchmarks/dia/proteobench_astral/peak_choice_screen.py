@@ -20,6 +20,7 @@ Arms:
   apex        candidate 0 only (the production choice).
   ssl_max     every candidate scored by the discriminant, the best per nominee kept, in
               training and in testing (targets and decoys alike, mProphet's peak-group rule).
+  ssl_max_run ssl_max fitted on each run alone, as pass 2 of a single search could do it.
   sel_pooled  the previous selector (confident targets' candidate within 2 cycles of the
               nominating scan against every decoy candidate) fitted on all the study's runs
               together instead of one run, then scored like apex.
@@ -177,6 +178,13 @@ def main():
     arms = {}
     arms["apex"] = ssl(x, owner, decoy, fold, p2llr, allowed & (cidx == 0), "apex")
     arms["ssl_max"] = ssl(x, owner, decoy, fold, p2llr, allowed, "ssl_max")
+    run_codes = pd.factorize(nom.run)[0]
+    sr, pr = np.full(len(nom), -np.inf), np.full(len(nom), -1)
+    for r in np.unique(run_codes):
+        s, p = ssl(x, owner, decoy, fold, p2llr, allowed & (run_codes[owner] == r), f"ssl_max_run{r}")
+        m = run_codes == r
+        sr[m], pr[m] = s[m], p[m]
+    arms["ssl_max_run"] = (sr, pr)
     conf = keep & ~decoy & (nom.dia_llr.to_numpy() > CONFIDENT_LLR)
     sel_pick = np.full(len(nom), -1)
     for f in range(FOLDS):
