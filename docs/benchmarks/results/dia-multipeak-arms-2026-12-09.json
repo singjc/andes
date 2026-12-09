@@ -1,0 +1,793 @@
+{
+ "_provenance": "exp/dia-multipeak arms against the control pk_c36 (70fbf462, RT prior off), December 9, 2026. Full search, quant extract (transfer), finalize seeds 42/1/2, rt_norm stable0.5, paired_quant, id_compare, apex_agree, and actual-report entrapment on ProteoBench Astral 50 ng (r = 1). Experimental branch only; no production change.",
+ "arms": {
+  "mt": {
+   "commit": "939c4b36a1c80bcdbe1465e773e6c23b13b9d9aa",
+   "branch": "exp/dia-multipeak",
+   "env": {
+    "ANDES_EXP_PEAK_PRIOR": "0",
+    "ANDES_EXP_MULTIPEAK": "0"
+   },
+   "description": "ten matched-filter columns (mt_*) at the presence-LLR apex"
+  },
+  "mp": {
+   "commit": "939c4b36a1c80bcdbe1465e773e6c23b13b9d9aa",
+   "branch": "exp/dia-multipeak",
+   "env": {
+    "ANDES_EXP_PEAK_PRIOR": "0",
+    "ANDES_EXP_MULTIPEAK": "1"
+   },
+   "description": "mt columns + per-run cross-fitted Fisher selector over the apex and up to 4 consensus peaks"
+  }
+ },
+ "control": {
+  "commit": "70fbf4623079f563adc3d7707294c77821c84c7e",
+  "label": "pk_c36"
+ },
+ "build": "cluster slot pkmp, features thermo timstof, binary sha256 59121ada18402c88",
+ "hardware": "EMBL-EBI Codon, AMD EPYC 9455/9555, 16 threads per search/finalize, 14 per entrapment job",
+ "scripts": "docs/benchmarks/dia/proteobench_astral/e76.sh, e76e.sh (exp/dia-multipeak); id_compare.py, paired_quant.py, entrap_report.py, apex_agree.py (exp/trace-align)",
+ "jobs": "build 50666487; searches 50666488/50666495; extract 50670068/50670083; finalize 50670080/50670085; rt 50670082/50670086; entrapment 50666491-94, 50666498-501; eval 50670087; apex 50670219",
+ "runtime": {
+  "python": "3.11.15",
+  "numpy": "2.4.6",
+  "pandas": "2.3.3",
+  "pyarrow": "26.0.1"
+ },
+ "ids": [
+  {
+   "study": "di15",
+   "seed": "s42",
+   "c36": {
+    "reported": 100583,
+    "own": 93154,
+    "transfer": 7429,
+    "in_diann": 94032,
+    "diann": 150314
+   },
+   "mt": {
+    "reported": 101207,
+    "own": 93766,
+    "transfer": 7441,
+    "in_diann": 94577,
+    "diann": 150314,
+    "gained": 3297,
+    "lost": 2673,
+    "gained_in_diann": 2410,
+    "lost_in_diann": 1865
+   },
+   "mp": {
+    "reported": 98219,
+    "own": 91515,
+    "transfer": 6704,
+    "in_diann": 92314,
+    "diann": 150314,
+    "gained": 6149,
+    "lost": 8513,
+    "gained_in_diann": 4653,
+    "lost_in_diann": 6371
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s1",
+   "c36": {
+    "reported": 99785,
+    "own": 92485,
+    "transfer": 7300,
+    "in_diann": 93460,
+    "diann": 150314
+   },
+   "mt": {
+    "reported": 100242,
+    "own": 93176,
+    "transfer": 7066,
+    "in_diann": 93834,
+    "diann": 150314,
+    "gained": 3428,
+    "lost": 2971,
+    "gained_in_diann": 2511,
+    "lost_in_diann": 2137
+   },
+   "mp": {
+    "reported": 98322,
+    "own": 91377,
+    "transfer": 6945,
+    "in_diann": 92400,
+    "diann": 150314,
+    "gained": 6685,
+    "lost": 8148,
+    "gained_in_diann": 5073,
+    "lost_in_diann": 6133
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s2",
+   "c36": {
+    "reported": 100045,
+    "own": 92553,
+    "transfer": 7492,
+    "in_diann": 93673,
+    "diann": 150314
+   },
+   "mt": {
+    "reported": 100520,
+    "own": 93166,
+    "transfer": 7354,
+    "in_diann": 94099,
+    "diann": 150314,
+    "gained": 3415,
+    "lost": 2940,
+    "gained_in_diann": 2523,
+    "lost_in_diann": 2097
+   },
+   "mp": {
+    "reported": 97946,
+    "own": 91361,
+    "transfer": 6585,
+    "in_diann": 92060,
+    "diann": 150314,
+    "gained": 6304,
+    "lost": 8403,
+    "gained_in_diann": 4729,
+    "lost_in_diann": 6342
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s42",
+   "c36": {
+    "reported": 195068,
+    "own": 183783,
+    "transfer": 11285,
+    "in_diann": 183452,
+    "diann": 262220
+   },
+   "mt": {
+    "reported": 197061,
+    "own": 185082,
+    "transfer": 11979,
+    "in_diann": 185010,
+    "diann": 262220,
+    "gained": 5793,
+    "lost": 3800,
+    "gained_in_diann": 3985,
+    "lost_in_diann": 2427
+   },
+   "mp": {
+    "reported": 194415,
+    "own": 182677,
+    "transfer": 11738,
+    "in_diann": 183009,
+    "diann": 262220,
+    "gained": 9155,
+    "lost": 9808,
+    "gained_in_diann": 6347,
+    "lost_in_diann": 6790
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s1",
+   "c36": {
+    "reported": 194624,
+    "own": 183300,
+    "transfer": 11324,
+    "in_diann": 183152,
+    "diann": 262220
+   },
+   "mt": {
+    "reported": 197565,
+    "own": 185320,
+    "transfer": 12245,
+    "in_diann": 185407,
+    "diann": 262220,
+    "gained": 6289,
+    "lost": 3348,
+    "gained_in_diann": 4404,
+    "lost_in_diann": 2149
+   },
+   "mp": {
+    "reported": 194180,
+    "own": 182639,
+    "transfer": 11541,
+    "in_diann": 182801,
+    "diann": 262220,
+    "gained": 9108,
+    "lost": 9552,
+    "gained_in_diann": 6343,
+    "lost_in_diann": 6694
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s2",
+   "c36": {
+    "reported": 194987,
+    "own": 183514,
+    "transfer": 11473,
+    "in_diann": 183406,
+    "diann": 262220
+   },
+   "mt": {
+    "reported": 197757,
+    "own": 185543,
+    "transfer": 12214,
+    "in_diann": 185498,
+    "diann": 262220,
+    "gained": 6137,
+    "lost": 3367,
+    "gained_in_diann": 4217,
+    "lost_in_diann": 2125
+   },
+   "mp": {
+    "reported": 194041,
+    "own": 182715,
+    "transfer": 11326,
+    "in_diann": 182667,
+    "diann": 262220,
+    "gained": 8910,
+    "lost": 9856,
+    "gained_in_diann": 6165,
+    "lost_in_diann": 6904
+   }
+  }
+ ],
+ "quant_matched_rows": [
+  {
+   "study": "di15",
+   "seed": "s42",
+   "arm": "mt",
+   "precursors": 15804,
+   "error": [
+    0.19162388182560708,
+    0.19112099073955946
+   ],
+   "cv": [
+    0.15109051623077316,
+    0.1507162423027413
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.18317038311335132,
+     0.18152007998130948
+    ],
+    "YEAST": [
+     0.2129788099573826,
+     0.21599964716536135
+    ],
+    "ECOLI": [
+     0.2846377196223777,
+     0.2931815498779784
+    ]
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s42",
+   "arm": "mp",
+   "precursors": 14757,
+   "error": [
+    0.1807973928987181,
+    0.1792974276480166
+   ],
+   "cv": [
+    0.14352530470355215,
+    0.14259129811807963
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.17399586481489315,
+     0.172911553133833
+    ],
+    "YEAST": [
+     0.20343583280898692,
+     0.20461902095485396
+    ],
+    "ECOLI": [
+     0.2655933154582222,
+     0.26557853727171743
+    ]
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s1",
+   "arm": "mt",
+   "precursors": 15641,
+   "error": [
+    0.18900340834037976,
+    0.18894533941983482
+   ],
+   "cv": [
+    0.14994776342785038,
+    0.15020146444508403
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.18070422423316757,
+     0.17980535442818102
+    ],
+    "YEAST": [
+     0.21528451439646368,
+     0.21646477714078927
+    ],
+    "ECOLI": [
+     0.26832259086337196,
+     0.26730159269709475
+    ]
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s1",
+   "arm": "mp",
+   "precursors": 14720,
+   "error": [
+    0.1820811378518652,
+    0.181087392057508
+   ],
+   "cv": [
+    0.14326212842443942,
+    0.1424594373994344
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.1736017271973198,
+     0.17400318628604428
+    ],
+    "YEAST": [
+     0.20850650347917288,
+     0.20924682119119709
+    ],
+    "ECOLI": [
+     0.26027198618688807,
+     0.2555237369858361
+    ]
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s2",
+   "arm": "mt",
+   "precursors": 15710,
+   "error": [
+    0.18984993745496936,
+    0.19041918172450956
+   ],
+   "cv": [
+    0.1503521987991865,
+    0.15066575957331127
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.18104102970130143,
+     0.182350413230278
+    ],
+    "YEAST": [
+     0.21428196482821882,
+     0.21474840888290458
+    ],
+    "ECOLI": [
+     0.2744930808173174,
+     0.28410569498983484
+    ]
+   }
+  },
+  {
+   "study": "di15",
+   "seed": "s2",
+   "arm": "mp",
+   "precursors": 14736,
+   "error": [
+    0.18096177850728168,
+    0.18060513421262225
+   ],
+   "cv": [
+    0.14270073772411068,
+    0.14262343778963663
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.17507184149704713,
+     0.17350758332825222
+    ],
+    "YEAST": [
+     0.20348505629904956,
+     0.20333057275147048
+    ],
+    "ECOLI": [
+     0.2503606273047083,
+     0.25794573876110505
+    ]
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s42",
+   "arm": "mt",
+   "precursors": 29957,
+   "error": [
+    0.22046968302561254,
+    0.21977127956693465
+   ],
+   "cv": [
+    0.13602849266580136,
+    0.13611733145252483
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.18107881899119782,
+     0.18057254982746684
+    ],
+    "YEAST": [
+     0.7858640365541829,
+     0.7828688097101244
+    ]
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s42",
+   "arm": "mp",
+   "precursors": 28811,
+   "error": [
+    0.2122117761456348,
+    0.21439027105654773
+   ],
+   "cv": [
+    0.13173208411100717,
+    0.1321245457729662
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.17549205048158534,
+     0.17638700440111776
+    ],
+    "YEAST": [
+     0.7776780184323355,
+     0.7983440890654689
+    ]
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s1",
+   "arm": "mt",
+   "precursors": 29942,
+   "error": [
+    0.21984078546546915,
+    0.22005714333566662
+   ],
+   "cv": [
+    0.13621338721222956,
+    0.13603591539156065
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.18041648596248194,
+     0.18093604390975848
+    ],
+    "YEAST": [
+     0.7873279979191521,
+     0.7845257837489763
+    ]
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s1",
+   "arm": "mp",
+   "precursors": 28700,
+   "error": [
+    0.21231672913624067,
+    0.2139103189751621
+   ],
+   "cv": [
+    0.13167341959370618,
+    0.13217487904416647
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.1748826067993967,
+     0.17700574757162713
+    ],
+    "YEAST": [
+     0.7762389372372711,
+     0.7955922168247564
+    ]
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s2",
+   "arm": "mt",
+   "precursors": 29999,
+   "error": [
+    0.21995358602778126,
+    0.21971654247463235
+   ],
+   "cv": [
+    0.13702440866782784,
+    0.13611183460648624
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.18149387072639733,
+     0.18021501697170628
+    ],
+    "YEAST": [
+     0.7853868206954928,
+     0.7845015567558997
+    ]
+   }
+  },
+  {
+   "study": "m9",
+   "seed": "s2",
+   "arm": "mp",
+   "precursors": 28780,
+   "error": [
+    0.2127544928978793,
+    0.2138358451324871
+   ],
+   "cv": [
+    0.13238469369050593,
+    0.1311742912790941
+   ],
+   "species_error": {
+    "HUMAN": [
+     0.17675359693503712,
+     0.1758403921414713
+    ],
+    "YEAST": [
+     0.7796118023105345,
+     0.7956541411179474
+    ]
+   }
+  }
+ ],
+ "entrapment_pooled": [
+  {
+   "arm": "c36",
+   "seed": 42,
+   "class": "pooled",
+   "N": 254937,
+   "E": 1328,
+   "FDP_c": 0.01041826019761745
+  },
+  {
+   "arm": "c36",
+   "seed": 42,
+   "class": "own",
+   "N": 245816,
+   "E": 1292,
+   "FDP_c": 0.010511927620659355
+  },
+  {
+   "arm": "c36",
+   "seed": 42,
+   "class": "transfer",
+   "N": 9121,
+   "E": 36,
+   "FDP_c": 0.007893871286043196
+  },
+  {
+   "arm": "c36",
+   "seed": 1,
+   "class": "pooled",
+   "N": 255415,
+   "E": 1367,
+   "FDP_c": 0.010704148151048294
+  },
+  {
+   "arm": "c36",
+   "seed": 1,
+   "class": "own",
+   "N": 246227,
+   "E": 1316,
+   "FDP_c": 0.010689323266741666
+  },
+  {
+   "arm": "c36",
+   "seed": 1,
+   "class": "transfer",
+   "N": 9188,
+   "E": 51,
+   "FDP_c": 0.01110143665650849
+  },
+  {
+   "arm": "c36",
+   "seed": 2,
+   "class": "pooled",
+   "N": 255053,
+   "E": 1301,
+   "FDP_c": 0.010201801194261584
+  },
+  {
+   "arm": "c36",
+   "seed": 2,
+   "class": "own",
+   "N": 245923,
+   "E": 1261,
+   "FDP_c": 0.010255242494601968
+  },
+  {
+   "arm": "c36",
+   "seed": 2,
+   "class": "transfer",
+   "N": 9130,
+   "E": 40,
+   "FDP_c": 0.008762322015334063
+  },
+  {
+   "arm": "mt",
+   "seed": 42,
+   "class": "pooled",
+   "N": 257202,
+   "E": 1359,
+   "FDP_c": 0.010567569459024425
+  },
+  {
+   "arm": "mt",
+   "seed": 42,
+   "class": "own",
+   "N": 247685,
+   "E": 1315,
+   "FDP_c": 0.010618325695944446
+  },
+  {
+   "arm": "mt",
+   "seed": 42,
+   "class": "transfer",
+   "N": 9517,
+   "E": 44,
+   "FDP_c": 0.009246611327098876
+  },
+  {
+   "arm": "mt",
+   "seed": 1,
+   "class": "pooled",
+   "N": 257087,
+   "E": 1343,
+   "FDP_c": 0.010447825055331464
+  },
+  {
+   "arm": "mt",
+   "seed": 1,
+   "class": "own",
+   "N": 247554,
+   "E": 1300,
+   "FDP_c": 0.010502758993997269
+  },
+  {
+   "arm": "mt",
+   "seed": 1,
+   "class": "transfer",
+   "N": 9533,
+   "E": 43,
+   "FDP_c": 0.009021294450854925
+  },
+  {
+   "arm": "mt",
+   "seed": 2,
+   "class": "pooled",
+   "N": 257101,
+   "E": 1352,
+   "FDP_c": 0.01051726753299287
+  },
+  {
+   "arm": "mt",
+   "seed": 2,
+   "class": "own",
+   "N": 247798,
+   "E": 1315,
+   "FDP_c": 0.010613483563224885
+  },
+  {
+   "arm": "mt",
+   "seed": 2,
+   "class": "transfer",
+   "N": 9303,
+   "E": 37,
+   "FDP_c": 0.007954423304310438
+  },
+  {
+   "arm": "mp",
+   "seed": 42,
+   "class": "pooled",
+   "N": 253373,
+   "E": 1272,
+   "FDP_c": 0.010040533127049844
+  },
+  {
+   "arm": "mp",
+   "seed": 42,
+   "class": "own",
+   "N": 244448,
+   "E": 1224,
+   "FDP_c": 0.010014399790548502
+  },
+  {
+   "arm": "mp",
+   "seed": 42,
+   "class": "transfer",
+   "N": 8925,
+   "E": 48,
+   "FDP_c": 0.010756302521008404
+  },
+  {
+   "arm": "mp",
+   "seed": 1,
+   "class": "pooled",
+   "N": 252455,
+   "E": 1284,
+   "FDP_c": 0.010172109880968885
+  },
+  {
+   "arm": "mp",
+   "seed": 1,
+   "class": "own",
+   "N": 243807,
+   "E": 1233,
+   "FDP_c": 0.0101145578264775
+  },
+  {
+   "arm": "mp",
+   "seed": 1,
+   "class": "transfer",
+   "N": 8648,
+   "E": 51,
+   "FDP_c": 0.01179463459759482
+  },
+  {
+   "arm": "mp",
+   "seed": 2,
+   "class": "pooled",
+   "N": 253050,
+   "E": 1267,
+   "FDP_c": 0.010013831258644537
+  },
+  {
+   "arm": "mp",
+   "seed": 2,
+   "class": "own",
+   "N": 244200,
+   "E": 1221,
+   "FDP_c": 0.01
+  },
+  {
+   "arm": "mp",
+   "seed": 2,
+   "class": "transfer",
+   "N": 8850,
+   "E": 46,
+   "FDP_c": 0.0103954802259887
+  }
+ ],
+ "apex_agreement_with_diann_own_tables": {
+  "tol_min": 0.03,
+  "di15": {
+   "common": 112948,
+   "c36": 94551,
+   "mt": 94551,
+   "mp": 92773
+  },
+  "m9": {
+   "common": 212613,
+   "c36": 167076,
+   "mt": 167076,
+   "mp": 167738
+  }
+ },
+ "selector_log_example": {
+  "di15_A_REP1": "folds 959/975354 and 935/... positives/negatives; 605592 of 810349 nominees keep another peak",
+  "m9_A_REP1": "folds 2931/1272506 and 2918/1274070; 757745 of 1059331 nominees keep another peak"
+ },
+ "metric_order": "[control, arm]",
+ "verdict": [
+  "mt: +457..+624 reported precursors on di15 (+0.5 %) and +1993..+2941 on m9 (+1.0..1.5 %), 3/3 seeds each; entrapment +1.7..2.3k accepted at pooled FDP_c 1.04-1.06 % (control 1.02-1.07 %). Quantification neutral; di15 E. coli error worse in 2 of 3 seeds (+0.009, +0.010). Small, not adoptable on this evidence.",
+  "mp: -1463..-2364 reported precursors on di15 and -444..-946 on m9, 3/3 seeds; entrapment -1.6..-3.0k accepted at FDP_c 1.00-1.02 %. On di15 the selector moves fewer DIA-NN 1 % precursors onto DIA-NN's peak (92773 vs 94551); m9 +662. m9 yeast error worse by 0.016-0.021 in 3/3 seeds. Negative."
+ ]
+}
