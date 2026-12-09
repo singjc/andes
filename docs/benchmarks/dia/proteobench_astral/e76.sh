@@ -2,7 +2,7 @@
 # e76.sh <arm> <stage>: exp/dia-multipeak (OpenDIA-style consensus peaks + matched-filter columns), RT prior off.
 #   arm mt: matched-filter columns only (presence-LLR apex). arm mp: + per-run selector over up to 5 candidates
 #   (ANDES_EXP_MULTIPEAK=1). Control is pk_c36 (70fbf462, the same base, prior off).
-#   build | search (1-12: study x run) | finalize (1-6: study x seed 42,1,2) | rt (1-6)
+#   build | search (1-12: study x run) | extract (1-12) | finalize (1-6: study x seed 42,1,2) | rt (1-6)
 #   ent_search (1-3) | ent_extract (1-3) | ent_finalize (1-3: seed 42,1,2) | ent_eval
 set -uo pipefail
 ARM=$1; STAGE=$2
@@ -41,7 +41,16 @@ fi
 case $STAGE in
 build)
   [ -d $XR/target/pkmp ] || cp -a $XR/target/pk36 $XR/target/pkmp
-  bash $XR/tools/build.sh pkmp $COMMIT $S/mp.bundle ;;
+  bash $XR/tools/build.sh pkmp $COMMIT $S/mp.bundle | grep -v sciex
+  # tools/build.sh asks for the sciex feature since Dec 4; 70fbf462 (the control's base) predates it,
+  # so the slot it checked out is built here with the control's features.
+  BENCH=/hps/nobackup/juan/pride/reanalysis/andes-training/bench-2026-10
+  export RUSTUP_HOME=$BENCH/env/rustup CARGO_HOME=$BENCH/env/cargo PATH=$BENCH/env/cargo/bin:$PATH CARGO_TARGET_DIR=$XR/target/pkmp
+  cd $XR/slot/pkmp && [ "$(git rev-parse HEAD)" = "$COMMIT" ] || { echo "slot not at $COMMIT"; exit 1; }
+  cargo build --offline --locked --release -p andes --features "thermo timstof" 2> $XR/logs/build_pkmp.err \
+    || { grep -E "^error" -A10 $XR/logs/build_pkmp.err | head -60; exit 1; }
+  mkdir -p $XR/bin/pkmp && cp $CARGO_TARGET_DIR/release/andes $XR/bin/pkmp/andes && echo $COMMIT > $XR/bin/pkmp/COMMIT
+  echo "bin/pkmp $(sha256sum < $XR/bin/pkmp/andes | cut -c1-16) warnings $(grep -c '^warning' $XR/logs/build_pkmp.err)" ;;
 search)
   ST=${STUDIES[$((i / 6))]}; study_env $ST; RUN=$(run_of $((i % 6))); O=$R/pk_${ARM}_$ST; mkdir -p $O; cd $O
   /usr/bin/time -v -o $RUN.search.time $A --spectrum $RAWD/$RUN.raw --database $FA \
@@ -50,8 +59,13 @@ search)
     --dia --model hcd_astral_tryp --predict rt,ms2 --rescore --threads 16 \
     --quant-dir $O/q --output-pin $O/$RUN.pin > $RUN.search.log 2>&1
   RC=$?; echo "search $ST $RUN rc=$RC"; grep -E "ERROR|panicked|experiment|multipeak|matched filter" $RUN.search.log | cut -c1-220; grep -E "Elapsed|Maximum" $RUN.search.time; exit $RC ;;
+extract)
+  # The control pk_c36 ran the study's candidate transfer (quant extract) before finalize; so do the arms.
+  ST=${STUDIES[$((i / 6))]}; study_env $ST; RUN=$(run_of $((i % 6))); O=$R/pk_${ARM}_$ST; cd $O
+  /usr/bin/time -v -o $RUN.extract.time $A quant extract --quant-dir $O/q --run $RUN --threads 16 > $RUN.extract.log 2>&1
+  RC=$?; echo "extract $ST $RUN rc=$RC"; grep -E "ERROR|panicked|multipeak" $RUN.extract.log | cut -c1-220; grep -E "Elapsed|Maximum" $RUN.extract.time; exit $RC ;;
 finalize)
-  ST=${STUDIES[$((i / 3))]}; study_env $ST; SEED=${SEEDS[$((i % 3))]}; O=$R/pk_${ARM}_$ST; F=$O/fin_s$SEED; mkdir -p $F
+  ST=${STUDIES[$((i / 3))]}; study_env $ST; SEED=${SEEDS[$((i % 3))]}; O=$R/pk_${ARM}_$ST; F=$O/fin_s$SEED; rm -rf $F; mkdir -p $F
   /usr/bin/time -v -o $F/fin.time $A quant finalize --quant-dir $O/q -o $F/$ST --database $FA --seed $SEED --threads 16 > $F/fin.log 2>&1
   RC=$?; echo "finalize $ST s$SEED rc=$RC"; grep -E "ERROR|panicked|experiment" $F/fin.log | cut -c1-200 | head; grep -E "target precursors at q" $F/fin.log | cut -c1-200
   grep -E "Elapsed|Maximum" $F/fin.time; exit $RC ;;
