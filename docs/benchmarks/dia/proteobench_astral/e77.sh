@@ -14,6 +14,7 @@ S=/nfs/research/juan/singj/ionquant-20261130
 DS=$ROOT/quantms-test-datasets/benchmarks/dia/OrbitrapAstral
 PY=/hps/software/users/juan/pride/anaconda3/envs/techsdrf_env/bin/python3
 export PYTHONPATH=$S/python-deps-20261203 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+export DOTNET_ROOT=/homes/pst_prd/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 export ANDES_EXP_MULTIPEAK=0
 COMMIT=${MP2_COMMIT:-$(cat $S/mp2.commit)}
 A=$XR/bin/pkmp2/andes
