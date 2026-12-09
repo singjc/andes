@@ -1,6 +1,10 @@
 """Offline screen of peak-choice rules on the exp/dia-multipeak2 candidate dump, with decoys.
 
-Usage: peak_choice_screen.py DUMP_DIR DIANN_REPORT OUT_JSON
+Usage: peak_choice_screen.py DUMP_DIR DIANN_REPORT OUT_JSON [PIN_GLOB ENTRAPMENT_TAG]
+
+DIANN_REPORT may be "-" (no DIA-NN columns). With PIN_GLOB and ENTRAPMENT_TAG, the proteins of
+each peptide are read from the searches' PINs, and each arm reports its accepted entrapment
+targets E and the combined entrapment FDP 2E/N (entrapment-to-real ratio 1).
 
 DUMP_DIR holds `<run>.r0.nom.tsv` and `<run>.r0.cand.f32` per run, written by pass 2 with
 ANDES_EXP_CAND_DUMP (exp/dia-multipeak2): every nominee (targets and decoys) with its
@@ -121,8 +125,22 @@ def ssl(x, owner, decoy, fold, init, allowed, label):
     return score_all, pick_all
 
 
+def pin_proteins(pin_glob):
+    out = {}
+    for path in sorted(glob.glob(pin_glob)):
+        with open(path) as fh:
+            header = fh.readline().rstrip("\n").split("\t")
+            ip = header.index("Peptide")
+            for line in fh:
+                f = line.rstrip("\n").split("\t")
+                if len(f) > ip + 1 and f[ip] not in out:
+                    out[f[ip]] = f[ip + 1:]
+    return out
+
+
 def main():
     dump_dir, rep, out = sys.argv[1:4]
+    pin_glob, tag = (sys.argv[4], sys.argv[5]) if len(sys.argv) > 5 else (None, None)
     noms, cands, columns = load(dump_dir)
     feats = [i for i, c in enumerate(columns) if c not in DROP]
     names = [columns[i] for i in feats]
@@ -177,16 +195,27 @@ def main():
     chosen[sel_pick[sel_pick >= 0]] = True
     arms["sel_pooled"] = ssl(x, owner, decoy, fold, p2llr, allowed & chosen, "sel_pooled")
 
-    dn = pq.read_table(rep, columns=["Run", "Q.Value", "Stripped.Sequence", "Modified.Sequence",
-                                     "Precursor.Charge", "RT"]).to_pandas()
-    dn = dn[dn["Q.Value"] <= Q].copy()
-    dn["key"] = (dn["Stripped.Sequence"] + "/" + dn["Modified.Sequence"].str.count("UniMod:35").astype(str)
-                 + "/" + dn["Precursor.Charge"].astype(str))
-    dn_rt = dn.drop_duplicates(["Run", "key"]).set_index(["Run", "key"]).RT
     nom["key"] = key_of_andes(nom)
-    nk = pd.MultiIndex.from_arrays([nom.run, nom.key])
-    ref_rt = dn_rt.reindex(nk).to_numpy()
+    if rep == "-":
+        ref_rt = np.full(len(nom), np.nan)
+    else:
+        dn = pq.read_table(rep, columns=["Run", "Q.Value", "Stripped.Sequence", "Modified.Sequence",
+                                         "Precursor.Charge", "RT"]).to_pandas()
+        dn = dn[dn["Q.Value"] <= Q].copy()
+        dn["key"] = (dn["Stripped.Sequence"] + "/" + dn["Modified.Sequence"].str.count("UniMod:35").astype(str)
+                     + "/" + dn["Precursor.Charge"].astype(str))
+        dn_rt = dn.drop_duplicates(["Run", "key"]).set_index(["Run", "key"]).RT
+        nk = pd.MultiIndex.from_arrays([nom.run, nom.key])
+        ref_rt = dn_rt.reindex(nk).to_numpy()
     in_dn = np.isfinite(ref_rt)
+    entrap = np.zeros(len(nom), bool)
+    if pin_glob:
+        prot = pin_proteins(pin_glob)
+        def is_entrap(pep):
+            ps = [p for p in prot.get(pep, []) if p.strip()]
+            return bool(ps) and all(tag in p for p in ps)
+        entrap = nom.peptide.map(is_entrap).to_numpy().astype(bool)
+        print(f"entrapment: {int((entrap & ~decoy & keep).sum())} of {int((~decoy & keep).sum())} target nominees", flush=True)
     dcyc = {}
     for run in nom.run.unique():
         r = (nom.run.to_numpy() == run)[owner] & (cidx > 0)
@@ -203,7 +232,7 @@ def main():
     result = {"names": names, "nominees": int(keep.sum()), "runs": {}, "arms": {}}
     apex_pick = arms["apex"][1]
     for arm, (score, pick) in arms.items():
-        per_run, n_all, n_dn, n_same, n_dn_same, moved = {}, 0, 0, 0, 0, 0
+        per_run, n_all, n_dn, n_same, n_dn_same, moved, n_e = {}, 0, 0, 0, 0, 0, 0
         for run in sorted(nom.run.unique()):
             m = (nom.run.to_numpy() == run) & keep & np.isfinite(score)
             q = tdc_q(score[m], decoy[m])
@@ -218,8 +247,12 @@ def main():
             moved += int((cidx[pick[ok]] != 0).sum())
             d_ok = in_dn[ok]
             n_dn_same += int(same[d_ok].sum())
+            n_e += int(entrap[acc].sum())
         result["arms"][arm] = {"accepted_1pct": n_all, "per_run": per_run, "in_diann_1pct": n_dn,
                                "on_diann_peak": n_dn_same, "accepted_off_apex": moved}
+        if pin_glob:
+            result["arms"][arm]["entrapment"] = n_e
+            result["arms"][arm]["fdp_combined"] = 2 * n_e / max(n_all, 1)
         print(arm, json.dumps(result["arms"][arm]), flush=True)
     t_dn = keep & ~decoy & in_dn
     a0 = apex_pick[t_dn]
