@@ -588,3 +588,23 @@ fn quantity_window_stays_where_the_ions_co_elute_as_well() {
     let (own, win) = row_quantity(&t, 4, 20, 2);
     assert!(anchor::moved_to_anchor(&t, 4, &tt, tt[49], 2, &own, win.as_ref()).is_none());
 }
+
+#[test]
+fn candidates_start_at_the_presence_apex_and_add_the_other_peaks() {
+    let (t, _) = two_peak_trace(0.0);
+    let only = candidates(&t, 4, 5, 0);
+    assert_eq!(only.len(), 1);
+    assert_eq!(only[0].cycle, 5, "the presence apex stays first");
+    assert_eq!(only[0].bounds, (4, 7), "apex - 1 .. apex + 2 outside every peak");
+    let c = candidates(&t, 4, 5, peaks::MAX_PEAKS);
+    let mut cycles: Vec<usize> = c.iter().map(|c| c.cycle).collect();
+    assert_eq!(cycles[0], 5);
+    cycles[1..].sort_unstable();
+    assert_eq!(cycles, vec![5, 18, 50], "{c:?}");
+    let held = candidates(&t, 4, 18, peaks::MAX_PEAKS);
+    let mut cycles: Vec<usize> = held.iter().map(|c| c.cycle).collect();
+    cycles.sort_unstable();
+    assert_eq!(held[0].cycle, 18);
+    assert_eq!(cycles, vec![18, 50], "no duplicate");
+    assert!(held[0].bounds.0 < 18 && held[0].bounds.1 > 19 && held[0].coel > 3.5, "{held:?}");
+}
