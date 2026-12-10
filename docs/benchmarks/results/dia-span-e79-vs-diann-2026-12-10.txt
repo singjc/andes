@@ -1,0 +1,97 @@
+host hl-codon-cn-042.ebi.ac.uk compare 312f786a582b 72b92fac0aaa 
+## di15 ctl s42
+keys >=3 runs: andes 16230, DIA-NN 25306, both 15548
+andes all        n 16230  median|eps| 0.1940  H 0.1865  Y 0.2218  E 0.2760  CV 0.1554  log2 H/Y/E -0.005/0.948/-1.963
+DIA-NN all       n 25306  median|eps| 0.1708  H 0.1620  Y 0.1899  E 0.2848  CV 0.1407  log2 H/Y/E -0.003/0.997/-2.046
+andes shared     n 15548  median|eps| 0.1897  H 0.1831  Y 0.2144  E 0.2657  CV 0.1527  log2 H/Y/E -0.005/0.957/-1.969
+DIA-NN shared    n 15548  median|eps| 0.1373  H 0.1328  Y 0.1471  E 0.1933  CV 0.1189  log2 H/Y/E -0.002/1.013/-2.095
+andes only       n 682  median|eps| 0.3513  H 0.3117  Y 0.4854  E 0.4876  CV 0.2166  log2 H/Y/E 0.007/0.614/-1.600
+DIA-NN only      n 9758  median|eps| 0.2563  H 0.2399  Y 0.2801  E 0.3863  CV 0.1887  log2 H/Y/E -0.005/0.959/-1.937
+## di15 ctl s1
+keys >=3 runs: andes 16075, DIA-NN 25306, both 15434
+andes all        n 16075  median|eps| 0.1928  H 0.1857  Y 0.2209  E 0.2736  CV 0.1541  log2 H/Y/E -0.007/0.956/-1.951
+DIA-NN all       n 25306  median|eps| 0.1708  H 0.1620  Y 0.1899  E 0.2848  CV 0.1407  log2 H/Y/E -0.003/0.997/-2.046
+andes shared     n 15434  median|eps| 0.1888  H 0.1814  Y 0.2131  E 0.2669  CV 0.1516  log2 H/Y/E -0.007/0.961/-1.952
+DIA-NN shared    n 15434  median|eps| 0.1369  H 0.1329  Y 0.1463  E 0.1937  CV 0.1184  log2 H/Y/E -0.002/1.015/-2.085
+andes only       n 641  median|eps| 0.3660  H 0.3393  Y 0.4901  E 0.4770  CV 0.2127  log2 H/Y/E -0.017/0.700/-1.710
+DIA-NN only      n 9872  median|eps| 0.2555  H 0.2388  Y 0.2836  E 0.3861  CV 0.1890  log2 H/Y/E -0.005/0.957/-1.945
+## di15 ctl s2
+keys >=3 runs: andes 16278, DIA-NN 25306, both 15611
+andes all        n 16278  median|eps| 0.1942  H 0.1861  Y 0.2195  E 0.2737  CV 0.1552  log2 H/Y/E -0.005/0.952/-1.947
+DIA-NN all       n 25306  median|eps| 0.1708  H 0.1620  Y 0.1899  E 0.2848  CV 0.1407  log2 H/Y/E -0.003/0.997/-2.046
+andes shared     n 15611  median|eps| 0.1902  H 0.1824  Y 0.2139  E 0.2642  CV 0.1528  log2 H/Y/E -0.006/0.959/-1.955
+DIA-NN shared    n 15611  median|eps| 0.1371  H 0.1328  Y 0.1463  E 0.1948  CV 0.1188  log2 H/Y/E -0.002/1.012/-2.085
+andes only       n 667  median|eps| 0.3632  H 0.3210  Y 0.4647  E 0.4801  CV 0.2151  log2 H/Y/E 0.009/0.702/-1.710
+DIA-NN only      n 9695  median|eps| 0.2578  H 0.2418  Y 0.2855  E 0.3930  CV 0.1898  log2 H/Y/E -0.004/0.960/-1.945
+## di15 span s42
+keys >=3 runs: andes 16562, DIA-NN 25306, both 15864
+andes all        n 16562  median|eps| 0.1884  H 0.1801  Y 0.2165  E 0.2822  CV 0.1518  log2 H/Y/E -0.007/0.951/-1.947
+DIA-NN all       n 25306  median|eps| 0.1708  H 0.1620  Y 0.1899  E 0.2848  CV 0.1407  log2 H/Y/E -0.003/0.997/-2.046
+andes shared     n 15864  median|eps| 0.1847  H 0.1775  Y 0.2093  E 0.2703  CV 0.1495  log2 H/Y/E -0.008/0.956/-1.955
+DIA-NN shared    n 15864  median|eps| 0.1378  H 0.1331  Y 0.1486  E 0.1962  CV 0.1191  log2 H/Y/E -0.002/1.013/-2.095
+andes only       n 698  median|eps| 0.3292  H 0.2906  Y 0.4540  E 0.5277  CV 0.2077  log2 H/Y/E 0.007/0.637/-1.539
+DIA-NN only      n 9442  median|eps| 0.2608  H 0.2452  Y 0.2852  E 0.3990  CV 0.1912  log2 H/Y/E -0.005/0.957/-1.919
+## di15 span s1
+keys >=3 runs: andes 16440, DIA-NN 25306, both 15788
+andes all        n 16440  median|eps| 0.1874  H 0.1797  Y 0.2139  E 0.2916  CV 0.1510  log2 H/Y/E -0.008/0.948/-1.931
+DIA-NN all       n 25306  median|eps| 0.1708  H 0.1620  Y 0.1899  E 0.2848  CV 0.1407  log2 H/Y/E -0.003/0.997/-2.046
+andes shared     n 15788  median|eps| 0.1841  H 0.1773  Y 0.2066  E 0.2714  CV 0.1489  log2 H/Y/E -0.008/0.955/-1.945
+DIA-NN shared    n 15788  median|eps| 0.1373  H 0.1327  Y 0.1474  E 0.1965  CV 0.1188  log2 H/Y/E -0.003/1.012/-2.087
+andes only       n 652  median|eps| 0.3275  H 0.2885  Y 0.4352  E 0.4915  CV 0.2074  log2 H/Y/E 0.011/0.641/-1.563
+DIA-NN only      n 9518  median|eps| 0.2610  H 0.2455  Y 0.2864  E 0.3945  CV 0.1918  log2 H/Y/E -0.003/0.959/-1.925
+## di15 span s2
+keys >=3 runs: andes 16462, DIA-NN 25306, both 15790
+andes all        n 16462  median|eps| 0.1892  H 0.1801  Y 0.2153  E 0.2867  CV 0.1512  log2 H/Y/E -0.007/0.949/-1.951
+DIA-NN all       n 25306  median|eps| 0.1708  H 0.1620  Y 0.1899  E 0.2848  CV 0.1407  log2 H/Y/E -0.003/0.997/-2.046
+andes shared     n 15790  median|eps| 0.1854  H 0.1770  Y 0.2045  E 0.2708  CV 0.1489  log2 H/Y/E -0.008/0.955/-1.968
+DIA-NN shared    n 15790  median|eps| 0.1378  H 0.1331  Y 0.1480  E 0.1997  CV 0.1189  log2 H/Y/E -0.002/1.012/-2.088
+andes only       n 672  median|eps| 0.3435  H 0.2926  Y 0.4963  E 0.5552  CV 0.2059  log2 H/Y/E 0.010/0.671/-1.495
+DIA-NN only      n 9516  median|eps| 0.2592  H 0.2439  Y 0.2852  E 0.3848  CV 0.1915  log2 H/Y/E -0.005/0.959/-1.932
+## m9 ctl s42
+keys >=3 runs: andes 30370, DIA-NN 43180, both 29217
+andes all        n 30370  median|eps| 0.2220  H 0.1819  Y 0.7901  E nan  CV 0.1391  log2 H/Y/E -0.015/-1.808/nan
+DIA-NN all       n 43180  median|eps| 0.2013  H 0.1658  Y 0.6996  E nan  CV 0.1361  log2 H/Y/E -0.005/-1.892/nan
+andes shared     n 29217  median|eps| 0.2155  H 0.1781  Y 0.7754  E nan  CV 0.1359  log2 H/Y/E -0.013/-1.820/nan
+DIA-NN shared    n 29217  median|eps| 0.1647  H 0.1390  Y 0.6593  E nan  CV 0.1167  log2 H/Y/E 0.001/-1.930/nan
+andes only       n 1153  median|eps| 0.5607  H 0.3873  Y 1.3821  E nan  CV 0.2238  log2 H/Y/E -0.105/-1.234/nan
+DIA-NN only      n 13963  median|eps| 0.3175  H 0.2596  Y 0.8203  E nan  CV 0.1936  log2 H/Y/E -0.027/-1.776/nan
+## m9 ctl s1
+keys >=3 runs: andes 30479, DIA-NN 43180, both 29308
+andes all        n 30479  median|eps| 0.2235  H 0.1841  Y 0.7898  E nan  CV 0.1391  log2 H/Y/E -0.014/-1.811/nan
+DIA-NN all       n 43180  median|eps| 0.2013  H 0.1658  Y 0.6996  E nan  CV 0.1361  log2 H/Y/E -0.005/-1.892/nan
+andes shared     n 29308  median|eps| 0.2171  H 0.1796  Y 0.7737  E nan  CV 0.1360  log2 H/Y/E -0.013/-1.820/nan
+DIA-NN shared    n 29308  median|eps| 0.1651  H 0.1393  Y 0.6633  E nan  CV 0.1167  log2 H/Y/E 0.001/-1.928/nan
+andes only       n 1171  median|eps| 0.5610  H 0.3828  Y 1.3793  E nan  CV 0.2276  log2 H/Y/E -0.106/-1.225/nan
+DIA-NN only      n 13872  median|eps| 0.3174  H 0.2599  Y 0.8137  E nan  CV 0.1940  log2 H/Y/E -0.027/-1.784/nan
+## m9 ctl s2
+keys >=3 runs: andes 30391, DIA-NN 43180, both 29243
+andes all        n 30391  median|eps| 0.2236  H 0.1829  Y 0.7907  E nan  CV 0.1393  log2 H/Y/E -0.015/-1.807/nan
+DIA-NN all       n 43180  median|eps| 0.2013  H 0.1658  Y 0.6996  E nan  CV 0.1361  log2 H/Y/E -0.005/-1.892/nan
+andes shared     n 29243  median|eps| 0.2172  H 0.1791  Y 0.7770  E nan  CV 0.1361  log2 H/Y/E -0.013/-1.819/nan
+DIA-NN shared    n 29243  median|eps| 0.1647  H 0.1390  Y 0.6593  E nan  CV 0.1167  log2 H/Y/E 0.001/-1.929/nan
+andes only       n 1148  median|eps| 0.5638  H 0.3807  Y 1.3496  E nan  CV 0.2289  log2 H/Y/E -0.117/-1.302/nan
+DIA-NN only      n 13937  median|eps| 0.3182  H 0.2609  Y 0.8205  E nan  CV 0.1944  log2 H/Y/E -0.026/-1.773/nan
+## m9 span s42
+keys >=3 runs: andes 32145, DIA-NN 43180, both 30919
+andes all        n 32145  median|eps| 0.2047  H 0.1691  Y 0.7660  E nan  CV 0.1322  log2 H/Y/E -0.013/-1.828/nan
+DIA-NN all       n 43180  median|eps| 0.2013  H 0.1658  Y 0.6996  E nan  CV 0.1361  log2 H/Y/E -0.005/-1.892/nan
+andes shared     n 30919  median|eps| 0.2005  H 0.1667  Y 0.7556  E nan  CV 0.1293  log2 H/Y/E -0.012/-1.836/nan
+DIA-NN shared    n 30919  median|eps| 0.1661  H 0.1402  Y 0.6496  E nan  CV 0.1177  log2 H/Y/E -0.000/-1.940/nan
+andes only       n 1226  median|eps| 0.5042  H 0.3436  Y 1.3404  E nan  CV 0.2099  log2 H/Y/E -0.098/-1.276/nan
+DIA-NN only      n 12261  median|eps| 0.3443  H 0.2809  Y 0.8757  E nan  CV 0.2049  log2 H/Y/E -0.028/-1.725/nan
+## m9 span s1
+keys >=3 runs: andes 32122, DIA-NN 43180, both 30905
+andes all        n 32122  median|eps| 0.2059  H 0.1704  Y 0.7703  E nan  CV 0.1320  log2 H/Y/E -0.011/-1.825/nan
+DIA-NN all       n 43180  median|eps| 0.2013  H 0.1658  Y 0.6996  E nan  CV 0.1361  log2 H/Y/E -0.005/-1.892/nan
+andes shared     n 30905  median|eps| 0.2009  H 0.1670  Y 0.7575  E nan  CV 0.1292  log2 H/Y/E -0.010/-1.835/nan
+DIA-NN shared    n 30905  median|eps| 0.1662  H 0.1402  Y 0.6503  E nan  CV 0.1177  log2 H/Y/E -0.000/-1.940/nan
+andes only       n 1217  median|eps| 0.5016  H 0.3419  Y 1.2747  E nan  CV 0.2070  log2 H/Y/E -0.071/-1.341/nan
+DIA-NN only      n 12275  median|eps| 0.3438  H 0.2807  Y 0.8760  E nan  CV 0.2051  log2 H/Y/E -0.028/-1.720/nan
+## m9 span s2
+keys >=3 runs: andes 32200, DIA-NN 43180, both 30967
+andes all        n 32200  median|eps| 0.2058  H 0.1702  Y 0.7706  E nan  CV 0.1327  log2 H/Y/E -0.013/-1.825/nan
+DIA-NN all       n 43180  median|eps| 0.2013  H 0.1658  Y 0.6996  E nan  CV 0.1361  log2 H/Y/E -0.005/-1.892/nan
+andes shared     n 30967  median|eps| 0.2013  H 0.1672  Y 0.7578  E nan  CV 0.1296  log2 H/Y/E -0.012/-1.835/nan
+DIA-NN shared    n 30967  median|eps| 0.1666  H 0.1404  Y 0.6507  E nan  CV 0.1178  log2 H/Y/E -0.000/-1.940/nan
+andes only       n 1233  median|eps| 0.4899  H 0.3437  Y 1.2966  E nan  CV 0.2079  log2 H/Y/E -0.091/-1.373/nan
+DIA-NN only      n 12213  median|eps| 0.3429  H 0.2798  Y 0.8811  E nan  CV 0.2049  log2 H/Y/E -0.027/-1.718/nan
