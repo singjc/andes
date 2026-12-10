@@ -7,7 +7,10 @@
 # bench96.sbatch TOOL DS: one tool on one dataset with the shared PR 654 benchmark resources and search space.
 #   TOOL: andes (PR 654, 43f29f52) | diann (2.7.0 Academia) | opendia (0.1.0-alpha.3)
 #   DS: D1..D7, D8a, CI-diapasef, CI-exploris, CI-astral, SCIEX PXD015912, PXD002952, PXD030304 (convert_sciex.sbatch first;
-#   DIA-NN reads the vendor-centroided mzML because its Linux build cannot load .wiff, andes and OpenDIA read the .wiff)
+#   DIA-NN reads the vendor-centroided mzML because its Linux build cannot load .wiff, andes and OpenDIA read the .wiff;
+#   on PXD002952 every tool reads the mzML, since the andes and OpenDIA .wiff readers both reject its 6.6-7.1 GB
+#   .wiff.scan files: "scan N starts at block offset ... before the previous scan's offset 4294797924", a 32-bit wrap)
+# Outputs go to /nfs/research (the /hps/nobackup fileset filled up during the first attempt, see clean96.sh).
 # Resources, identical for every tool: 96 CPUs and 96 threads in every step, 400 GB, the 128-CPU AMD EPYC 9555 nodes
 # (feature local_3500g), the whole job under GNU time -v (wall, peak RSS, user+sys CPU; CPU efficiency =
 # (user + sys) / (wall x 96)). OpenDIA also gets -memory_limit 400 so its automatic parallel runs use the same budget.
@@ -41,31 +44,15 @@ case $DS in
   CI-exploris) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/exploris/*.raw) ;;
   CI-astral) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/astral/*.raw) ;;
   PXD015912) FA=$P/fasta/hye_fdrbench.fasta; IN=($W/sciex/PXD015912/*.wiff) ;;
-  PXD002952) FA=$P/fasta/hye_fdrbench.fasta; IN=($W/sciex/PXD002952/*.wiff) ;;
+  PXD002952) FA=$P/fasta/hye_fdrbench.fasta; IN=(/nfs/research/juan/singj/pr654/sciex/PXD002952/mzml/*.mzML) ;;
   PXD030304) FA=$P/fasta/human_fdrbench.fasta; IN=($W/sciex/PXD030304/*.wiff) ;;
   *) echo "bad dataset $DS"; exit 2 ;;
 esac
 for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
-O=$W/r96/${TOOL%-finalize}/$DS
+R=/nfs/research/juan/singj/pr654/r96
+O=$R/$TOOL/$DS
 SC=${TMPDIR:-/tmp}/b96-$SLURM_JOB_ID; mkdir -p $SC
 B=$XR/bin/pr654/andes
-finalize_cmd() {
-  printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
-    --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed 42 --threads $T
-  echo "> $O/finalize.log 2>&1"
-}
-if [ $TOOL = andes-finalize ]; then
-  # Re-runs only the finalize step of an andes job whose finalize failed; its time goes to $O.finalize.time and
-  # the grader adds it to the search and extract time in $O.time.
-  [ -d $O/q ] || { echo "no quant dir $O/q"; exit 2; }
-  export DOTNET_ROOT=/homes/pst_prd/.dotnet
-  { echo "set -e"; echo "cd $O"; finalize_cmd; } > $O/andes_finalize_job.sh
-  echo "finalize_job=$SLURM_JOB_ID finalize_node=$(hostname)" >> $O/metadata.txt
-  /usr/bin/time -v -o $O.finalize.time bash $O/andes_finalize_job.sh
-  rc=$?
-  echo "andes-finalize $DS exit=$rc $(grep Elapsed $O.finalize.time | awk '{print $NF}')" | tee $O/summary_finalize.txt
-  rm -rf $SC; exit $rc
-fi
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
@@ -85,15 +72,17 @@ set -e
 cd $O
 EOF
   for f in "${IN[@]}"; do
-    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}
+    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
     printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --predict rt,ms2 --rescore --threads $T \
       --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh; echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
   done
   for f in "${IN[@]}"; do
-    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}
+    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
     printf '%q ' $B quant extract --quant-dir $O/q --run "$r" --threads $T >> $SC/andes_job.sh; echo "> $O/$r.extract.log 2>&1" >> $SC/andes_job.sh
   done
-  finalize_cmd >> $SC/andes_job.sh
+  printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
+    --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed 42 --threads $T >> $SC/andes_job.sh
+  echo "> $O/finalize.log 2>&1" >> $SC/andes_job.sh
   cp $SC/andes_job.sh $O/andes_job.sh
   /usr/bin/time -v -o $O.time bash $SC/andes_job.sh
   rc=$? ;;
@@ -105,7 +94,7 @@ diann)
     F+=(--f "$f"); done
   case $DS in D1|D6|D8a|CI-diapasef) F+=(--mass-acc 15 --mass-acc-ms1 15) ;; esac
   /usr/bin/time -v -o $O.time singularity exec --cleanenv --no-home --home $SC:/tmp --env TMPDIR=/tmp \
-    --bind $C --bind $W --bind $D:/opt/diann $SIF /opt/diann/diann-linux "${F[@]}" --fasta $FA --fasta-search \
+    --bind $C --bind $W --bind $R/.. --bind $D:/opt/diann $SIF /opt/diann/diann-linux "${F[@]}" --fasta $FA --fasta-search \
     --predictor --gen-spec-lib --out-lib $O/library.parquet --out $O/report.parquet --temp /tmp --threads $T --verbose 1 \
     --qvalue 0.05 --matrices --reanalyse --cut 'K*,R*' --missed-cleavages 1 --min-pep-len 7 --max-pep-len 30 \
     --min-pr-charge 2 --max-pr-charge 4 --min-pr-mz 400 --max-pr-mz 1200 --min-fr-mz 200 --max-fr-mz 1800 \
@@ -116,7 +105,7 @@ opendia)
   E=$CI/engines/0.1.0-alpha.3/opendia-engine-0.1.0-alpha.3-linux-x64
   sha256sum $E/OpenDIA $CI/sif/ubuntu-24.04.sif $FA > $O/hashes.txt
   X=(); case $DS in D4|D5|D7|CI-astral) X=(-fasta_library:instrument ThermoTOF) ;; D8a) X=(-fasta_library:instrument timsTOF -fasta_library:library_im on) ;; esac
-  /usr/bin/time -v -o $O.time singularity exec --cleanenv --no-home --home $SC:/tmp --env TMPDIR=/tmp --bind $C --bind $W \
+  /usr/bin/time -v -o $O.time singularity exec --cleanenv --no-home --home $SC:/tmp --env TMPDIR=/tmp --bind $C --bind $W --bind $R/.. \
     --bind $SC:/tmp $CI/sif/ubuntu-24.04.sif $E/OpenDIA -in "${IN[@]}" -fasta $FA "${X[@]}" \
     -fasta_library:library_cache $O/cache -out_dir $O -threads $T -memory_limit 400 \
     -extraction:spectrum_cache_dir /tmp > $O.log 2>&1

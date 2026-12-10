@@ -76,3 +76,24 @@ andes-finalize PXD015912 50885211
 andes CI-diapasef 50885213
 andes PXD030304 50885214
 andes PXD002952 50885215
+
+# 13:16 attempt 2 (submit96d.sh; clean96.sh 50912684 freed the full /hps fileset first)
+conv PXD002952 50913872
+andes D1 50913873
+andes D2 50913874
+andes D3 50913875
+andes D4 50913876
+andes D5 50913878
+andes D6 50913880
+andes D7 50913881
+andes D8a 50913882
+andes CI-diapasef 50913883
+andes CI-exploris 50913884
+andes CI-astral 50913886
+andes PXD015912 50913887
+andes PXD030304 50913888
+opendia D1 50913889
+opendia CI-astral 50913890
+andes PXD002952 50913891
+diann PXD002952 50913892
+opendia PXD002952 50913893

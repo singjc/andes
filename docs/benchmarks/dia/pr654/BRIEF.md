@@ -78,4 +78,11 @@ One launcher runs every tool on every dataset: `bench96.sbatch TOOL DS` (in this
 - Instrument/model: each tool's automatic choice; OpenDIA ThermoTOF on Astral and timsTOF+IM on D8a as in its own
   benchmark; DIA-NN mass accuracy 15 ppm on timsTOF as DIA-NN recommends.
 - Earlier per-worker jobs at 4 to 16 CPUs were cancelled and are not used.
+- Attempt 1 (11:00-13:10) filled the juan /hps/nobackup fileset: andes finalize, one andes search and three OpenDIA
+  arms failed with "Disk quota exceeded". clean96.sh kept logs in /nfs/research/juan/singj/pr654/r96_attempt1 and
+  deleted the failed and superseded outputs. Attempt 2 writes to /nfs/research/juan/singj/pr654/r96; DIA-NN and OpenDIA
+  arms that finished in attempt 1 stay in $W/r96 and grade96.sbatch reads both roots.
+- PXD002952: the andes and OpenDIA .wiff readers both reject its >4 GiB .wiff.scan files (the u32 Idx block offset
+  wraps; andes crates/input/src/sciex/wiff.rs check_scan_layout documents the limit), so all three tools read
+  vendor-centroided mzML there.
 Never rebuild or overwrite a binary that jobs use.
