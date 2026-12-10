@@ -1,0 +1,92 @@
+# PR 654 benchmark: andes vs DIA-NN 2.7.0 vs OpenDIA 0.1.0-alpha.3
+
+andes PR 654 head 43f29f52 (binary sha256 5fd808c719361edc...), DIA-NN 2.7.0 Academia, OpenDIA 0.1.0-alpha.3.
+14 datasets: the OpenDIA benchmark sets D1-D7 and D8a, the OpenDIA CI sets (diaPASEF, Exploris, Astral) and three
+SCIEX TripleTOF 6600 sets (PXD015912 ProCan HEK/tumour, PXD002952 LFQbench HYE124, PXD030304 HEK). Full table:
+[`r96/report.md`](r96/report.md); per-run grades in `r96/<dataset>.json`; Slurm accounting in `r96/sacct.txt`.
+
+## Setup
+
+- **Resources, identical for every job:** 96 CPUs and 96 threads in every step, 400 GB, AMD EPYC 9555 nodes
+  (`--constraint=amd&local_3500g`). Wall time, peak RSS and user+sys CPU from GNU `time -v` on the whole job.
+  CPU efficiency = (user + sys) / (wall x 96).
+- **Search space, identical where the tool exposes it:** FDRBench protein-level entrapment FASTA (r = 1), trypsin
+  cleaving before P, 1 missed cleavage, length 7-30, charge 2-4, Carbamidomethyl (C) fixed, Oxidation (M) variable,
+  at most 1 variable modification, N-terminal Met excision, cross-run transfer on. DIA-NN and OpenDIA precursor m/z
+  400-1200, fragment m/z 200-1800; andes has no m/z range flag.
+- **Library route:** DIA-NN and OpenDIA predict a library from the FASTA; andes searches the FASTA with predicted RT
+  and MS2 features (`--predict rt,ms2 --rescore`), then `quant extract` and `quant finalize` (seed 42).
+- **Per-tool settings:** OpenDIA ThermoTOF on Astral sets and timsTOF+IM on D8a, as in its own benchmark; DIA-NN
+  MS1/MS2 mass accuracy 15 ppm on timsTOF, as DIA-NN advises. DIA-NN on Linux cannot read `.wiff`, so it reads
+  vendor-centroided mzML (msconvert) on the SCIEX sets. On PXD002952 all three tools read mzML: the andes and OpenDIA
+  `.wiff` readers both reject its 6.6-7.1 GB `.wiff.scan` files (32-bit block offsets wrap past 4 GiB).
+- **Grading:** `docs/benchmarks/dia/pr654/eval_bench.py` (FDRBench paired and combined entrapment FDP estimates,
+  Wen et al., Nat Methods 2025), at each tool's own run-level q <= 0.01. Ratio accuracy is the median |log2 error|
+  of A/B precursor ratios on the mixed-species sets with at least two runs per condition (D3, CI-diapasef,
+  CI-exploris, CI-astral, PXD002952). One search per tool and dataset, no seed replicates.
+
+## Main results
+
+Precursors per run at each tool's own 1% q (measured paired entrapment FDP in brackets):
+
+| Dataset | andes | DIA-NN | OpenDIA |
+|---|---|---|---|
+| D1 diaPASEF | 28.3k (0.96%) | 65.7k (0.31%) | 49.4k (0.69%) |
+| D2 Orbitrap AIF | 79.5k (1.03%) | 54.8k (0.20%) | 50.5k (0.99%) |
+| D3 Exploris | 49.6k (1.09%) | 53.1k (0.28%) | 45.2k (1.05%) |
+| D4 Astral HEK | 157k (0.99%) | 147k (0.21%) | 151k (0.71%) |
+| D5 Astral mouse | 80.0k (0.95%) | 80.0k (0.25%) | 83.2k (0.92%) |
+| D6 timsTOF low load | 10.6k (1.16%) | 19.6k (0.34%) | 16.7k (1.11%) |
+| D7 Astral | 108k (1.00%) | 110k (0.28%) | 119k (1.01%) |
+| D8a diaPASEF HeLa | 34.0k (0.87%) | 112k (0.87%) | 94.8k (0.64%) |
+| CI-diapasef | 27.9k (0.97%) | 89.7k (0.45%) | 66.6k (0.64%) |
+| CI-exploris | 49.8k (1.05%) | 48.1k (0.28%) | 39.6k (1.19%) |
+| CI-astral | 197k (0.98%) | 187k (0.24%) | 187k (0.73%) |
+| PXD015912 SCIEX | 34.4k (1.01%) | 25.5k (0.15%) | 25.7k (0.94%), 1 of 6 runs |
+| PXD002952 SCIEX (mzML) | 41.4k (1.03%) | 87.1k (0.22%) | 70.6k (1.00%) |
+| PXD030304 SCIEX | 35.0k (1.00%) | 30.7k (0.18%) | 17.1k (1.22%), 2 of 3 runs |
+
+DIA-NN reports at 0.15-0.45% measured FDP where the other two sit near 1%, so its 1% counts understate it. At the
+largest q cut whose measured paired FDP stays <= 1% (column "Prec/run at paired FDP <= 1%"), DIA-NN has the most
+precursors on 11 of 14 sets; andes leads on D2 (78.2k vs 58.1k) and PXD015912 (33.9k vs 30.0k), and OpenDIA and
+DIA-NN tie on D7 (117.0k vs 116.9k).
+
+Ratio accuracy, median |log2 error|:
+
+| Dataset | andes | DIA-NN | OpenDIA |
+|---|---|---|---|
+| D3 | 0.268 | 0.199 | 0.286 |
+| CI-diapasef | 0.462 | 0.194 | 0.184 |
+| CI-exploris | 0.464 | 0.221 | 0.278 |
+| CI-astral | 0.329 | 0.228 | 0.228 |
+| PXD002952 | 0.267 | 0.147 | 0.141 |
+
+Resources (median over the 14 sets): wall time andes 62 min, DIA-NN 20 min, OpenDIA 59 min; CPU efficiency andes
+37%, DIA-NN 53%, OpenDIA 39%. Peak RSS of the largest process: andes 19-149 GB, DIA-NN 23-58 GB, OpenDIA 42-385 GB
+(OpenDIA runs several runs in parallel within `-memory_limit 400`).
+
+## Findings
+
+1. **FDP control:** all three tools stay at or under 1.22% measured precursor FDP on every set. andes and OpenDIA are
+   close to the nominal 1%; DIA-NN is conservative (0.15-0.45%) except on D8a (0.87%).
+2. **andes is weak on timsTOF:** about 30-43% of DIA-NN's precursors on D1, D8a and CI-diapasef, and 54% on D6.
+   On D8a the finalize log reports a learned classifier below its quality gate (held-out AUC 0.51). Outside
+   timsTOF, andes is also at 47% of DIA-NN on PXD002952 read from mzML.
+3. **andes quantification is the least accurate:** ratio error 0.27-0.46 vs 0.15-0.23 for DIA-NN. The bias is ratio
+   compression: E. coli +1.86 (CI-exploris) and +2.19 (CI-astral) against +3.17, -1.29 on CI-diapasef and -1.28 on
+   PXD002952 against -2.
+4. **andes is where it gains:** Orbitrap AIF (D2, +45% over DIA-NN at matched measured FDP) and the native-`.wiff`
+   SCIEX sets PXD015912 and PXD030304, where it is level with or above DIA-NN on mzML.
+5. **andes run time is dominated by `quant finalize`:** e.g. D3 finalize 1606 s of 2670 s wall, CI-astral 6395 s of
+   11664 s, CI-diapasef 4123 s of 12175 s.
+6. **OpenDIA alpha.3 dropped runs on SCIEX:** 5 of 6 PXD015912 runs and 1 of 3 PXD030304 runs failed with
+   "CrossFitScorer: too few training or validation rows" (listed in its `failed_runs.tsv`).
+
+## Caveats
+
+- One search per tool and dataset; no seed replicates, so small differences are within noise.
+- PXD015912 condition design (tumour/yeast/HEK) was not graded for ratios.
+- PXD030304 uses the three HEK runs of `190614.zip`, not necessarily the HeLa runs of the PR's own table.
+- First attempt (11:00-13:10) failed for reasons unrelated to the tools: wrong `quant finalize` flags, then the
+  `/hps/nobackup` fileset filled. Every andes arm, OpenDIA D1, CI-astral and PXD002952, and all PXD002952 arms were
+  rerun cleanly (job IDs in `docs/benchmarks/dia/pr654/jobs96.txt`). No andes number above sums two jobs.

@@ -127,7 +127,9 @@ def load_diann(d):
 
 def load_andes(d):
     """andes `quant finalize` output: `<stem>.dia_quant.parquet` (one row per run and precursor, identified or
-    transferred, `q_value` the run-level precursor q) and `<stem>.pg.parquet` (protein groups, `pg_qvalue`). andes
+    transferred, `q_value` the run-level precursor q) and `<stem>.pg.parquet` (protein groups; `pg_qvalue` on a
+    single-run study, null on a multi-run study where `global_qvalue` is the protein-group q and `grouped_runs` the
+    runs the group is reported in). andes
     writes no score column: the paired estimator ranks by q, as for DIA-NN. Protein tokens `sp|ACC|NAME` become ACC."""
     import glob
     q = glob.glob(os.path.join(d, "*.dia_quant.parquet"))
@@ -146,8 +148,9 @@ def load_andes(d):
     groups = {}
     g = glob.glob(os.path.join(d, "*.pg.parquet"))
     if g:
-        pg = pd.read_parquet(g[0], columns=["pg_accessions", "grouped_runs", "pg_qvalue", "is_decoy"])
-        pg = pg[~pg.is_decoy & (pg.pg_qvalue <= ALPHA)]
+        pg = pd.read_parquet(g[0], columns=["pg_accessions", "grouped_runs", "pg_qvalue", "global_qvalue", "is_decoy"])
+        q = pg.pg_qvalue.fillna(pg.global_qvalue)
+        pg = pg[~pg.is_decoy & (q <= ALPHA)]
         for accs_, runs in zip(pg.pg_accessions, pg.grouped_runs):
             name = ";".join(a.split("|")[1] if a.count("|") >= 2 else a for a in accs_)
             for r in runs:
