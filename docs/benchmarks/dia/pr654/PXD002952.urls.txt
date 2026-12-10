@@ -1,7 +1,13 @@
-# PXD002952 selected SCIEX TripleTOF 6600 SWATH runs
+# PXD002952 HYE124 TripleTOF 6600 32 fixed windows: A = 002, 004, 006; B = 003, 005, 007 (LFQbench fswe.cfg.r)
 ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_002.wiff
 ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_002.wiff.scan
 ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_003.wiff
 ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_003.wiff.scan
 ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_004.wiff
 ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_004.wiff.scan
+ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_005.wiff
+ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_005.wiff.scan
+ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_006.wiff
+ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_006.wiff.scan
+ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_007.wiff
+ftp://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_007.wiff.scan

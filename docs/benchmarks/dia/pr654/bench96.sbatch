@@ -6,7 +6,8 @@
 #SBATCH -t 7-00:00:00
 # bench96.sbatch TOOL DS: one tool on one dataset with the shared PR 654 benchmark resources and search space.
 #   TOOL: andes (PR 654, 43f29f52) | diann (2.7.0 Academia) | opendia (0.1.0-alpha.3)
-#   DS: D1..D7, D8a, CI-diapasef, CI-exploris, CI-astral
+#   DS: D1..D7, D8a, CI-diapasef, CI-exploris, CI-astral, SCIEX PXD015912, PXD002952, PXD030304 (convert_sciex.sbatch first;
+#   DIA-NN reads the vendor-centroided mzML because its Linux build cannot load .wiff, andes and OpenDIA read the .wiff)
 # Resources, identical for every tool: 96 CPUs and 96 threads in every step, 400 GB, the 128-CPU AMD EPYC 9555 nodes
 # (feature local_3500g), the whole job under GNU time -v (wall, peak RSS, user+sys CPU; CPU efficiency =
 # (user + sys) / (wall x 96)). OpenDIA also gets -memory_limit 400 so its automatic parallel runs use the same budget.
@@ -39,6 +40,9 @@ case $DS in
   CI-diapasef) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/diapasef/*.d) ;;
   CI-exploris) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/exploris/*.raw) ;;
   CI-astral) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/astral/*.raw) ;;
+  PXD015912) FA=$P/fasta/hye_fdrbench.fasta; IN=($W/sciex/PXD015912/*.wiff) ;;
+  PXD002952) FA=$P/fasta/hye_fdrbench.fasta; IN=($W/sciex/PXD002952/*.wiff) ;;
+  PXD030304) FA=$P/fasta/human_fdrbench.fasta; IN=($W/sciex/PXD030304/*.wiff) ;;
   *) echo "bad dataset $DS"; exit 2 ;;
 esac
 for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
@@ -80,7 +84,9 @@ EOF
 diann)
   D=/nfs/research/juan/singj/pr654/diann-2.7.0; SIF=$P/sif/diann-2.2.0-dotnetsdk.sif
   sha256sum $D/diann-linux $SIF $FA > $O/hashes.txt
-  F=(); for f in "${IN[@]}"; do F+=(--f "$f"); done
+  F=(); for f in "${IN[@]}"; do
+    case $f in *.wiff) f=$(dirname $f)/mzml/$(basename $f .wiff).mzML; [ -s $f ] || { echo "missing $f"; exit 2; } ;; esac
+    F+=(--f "$f"); done
   case $DS in D1|D6|D8a|CI-diapasef) F+=(--mass-acc 15 --mass-acc-ms1 15) ;; esac
   /usr/bin/time -v -o $O.time singularity exec --cleanenv --no-home --home $SC:/tmp --env TMPDIR=/tmp \
     --bind $C --bind $W --bind $D:/opt/diann $SIF /opt/diann/diann-linux "${F[@]}" --fasta $FA --fasta-search \

@@ -280,17 +280,22 @@ def evaluate(arm_dir, fasta, cache, design=None):
         }
     if design:
         expected, a_tag, b_tag = design
-        cond = lambda r: "A" if a_tag in r else ("B" if b_tag in r else None)
+        tags = lambda t: (t,) if isinstance(t, str) else t
+        cond = lambda r: "A" if any(x in r for x in tags(a_tag)) else ("B" if any(x in r for x in tags(b_tag)) else None)
         res["quant"] = quant(arm_dir, tool, org, expected, cond)
     return res
 
 
-# Mixed-species designs: expected log2 A/B per organism and the run-name tags of the two conditions.
+# Mixed-species designs: expected log2 A/B per organism and the run-name tag (or tuple of tags) of each condition.
+# pxd002952: LFQbench HYE124 (Navarro et al., Nat Biotechnol 2016), TripleTOF 6600 32 fixed windows; A = 65% human,
+# 30% yeast, 5% E. coli and B = 65/15/20, runs from the LFQbench FSWE configuration.
 DESIGNS = {
     "pxd028735": ({"Homo sapiens": 0.0, "Saccharomyces cerevisiae": 1.0, "Escherichia coli": -2.0},
                   "Condition_A", "Condition_B"),
     "pxd046444": ({"Homo sapiens": 0.0, "Saccharomyces cerevisiae": -3.17, "Escherichia coli": 3.17},
                   "E45H50Y5", "E5H50Y45"),
+    "pxd002952": ({"Homo sapiens": 0.0, "Saccharomyces cerevisiae": 1.0, "Escherichia coli": -2.0},
+                  ("I150211_002", "I150211_004", "I150211_006"), ("I150211_003", "I150211_005", "I150211_007")),
 }
 
 
