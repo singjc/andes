@@ -21,8 +21,9 @@ esac
 case $DS in CI-*) FA=$CI/fasta/hye_fdrbench.fasta ;; *) FA=$(awk -F= '/^fasta=/{print $2}' $W/andes/$DS/metadata.txt) ;; esac
 ARGS=()
 for t in andes diann opendia; do
-  grep -q "exit=0" $W/$t/$DS/summary.txt 2>/dev/null && ARGS+=($W/$t/$DS $FA $DES)
+  grep -q "exit=0" $W/$t/$DS/summary.txt $W/$t/$DS/summary_finalize.txt 2>/dev/null && ARGS+=($W/$t/$DS $FA $DES)
 done
 mkdir -p $W/eval
+sacct -S 2026-12-10T10:50 -u pst_prd -n -P -o JobID,JobName,State,Elapsed,TotalCPU,MaxRSS,NodeList | grep -E "b96" > $W/eval/sacct.txt
 cd /nfs/research/juan/singj/pr654/eval
 $PY eval_bench.py $W/eval/$DS.json "${ARGS[@]}"

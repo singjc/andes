@@ -72,6 +72,23 @@ def gnu_time(path):
     return out
 
 
+def arm_time(arm_dir, threads=96):
+    """GNU time of the whole job, plus an andes finalize-only follow-up (`<arm>.finalize.time`) when the first
+    finalize failed: wall and CPU seconds add, peak RSS is the larger. cpu_eff = (user + sys) / (wall x threads)."""
+    base = arm_dir.rstrip("/")
+    t = gnu_time(base + ".time")
+    f = gnu_time(base + ".finalize.time")
+    if f:
+        for k in ("wall_s", "user_s", "sys_s"):
+            t[k] = t.get(k, 0.0) + f.get(k, 0.0)
+        t["peak_rss_gb"] = max(t.get("peak_rss_gb", 0.0), f.get("peak_rss_gb", 0.0))
+        t["exit"] = f.get("exit")
+        t["finalize_rerun"] = True
+    if t.get("wall_s"):
+        t["cpu_eff"] = (t.get("user_s", 0.0) + t.get("sys_s", 0.0)) / (t["wall_s"] * threads)
+    return t
+
+
 def nmods(seq):
     return seq.count("(")
 
@@ -258,7 +275,7 @@ def evaluate(arm_dir, fasta, cache, design=None):
     pre = pre.sort_values("score", ascending=False).drop_duplicates(["run", "pep", "z", "k"])
     res = {"arm": os.path.basename(arm_dir.rstrip("/")), "tool": tool, "fasta": os.path.basename(fasta),
            "pair_map": len(m), **{"map_" + k: v for k, v in st.items()},
-           "time": gnu_time(arm_dir.rstrip("/") + ".time"), "runs": {}}
+           "time": arm_time(arm_dir), "runs": {}}
     for run, rows in pre.groupby("run"):
         acc = rows[rows.q <= ALPHA]
         tgt = acc[~acc.e]
