@@ -41,7 +41,7 @@ def main(d, out):
             q = r.get("quant", {}).get("median_abs_error")
             rerun |= bool(r["time"].get("finalize_rerun"))
             t = r["time"]
-            rows.append(f"| {ds} | {r['tool']} | {n} | {prec:,.0f} | {pg:,.0f} | {pair:.2%} | {comb:.2%} | {pgc:.2%} | {cal:,.0f} "
+            rows.append(f"| {ds} | {r.get('label', r['tool'])} | {n} | {prec:,.0f} | {pg:,.0f} | {pair:.2%} | {comb:.2%} | {pgc:.2%} | {cal:,.0f} "
                         f"| {fmt(q, '.3f')} | {fmt(t.get('wall_s', 0) / 60, '.1f')}{' *' if t.get('finalize_rerun') else ''} "
                         f"| {fmt(t.get('peak_rss_gb'), '.1f')} | {fmt(t.get('cpu_eff'), '.0%')} |")
     if rerun:

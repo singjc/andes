@@ -3,11 +3,12 @@
 #SBATCH -c 4
 #SBATCH --mem=64G
 #SBATCH -t 12:00:00
-# grade96.sbatch DS: grade every finished tool output of one dataset in $W/r96 with eval_bench.py (FDRBench paired
-# entrapment FDP, counts, ratio accuracy for mixed-species designs) into $R/eval/DS.json. Each arm is read from the
+# grade96.sbatch DS [TOOLS] [OUT]: grade every finished tool output of one dataset in $W/r96 with eval_bench.py (FDRBench paired
+# entrapment FDP, counts, ratio accuracy for mixed-species designs) into $R/eval/OUT.json (OUT defaults to DS, TOOLS to
+# "andes diann opendia"; the mobility-slice sweep passes "andes andes-ms4 andes-ms8 andes-ms16 diann" and ms/DS). Each arm is read from the
 # /nfs/research root R when it finished there, else from the first-attempt root W on /hps/nobackup.
 set -uo pipefail
-DS=$1
+DS=$1; TOOLS=${2:-andes diann opendia}; OUT=${3:-$DS}
 W=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/2026-12-10_04_test_pr654-multibench/r96
 R=/nfs/research/juan/singj/pr654/r96
 P=/nfs/research/juan/singj/opendia/pridebench-20261130; CI=/nfs/research/juan/singj/opendia/ci-benchmark
@@ -22,12 +23,12 @@ case $DS in
 esac
 case $DS in CI-*) FA=$CI/fasta/hye_fdrbench.fasta ;; *) FA=$(awk -F= '/^fasta=/{print $2}' $(ls $R/*/$DS/metadata.txt $W/*/$DS/metadata.txt 2>/dev/null | head -1)) ;; esac
 ARGS=()
-for t in andes diann opendia; do
+for t in $TOOLS; do
   for root in $R $W; do
     grep -q "exit=0" $root/$t/$DS/summary.txt 2>/dev/null && { ARGS+=($root/$t/$DS $FA $DES); break; }
   done
 done
-mkdir -p $R/eval
+mkdir -p $(dirname $R/eval/$OUT.json)
 sacct -S 2026-12-10T10:50 -u pst_prd -n -P -o JobID,JobName,State,Elapsed,TotalCPU,MaxRSS,NodeList | grep -E "b96" > $R/eval/sacct.txt
 cd /nfs/research/juan/singj/pr654/eval
-$PY eval_bench.py $R/eval/$DS.json "${ARGS[@]}"
+$PY eval_bench.py $R/eval/$OUT.json "${ARGS[@]}"

@@ -276,7 +276,8 @@ def evaluate(arm_dir, fasta, cache, design=None):
     native = pre[pre.q <= ALPHA].drop_duplicates(["run", "ms", "z"])
     # Collapse to one row per (run, key): a precursor may appear with several rows only if a tool reports duplicates.
     pre = pre.sort_values("score", ascending=False).drop_duplicates(["run", "pep", "z", "k"])
-    res = {"arm": os.path.basename(arm_dir.rstrip("/")), "tool": tool, "fasta": os.path.basename(fasta),
+    res = {"arm": os.path.basename(arm_dir.rstrip("/")), "tool": tool,
+           "label": os.path.basename(os.path.dirname(arm_dir.rstrip("/"))), "fasta": os.path.basename(fasta),
            "pair_map": len(m), **{"map_" + k: v for k, v in st.items()},
            "time": arm_time(arm_dir), "runs": {}}
     for run, rows in pre.groupby("run"):
