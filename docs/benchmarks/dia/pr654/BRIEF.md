@@ -67,8 +67,15 @@ counts and entrapment FDP (lower, combined, paired). The eval lane extends it to
   $CI/scripts/run.sbatch, sif $CI/sif/ubuntu-24.04.sif); bench sifs in $P/sif.
 - Bundle on cluster: /nfs/research/juan/singj/pr654/pr654.bundle
 
-## Resource standard (added 10:46 after an audit)
-Every tool and dataset job: `-c 16 --mem=400G -p standard`, 16 threads in every step (andes search, quant extract,
-quant finalize `--threads 16`; DIA-NN `--threads 16`; OpenDIA `-threads 16`), on the AMD EPYC 9555 standard nodes,
-whole job under GNU `time -v`. Record the node CPU model per job. Instrument/model choice: each tool's automatic
-choice (no hard-coded andes `--predictor-instrument`/`--model`). Never rebuild or overwrite a binary that jobs use.
+## Resource and search-space standard (replaces the 16-CPU standard, 11:00)
+One launcher runs every tool on every dataset: `bench96.sbatch TOOL DS` (in this directory, copy at
+/nfs/research/juan/singj/pr654/bench96.sbatch, logs in /nfs/research/juan/singj/pr654/logs96, outputs in `$W/r96/TOOL/DS`).
+- Resources: `-c 96 --mem=400G -p standard --constraint=amd&local_3500g` (128-CPU AMD EPYC 9555 nodes), 96 threads in
+  every step, OpenDIA `-memory_limit 400`. The whole job runs under GNU `time -v`; CPU efficiency = (user + sys) / (wall x 96).
+- Search space: FDRBench entrapment FASTA, trypsin cleaving before P, 1 missed cleavage, length 7-30, charge 2-4,
+  Carbamidomethyl (C) fixed, Oxidation (M) variable, max 1 variable mod, N-terminal Met excision, cross-run transfer on.
+  DIA-NN and OpenDIA precursor m/z 400-1200, fragment m/z 200-1800; andes has no m/z range flag.
+- Instrument/model: each tool's automatic choice; OpenDIA ThermoTOF on Astral and timsTOF+IM on D8a as in its own
+  benchmark; DIA-NN mass accuracy 15 ppm on timsTOF as DIA-NN recommends.
+- Earlier per-worker jobs at 4 to 16 CPUs were cancelled and are not used.
+Never rebuild or overwrite a binary that jobs use.
