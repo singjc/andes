@@ -2,16 +2,16 @@
 
 New runs use OpenDIA `0.1.0-alpha.3`, the codon CI container and engine, 16 threads, and the FDRBench entrapment FASTAs selected by the shared CI benchmark runner. Counts and FDP are filled from the evaluator after each run completes.
 
-| Dataset | Runs | Engine | Precursors/run | Protein groups/run | Paired precursor FDP | Combined precursor FDP | Wall s | Peak RSS GB | Job |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---|
-| D1 | 3 | alpha.3 | pending | pending | pending | pending | pending | pending | 50841141 |
-| D2 | 4 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842270 |
-| D3 | 4 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842271 |
-| D4 | 3 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842272 |
-| D5 | 3 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842273 |
-| D6 | 4 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842274 |
-| D7 | 3 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842275 |
-| D8a | 1 | alpha.3 | pending | pending | pending | pending | pending | pending | 50842276 |
+| Dataset | Runs | Engine | Memory request | Precursors/run | Protein groups/run | Paired precursor FDP | Combined precursor FDP | Wall s | Peak RSS GB | Job |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---|
+| D1 | 3 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50841141 |
+| D2 | 4 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842270 |
+| D3 | 4 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842271 |
+| D4 | 3 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842272 |
+| D5 | 3 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842273 |
+| D6 | 4 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842274 |
+| D7 | 3 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842275 |
+| D8a | 1 | alpha.3 | 256G | pending | pending | pending | pending | pending | pending | 50842276 |
 
 ## Reused alpha.3 CI results
 
