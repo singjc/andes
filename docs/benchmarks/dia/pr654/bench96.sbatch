@@ -46,10 +46,28 @@ case $DS in
   *) echo "bad dataset $DS"; exit 2 ;;
 esac
 for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
-O=$W/r96/$TOOL/$DS
+O=$W/r96/${TOOL%-finalize}/$DS
+SC=${TMPDIR:-/tmp}/b96-$SLURM_JOB_ID; mkdir -p $SC
+B=$XR/bin/pr654/andes
+finalize_cmd() {
+  printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
+    --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --output-parquet $O --seed 42 --threads $T
+  echo "--psms $O/*.percolator.target.psms.txt --decoy-psms $O/*.percolator.decoy.psms.txt > $O/finalize.log 2>&1"
+}
+if [ $TOOL = andes-finalize ]; then
+  # Re-runs only the finalize step of an andes job whose finalize failed; its time goes to $O.finalize.time and
+  # the grader adds it to the search and extract time in $O.time.
+  [ -d $O/q ] || { echo "no quant dir $O/q"; exit 2; }
+  export DOTNET_ROOT=/homes/pst_prd/.dotnet
+  { echo "set -e"; echo "cd $O"; finalize_cmd; } > $O/andes_finalize_job.sh
+  echo "finalize_job=$SLURM_JOB_ID finalize_node=$(hostname)" >> $O/metadata.txt
+  /usr/bin/time -v -o $O.finalize.time bash $O/andes_finalize_job.sh
+  rc=$?
+  echo "andes-finalize $DS exit=$rc $(grep Elapsed $O.finalize.time | awk '{print $NF}')" | tee $O/summary_finalize.txt
+  rm -rf $SC; exit $rc
+fi
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
-SC=${TMPDIR:-/tmp}/b96-$SLURM_JOB_ID; mkdir -p $SC
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
 printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\n' $TOOL $DS \
   $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA > $O/metadata.txt
@@ -57,7 +75,6 @@ printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS runs ${#IN[@]} node $(hostname) cpu $CPU"
 case $TOOL in
 andes)
-  B=$XR/bin/pr654/andes
   [ "$(cat $XR/bin/pr654/COMMIT)" = 43f29f529398800b01c10d3dc24ddd2255a18946 ] || { echo "wrong andes binary"; exit 1; }
   sha256sum $B $FA > $O/hashes.txt
   export DOTNET_ROOT=/homes/pst_prd/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
@@ -68,16 +85,15 @@ set -e
 cd $O
 EOF
   for f in "${IN[@]}"; do
-    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}
+    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}
     printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --predict rt,ms2 --rescore --threads $T \
       --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh; echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
   done
   for f in "${IN[@]}"; do
-    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}
+    r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}
     printf '%q ' $B quant extract --quant-dir $O/q --run "$r" --threads $T >> $SC/andes_job.sh; echo "> $O/$r.extract.log 2>&1" >> $SC/andes_job.sh
   done
-  printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA "${SPACE[@]}" --seed 42 --threads $T >> $SC/andes_job.sh
-  echo "> $O/finalize.log 2>&1" >> $SC/andes_job.sh
+  finalize_cmd >> $SC/andes_job.sh
   cp $SC/andes_job.sh $O/andes_job.sh
   /usr/bin/time -v -o $O.time bash $SC/andes_job.sh
   rc=$? ;;

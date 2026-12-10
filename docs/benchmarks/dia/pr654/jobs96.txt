@@ -39,3 +39,24 @@ diann PXD015912 50871382
 diann PXD030304 50871383
 diann PXD002952 50871384
 smoke D8a: andes 50867815, diann 50868617 (50867816 cancelled, restarted with 15 ppm timsTOF), opendia 50867817; PXD002952 staging 50869998
+
+# 11:28 resubmission: andes finalize took only --database/--enzyme/mods (old flags failed); andes jobs already running get a finalize-only follow-up; pending andes and the PXD002952 chain (staging failed curl 18) resubmitted
+cancelled: 50871367 50871370 50871373 50871376 50871377 50871378 50871381 50871384 50871345
+andes-finalize D8a 50875109
+andes-finalize D1 50875111
+andes-finalize D2 50875112
+andes-finalize D3 50875113
+andes-finalize D4 50875114
+andes-finalize D5 50875115
+andes-finalize D6 50875116
+andes-finalize D7 50875117
+andes CI-diapasef 50875118
+andes CI-exploris 50875119
+andes CI-astral 50875120
+andes PXD015912 50875121
+andes PXD030304 50875122
+stage2952 50875123
+conv PXD002952 50875124
+andes PXD002952 50875125
+opendia PXD002952 50875126
+diann PXD002952 50875127
