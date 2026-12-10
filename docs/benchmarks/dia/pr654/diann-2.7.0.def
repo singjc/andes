@@ -1,0 +1,32 @@
+# DIA-NN 2.7.0 academic image
+# User guide: DIA-NN README, "Changing default settings" and "Raw data formats".
+# The benchmark deliberately leaves MS1/MS2 accuracy and scan window at 0 (automatic),
+# uses FASTA library-free prediction, trypsin defaults, and MBR defaults.
+Bootstrap: docker
+From: ubuntu:22.04
+
+%labels
+    software DIA-NN
+    version 2.7.0
+    source https://github.com/vdemichev/DiaNN/releases/tag/2.0
+
+%files
+    DIA-NN-2.7.0-Academia-Linux.zip /opt/
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends ca-certificates unzip wget libgomp1 libicu70 libssl3 zlib1g
+    mkdir -p /opt/diann
+    unzip -q /opt/DIA-NN-2.7.0-Academia-Linux.zip -d /opt
+    mv /opt/diann-2.7.0/* /opt/diann/
+    chmod +x /opt/diann/diann-linux
+    rm -rf /opt/diann-2.7.0 /opt/DIA-NN-2.7.0-Academia-Linux.zip
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%environment
+    export PATH=/opt/diann:$PATH
+
+%runscript
+    exec /opt/diann/diann-linux "$@"
