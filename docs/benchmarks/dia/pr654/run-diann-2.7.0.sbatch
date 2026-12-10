@@ -11,15 +11,15 @@ BIN=/nfs/research/juan/singj/pr654/diann-2.7.0
 SIF=$P/sif/diann-2.2.0-dotnetsdk.sif
 DS=${1:?dataset}
 case "$DS" in
- D1) DB=$P/fasta/hye_fdrbench.fasta; IN=("$P"/data/D1/*.d/*d) ;;
+ D1) DB=$P/fasta/hye_fdrbench.fasta; IN=("$P"/data/D1/*.d) ;;
  D2) DB=$P/fasta/hye_fdrbench.fasta; IN=("$P"/data/D2/*.raw) ;;
  D3) DB=$P/fasta/hye_fdrbench.fasta; IN=("$P"/data/D3/*.raw) ;;
  D4) DB=$P/fasta/human_fdrbench.fasta; IN=("$P"/data/D4/*.raw) ;;
  D5) DB=$P/fasta/mouse_fdrbench.fasta; IN=("$P"/data/D5/*.raw) ;;
- D6) DB=$P/fasta/hye_fdrbench.fasta; IN=($(for z in 200SPD_DIA_075ng_Final 200SPD_DIA_1_5ng 200SPD_DIA_3ng 200SPD_DIA_15ng; do printf '%s\n' "$P/data/D6/$z"/*.d/*d | head -1; done));;
+ D6) DB=$P/fasta/hye_fdrbench.fasta; IN=($(for z in 200SPD_DIA_075ng_Final 200SPD_DIA_1_5ng 200SPD_DIA_3ng 200SPD_DIA_15ng; do printf '%s\n' "$P/data/D6/$z"/*.d | head -1; done));;
  D7) DB=$P/fasta/he_fdrbench.fasta; IN=("$P"/data/D7/*.raw) ;;
- D8a) DB=$P/fasta/human_fdrbench.fasta; IN=(/nfs/research/juan/singj/opendia/evshare-20261126/data/*.7546.d/*d) ;;
- CI-diapasef) DB=$CI/fasta/hye_fdrbench.fasta; IN=("$CI"/data/diapasef/*.d/*d) ;;
+ D8a) DB=$P/fasta/human_fdrbench.fasta; IN=(/nfs/research/juan/singj/opendia/evshare-20261126/data/*.7546.d) ;;
+ CI-diapasef) DB=$CI/fasta/hye_fdrbench.fasta; IN=("$CI"/data/diapasef/*.d) ;;
  CI-exploris) DB=$CI/fasta/hye_fdrbench.fasta; IN=("$CI"/data/exploris/*.raw) ;;
  CI-astral) DB=$CI/fasta/hye_fdrbench.fasta; IN=("$CI"/data/astral/*.raw) ;;
  *) echo "unknown dataset $DS" >&2; exit 2;;
