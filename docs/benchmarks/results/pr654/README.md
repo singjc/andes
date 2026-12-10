@@ -62,10 +62,36 @@ Ratio accuracy, median |log2 error|:
 | CI-astral | 0.329 | 0.228 | 0.228 |
 | PXD002952 | 0.267 | 0.147 | 0.141 |
 
-Resources (median over the 14 sets): wall time andes 62 min, DIA-NN 20 min, OpenDIA 59 min; CPU efficiency andes
-37%, DIA-NN 53%, OpenDIA 39%. Peak RSS of the largest process: andes 19-149 GB, DIA-NN 23-58 GB, OpenDIA 42-385 GB
-(OpenDIA runs several runs in parallel within `-memory_limit 400`; its D1 arm peaked at 385 GB, close to the
-400 GB allocation).
+Resources over the 14 sets. All jobs had 96 CPUs and 400 GB. Peak RSS is the largest single process (GNU time).
+CPU efficiency = (user + sys) / (wall x 96).
+
+| Tool | Wall time, median (range) | Peak RSS, median (range) | CPU efficiency, median (range) |
+|---|---|---|---|
+| andes | 62 min (18-203) | 58 GB (19-149) | 37% (32-50) |
+| DIA-NN | 20 min (11-162) | 35 GB (23-58) | 52% (46-86) |
+| OpenDIA | 59 min (34-253) | 70 GB (42-385) | 39% (34-65) |
+
+Per dataset (wall time in minutes / peak RSS in GB / CPU efficiency):
+
+| Dataset | andes | DIA-NN | OpenDIA |
+|---|---|---|---|
+| D1 | 84 / 69 / 47% | 79 / 45 / 84% | 129 / 385 / 45% |
+| D2 | 58 / 44 / 35% | 19 / 29 / 52% | 49 / 71 / 34% |
+| D3 | 44 / 40 / 35% | 14 / 26 / 49% | 44 / 58 / 34% |
+| D4 | 102 / 149 / 32% | 20 / 48 / 50% | 70 / 57 / 44% |
+| D5 | 40 / 36 / 37% | 11 / 29 / 46% | 55 / 55 / 36% |
+| D6 | 18 / 19 / 38% | 20 / 25 / 49% | 62 / 73 / 36% |
+| D7 | 52 / 48 / 37% | 13 / 31 / 46% | 51 / 46 / 34% |
+| D8a | 24 / 68 / 42% | 22 / 49 / 82% | 74 / 69 / 65% |
+| CI-diapasef | 203 / 89 / 48% | 162 / 46 / 86% | 253 / 285 / 42% |
+| CI-exploris | 66 / 52 / 36% | 19 / 26 / 51% | 49 / 70 / 40% |
+| CI-astral | 194 / 117 / 37% | 39 / 43 / 53% | 115 / 109 / 60% |
+| PXD015912 | 98 / 77 / 36% | 33 / 38 / 67% | 44 / 58 / 38% |
+| PXD002952 | 162 / 63 / 50% | 72 / 58 / 80% | 79 / 167 / 41% |
+| PXD030304 | 43 / 51 / 37% | 12 / 23 / 59% | 34 / 42 / 38% |
+
+OpenDIA runs several runs in parallel within `-memory_limit 400`. Its D1 arm peaked at 385 GB, close to the
+400 GB allocation. OpenDIA times on PXD015912 and PXD030304 include the runs that failed there.
 
 ## Findings
 
