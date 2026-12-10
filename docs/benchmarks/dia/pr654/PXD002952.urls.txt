@@ -1,0 +1,4 @@
+# PXD002952 selected SCIEX TripleTOF inputs
+https://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_002.htrms
+https://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE124_TTOF6600_32fix_lgillet_I150211_003.wiff
+https://ftp.pride.ebi.ac.uk/pride/data/archive/2016/09/PXD002952/HYE110_TTOF6600_32fix_lgillet_I160308_002.wiff.scan
