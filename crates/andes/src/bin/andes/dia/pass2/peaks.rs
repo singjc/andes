@@ -341,6 +341,11 @@ impl NoiseHist {
 /// Fold (0 or 1) of a precursor for the selector's cross-fit: from its residue composition, so
 /// a target and its decoy (a permutation of it) share a fold.
 pub(crate) fn fold_of(seq: &str) -> usize {
+    (composition_hash(seq) & 1) as usize
+}
+
+/// A 64-bit hash of a sequence's residue composition (its sorted residues).
+pub(crate) fn composition_hash(seq: &str) -> u64 {
     let mut b: Vec<u8> = seq.bytes().collect();
     b.sort_unstable();
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
@@ -353,7 +358,7 @@ pub(crate) fn fold_of(seq: &str) -> usize {
     h ^= h >> 27;
     h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
     h ^= h >> 31;
-    (h & 1) as usize
+    h
 }
 
 /// Class moments of one fold for the selector's linear discriminant.

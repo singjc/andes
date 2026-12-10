@@ -37,6 +37,7 @@ use rayon::prelude::*;
 use crate::dia::rt::{PinTable, PredictedMs2, NONE};
 
 mod anchor;
+mod choice;
 mod mixture;
 mod peaks;
 mod quantity;
@@ -162,6 +163,13 @@ const MT_FIRST: usize = 27;
 pub(crate) fn exp_multipeak() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var("ANDES_EXP_MULTIPEAK").is_ok_and(|v| v == "1"))
+}
+
+/// EXPERIMENT (do not merge): `ANDES_EXP_PEAK_SSL=1` keeps, per nominee, the candidate peak a
+/// per-run semi-supervised discriminant scores highest ([`choice`]), targets and decoys alike.
+pub(crate) fn exp_peak_ssl() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("ANDES_EXP_PEAK_SSL").is_ok_and(|v| v == "1"))
 }
 
 /// EXPERIMENT (do not merge): `ANDES_EXP_CAND_DUMP=<prefix>` writes every candidate of every
@@ -1446,6 +1454,12 @@ pub(crate) fn extract(
         } else {
             None
         };
+        let ssl_choice = if exp_peak_ssl() {
+            let m1 = ms1.get(run).and_then(|m| m.as_ref());
+            choice::choose(run, &wins, &by_win, &refs, &rt_cal, shift, &terms, floor, m1)
+        } else {
+            None
+        };
         let n_widths = widths.len();
         let half = quant_half_cycles(&mut widths);
         if n_widths >= QUANT_WIDTH_MIN_TARGETS {
@@ -1478,7 +1492,7 @@ pub(crate) fn extract(
                         let n = refs[k];
                         let lc = presence_llr(n, &t, &terms);
                         let cs0 = presence_apex(&lc);
-                        let extra = if selector.is_some() || dump {
+                        let extra = if selector.is_some() || ssl_choice.is_some() || dump {
                             peaks::MAX_PEAKS
                         } else {
                             0
@@ -1520,6 +1534,12 @@ pub(crate) fn extract(
                                     [c.cycle as f32, t.rt(win, c.cycle) as f32, near],
                                     g.vals,
                                 ));
+                            }
+                        }
+                        if let Some(ci) = ssl_choice.as_ref().and_then(|m| m.get(&k)) {
+                            if let Some(c) = cands.get(*ci).filter(|_| *ci != 0) {
+                                f = features_at(win, scans, n, &t, &terms, rt_cal[k], &lc, c, floor);
+                                chosen_other.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                             }
                         }
                         if let Some(models) = &selector {
@@ -1639,7 +1659,7 @@ pub(crate) fn extract(
             write_cand_dump(prefix, run, &refs, &rt_cal, &per_win);
         }
         drop(per_win);
-        if selector.is_some() {
+        if selector.is_some() || ssl_choice.is_some() {
             log::info!(
                 target: "dia",
                 "pass 2 multipeak, run {run}: {} of {} nominees keep another peak than their presence-LLR apex",
