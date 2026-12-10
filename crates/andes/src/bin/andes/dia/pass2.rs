@@ -24,7 +24,7 @@
 //! ([`mixture`]).
 
 use std::collections::HashMap;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::path::Path;
 
 use model::mass::ISOTOPE;
@@ -52,8 +52,12 @@ pub(crate) const CONFIDENT_LLR: f64 = 15.0;
 pub(crate) const TRANSFER_DIA_LLR: f64 = -50.0;
 /// Name of the pass-2 column that marks transferred nominees (1) against the run's own (0).
 pub(crate) const XFER_COLUMN: &str = "xfer";
-pub(crate) const HALF_CYCLES: usize = 36;
+/// Compiled maximum of the traced span, in cycles either side of the calibrated RT. Without
+/// `ANDES_EXP_SPAN_Q` only [`DEFAULT_HALF_CYCLES`] of them are traced.
+pub(crate) const HALF_CYCLES: usize = 72;
 pub(crate) const CYCLES: usize = 2 * HALF_CYCLES + 1;
+/// Traced span, in cycles either side of the calibrated RT, of main.
+const DEFAULT_HALF_CYCLES: usize = 36;
 /// m/z tolerance (ppm) of a predicted fragment's peak in a cycle of its trace, around the run's
 /// shifted fragment position; tighter than the pool search's tolerance because the shift is
 /// learned first.
@@ -507,6 +511,53 @@ fn rt_fit_member(n: &Nominee) -> bool {
     confident(n) && !n.rt_missing && n.pred_rt.is_finite()
 }
 
+/// EXPERIMENT (do not merge): `ANDES_EXP_SPAN_Q=<q>` traces each run within the q-quantile of
+/// the absolute calibrated RT residual of its RT-ridge members (in each window's cycles, at
+/// least [`DEFAULT_HALF_CYCLES`] and at most the compiled [`HALF_CYCLES`]) instead of
+/// [`DEFAULT_HALF_CYCLES`].
+fn exp_span_q() -> Option<f64> {
+    static Q: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
+    *Q.get_or_init(|| {
+        std::env::var("ANDES_EXP_SPAN_Q")
+            .ok()
+            .and_then(|v| v.parse::<f64>().ok())
+            .filter(|q| (0.0..=1.0).contains(q))
+    })
+}
+
+/// The q-quantile (min) of the absolute RT residual of the run's RT-ridge members; `None`
+/// without more than [`RT_TERMS`] of them.
+fn residual_quantile(refs: &[&Nominee], rt_cal: &[f64], q: f64) -> Option<f64> {
+    let mut res: Vec<f64> = refs
+        .iter()
+        .zip(rt_cal)
+        .filter(|(n, _)| rt_fit_member(n))
+        .map(|(n, c)| (n.apex_rt - c).abs())
+        .filter(|r| r.is_finite())
+        .collect();
+    if res.len() <= RT_TERMS {
+        return None;
+    }
+    res.sort_by(f64::total_cmp);
+    let i = ((res.len() - 1) as f64 * q).ceil() as usize;
+    Some(res[i.min(res.len() - 1)])
+}
+
+/// Cycles of window `w` covering `span_min` (min) either side of the calibrated RT, between
+/// [`DEFAULT_HALF_CYCLES`] and [`HALF_CYCLES`]; [`DEFAULT_HALF_CYCLES`] without a span.
+fn window_half(w: &Window, span_min: Option<f64>) -> usize {
+    let Some(span) = span_min else {
+        return DEFAULT_HALF_CYCLES;
+    };
+    let mut d: Vec<f64> = w.rt.windows(2).map(|p| p[1] - p[0]).filter(|v| *v > 0.0).collect();
+    if d.is_empty() {
+        return DEFAULT_HALF_CYCLES;
+    }
+    d.sort_by(f64::total_cmp);
+    let cycle = d[d.len() / 2];
+    ((span / cycle).ceil() as usize).clamp(DEFAULT_HALF_CYCLES, HALF_CYCLES)
+}
+
 /// Gaussian elimination with partial pivoting; `None` when singular.
 fn solve(mut a: [[f64; RT_TERMS]; RT_TERMS], mut b: [f64; RT_TERMS]) -> Option<[f64; RT_TERMS]> {
     for c in 0..RT_TERMS {
@@ -574,12 +625,21 @@ impl<'a> Window<'a> {
 /// Intensities of a nominee's ions over its cycles, and the cycle range used.
 struct Trace {
     c0: isize,
+    /// Traced cycles (indices) of the compiled span; the cycles outside stay invalid.
+    span: RangeInclusive<usize>,
     valid: [bool; CYCLES],
     x: Vec<[f32; TOP_IONS]>,
     peak: Vec<[u32; TOP_IONS]>,
 }
 
+#[cfg(test)]
 fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
+    trace_within(w, n, rt_cal, shift, DEFAULT_HALF_CYCLES)
+}
+
+/// The nominee's trace over the cycles within `half` of its calibrated RT; the other cycles of
+/// the compiled span stay invalid.
+fn trace_within(w: &Window, n: &Nominee, rt_cal: f64, shift: f64, half: usize) -> Trace {
     let c_first = w.rt.partition_point(|&t| t < rt_cal) as isize;
     let c0 = c_first - HALF_CYCLES as isize;
     let mut valid = [false; CYCLES];
@@ -587,7 +647,7 @@ fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
     let mut peak = vec![[u32::MAX; TOP_IONS]; CYCLES];
     for (k, v) in valid.iter_mut().enumerate() {
         let c = c0 + k as isize;
-        if c < 0 || c as usize >= w.rt.len() {
+        if c < 0 || c as usize >= w.rt.len() || k.abs_diff(HALF_CYCLES) > half {
             continue;
         }
         *v = true;
@@ -600,6 +660,7 @@ fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
     }
     Trace {
         c0,
+        span: HALF_CYCLES - half.min(HALF_CYCLES)..=HALF_CYCLES + half.min(HALF_CYCLES),
         valid,
         x,
         peak,
@@ -684,6 +745,8 @@ struct RowFeatures {
     vals: [f32; COLUMNS.len()],
     tr_full: [f32; CYCLES],
     tt: [f64; CYCLES],
+    /// Traced cycles of the compiled span ([`Trace::span`]).
+    span: RangeInclusive<usize>,
     claims: Vec<(PeakKey, f64)>,
     /// Best cycle (index into the traced cycles).
     apex: usize,
@@ -723,8 +786,9 @@ fn row_features(
                 .sum();
         }
     }
-    let mut cs = 0usize;
-    for k in 1..CYCLES {
+    let (s_lo, s_hi) = (*t.span.start(), *t.span.end());
+    let mut cs = s_lo;
+    for k in s_lo + 1..=s_hi {
         if lc[k] > lc[cs] {
             cs = k;
         }
@@ -740,8 +804,8 @@ fn row_features(
         .map(|&k| lc[k])
         .reduce(f64::max)
         .unwrap_or(LLR_FLOOR);
-    let lo1 = cs.saturating_sub(1);
-    let hi1 = (cs + 1).min(CYCLES - 1);
+    let lo1 = cs.saturating_sub(1).max(s_lo);
+    let hi1 = (cs + 1).min(s_hi);
     let beside = |k: usize| if k != cs && t.valid[k] { lc[k] } else { LLR_FLOOR };
     let n6 = nj.min(TOP_SUBSET);
     let n_top6 = (0..n6).filter(|&j| pres(cs, j)).count();
@@ -759,7 +823,7 @@ fn row_features(
         + DIV_EPS;
     let ang = num / den;
     let span: Vec<usize> = (0..=2 * COELUTE_HALF)
-        .map(|d| (cs + d).saturating_sub(COELUTE_HALF).min(CYCLES - 1))
+        .map(|d| (cs + d).saturating_sub(COELUTE_HALF).clamp(s_lo, s_hi))
         .collect();
     let tr: Vec<f64> = span
         .iter()
@@ -827,6 +891,7 @@ fn row_features(
         vals,
         tr_full,
         tt,
+        span: t.span.clone(),
         claims,
         apex: cs,
         quant: RowQuant::default(),
@@ -873,7 +938,7 @@ fn quant_half_cycles(widths: &mut [usize]) -> usize {
     }
     let m = widths.len() / 2;
     let (_, med, _) = widths.select_nth_unstable(m);
-    (*med).clamp(QUANT_MIN_HALF_CYCLES, HALF_CYCLES - 1)
+    (*med).clamp(QUANT_MIN_HALF_CYCLES, DEFAULT_HALF_CYCLES - 1)
 }
 
 /// MS1 quantity of a row over the retention times `rt_lo_min..=rt_hi_min` (minutes).
@@ -1085,6 +1150,10 @@ pub(crate) fn extract(
         let idx: Vec<usize> = (0..n).filter(|&i| noms[i].run as usize == run).collect();
         let refs: Vec<&Nominee> = idx.iter().map(|&i| &noms[i]).collect();
         let (rt_cal, rt_sigma) = calibrate_rt(&refs);
+        let span_min = exp_span_q().and_then(|q| residual_quantile(&refs, &rt_cal, q));
+        if let Some(s) = span_min {
+            log::info!(target: "dia", "experiment: run {run} traced within {s:.3} min of the calibrated RT");
+        }
         let mut by_win: Vec<Vec<usize>> = vec![Vec::new(); wins.len()];
         let places: Vec<Place> = wins
             .iter()
@@ -1107,8 +1176,9 @@ pub(crate) fn extract(
             .map(|(w, ks)| {
                 let mut r = Rates::default();
                 let mut widths = Vec::new();
+                let wh = window_half(&wins[w].1, span_min);
                 for &k in ks.iter().filter(|&&k| confident(refs[k]) || null_member(refs[k])) {
-                    let t = trace(&wins[w].1, refs[k], rt_cal[k], shift);
+                    let t = trace_within(&wins[w].1, refs[k], rt_cal[k], shift, wh);
                     r.add(&collect_rates(&wins[w].1, refs[k], &t));
                     if confident(refs[k]) {
                         widths.extend(half_max_width(&wins[w].1, refs[k], &t));
@@ -1144,13 +1214,14 @@ pub(crate) fn extract(
             .enumerate()
             .map(|(w, ks)| {
                 let (scans, win) = &wins[w];
+                let wh = window_half(win, span_min);
                 let (mut mix_at, mut mix_rows) = (Vec::new(), Vec::new());
                 let mut moved = 0usize;
                 let mut out: Vec<(usize, RowFeatures)> = ks
                     .iter()
                     .enumerate()
                     .map(|(pos, &k)| {
-                        let t = trace(win, refs[k], rt_cal[k], shift);
+                        let t = trace_within(win, refs[k], rt_cal[k], shift, wh);
                         let mut f = row_features(win, scans, refs[k], &t, &terms, rt_cal[k]);
                         (f.quant, f.quant_window) = row_quantity(&t, refs[k].ions.len(), f.apex, half);
                         if !refs[k].decoy {
@@ -1183,7 +1254,8 @@ pub(crate) fn extract(
                 if let Some(Some(m1)) = ms1.get(run) {
                     for (k, f) in out.iter_mut() {
                         let rt_star = f.vals[col_ix("p2_rtstar")] as f64;
-                        let m = ms1_columns(m1, refs[*k], rt_star, &f.tt, &f.tr_full);
+                        let s = f.span.clone();
+                        let m = ms1_columns(m1, refs[*k], rt_star, &f.tt[s.clone()], &f.tr_full[s]);
                         for (name, v) in ["p2_ms1_log", "p2_ms1_iso", "p2_ms1_off", "p2_ms1_corr"]
                             .iter()
                             .zip(m)

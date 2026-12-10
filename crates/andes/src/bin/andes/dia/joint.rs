@@ -10,7 +10,12 @@
 use model::stats::MAD_TO_SD;
 use rayon::prelude::*;
 
-use crate::dia::pass2::{Nominee, Window, CYCLES, HALF_CYCLES, TOP_IONS};
+use crate::dia::pass2::{Nominee, Window, TOP_IONS};
+
+/// Traced span of the joint model, in cycles either side of the calibrated RT: main's pass-2
+/// span, kept when the pass-2 span is widened by an experiment.
+const HALF_CYCLES: usize = 36;
+const CYCLES: usize = 2 * HALF_CYCLES + 1;
 
 /// Run-level inputs of the joint model.
 pub(crate) struct RunInput<'a> {

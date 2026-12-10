@@ -205,6 +205,7 @@ fn pass2_shared_peak_goes_to_the_higher_llr() {
             vals,
             tr_full: [0.0; CYCLES],
             tt: [0.0; CYCLES],
+            span: 0..=CYCLES - 1,
             claims: vec![(key, 2.0)],
             apex: 0,
             quant: RowQuant::default(),
@@ -508,7 +509,7 @@ fn run_peak_width_is_the_median_half_maximum_width() {
     let mut narrow = vec![1usize; 60];
     assert_eq!(quant_half_cycles(&mut narrow), QUANT_MIN_HALF_CYCLES);
     let mut wide = vec![500usize; 60];
-    assert_eq!(quant_half_cycles(&mut wide), HALF_CYCLES - 1);
+    assert_eq!(quant_half_cycles(&mut wide), DEFAULT_HALF_CYCLES - 1);
 
     let mzs: Vec<f64> = (0..12).map(|j| 300.0 + 50.0 * j as f64).collect();
     let (scans, rt) = window(120, &mzs, 28..39);
@@ -523,6 +524,71 @@ fn run_peak_width_is_the_median_half_maximum_width() {
     n.apex_rt = rt[33];
     let t = trace(&win, &n, rt[33], 1.0);
     assert_eq!(half_max_width(&win, &n, &t), Some(7));
+}
+
+#[test]
+fn span_quantile_uses_only_rt_ridge_members() {
+    let mut noms: Vec<Nominee> = (0..101)
+        .map(|i| {
+            let mut n = nominee(false, 20.0, vec![(300.0, 1.0)]);
+            n.apex_rt = 10.0 + 0.01 * i as f64;
+            n
+        })
+        .collect();
+    let mut far = nominee(false, 20.0, vec![(300.0, 1.0)]);
+    far.apex_rt = 50.0;
+    far.rt_missing = true;
+    noms.push(far);
+    let mut weak = nominee(false, 1.0, vec![(300.0, 1.0)]);
+    weak.apex_rt = 60.0;
+    noms.push(weak);
+    let refs: Vec<&Nominee> = noms.iter().collect();
+    let cal = vec![10.0; refs.len()];
+    let q = residual_quantile(&refs, &cal, 0.9).unwrap();
+    assert!((q - 0.9).abs() < 1e-9, "{q}");
+    assert!((residual_quantile(&refs, &cal, 1.0).unwrap() - 1.0).abs() < 1e-9);
+    assert_eq!(residual_quantile(&refs[..RT_TERMS], &cal, 0.9), None);
+}
+
+#[test]
+fn window_half_covers_the_span_within_the_compiled_bounds() {
+    let (scans, rt) = window(200, &[300.0], 0..0);
+    let w = Window {
+        centre: 500.0,
+        iso: (499.0, 501.0),
+        mobility: None,
+        rt,
+        scans: scans.iter().map(|s| s.as_slice()).collect(),
+    };
+    assert_eq!(window_half(&w, None), DEFAULT_HALF_CYCLES);
+    assert_eq!(window_half(&w, Some(0.1)), DEFAULT_HALF_CYCLES);
+    assert_eq!(window_half(&w, Some(0.995)), 50);
+    assert_eq!(window_half(&w, Some(10.0)), HALF_CYCLES);
+}
+
+#[test]
+fn a_wider_span_reaches_a_peak_beyond_the_default_span() {
+    let mzs: Vec<f64> = (0..12).map(|j| 300.0 + 50.0 * j as f64).collect();
+    let (scans, rt) = window(200, &mzs, 80..86);
+    let w = Window {
+        centre: 500.0,
+        iso: (499.0, 501.0),
+        mobility: None,
+        rt: rt.clone(),
+        scans: scans.iter().map(|s| s.as_slice()).collect(),
+    };
+    let ids: Vec<u32> = (0..200).collect();
+    let n = nominee(false, 20.0, mzs.iter().map(|&m| (m, 1.0)).collect());
+    let terms = [(2.0, -1.0); TOP_IONS];
+    let narrow = trace(&w, &n, rt[30], 1.0);
+    assert_eq!(narrow.valid.iter().filter(|&&v| v).count(), 30 + DEFAULT_HALF_CYCLES + 1);
+    let f = row_features(&w, &ids, &n, &narrow, &terms, rt[30]);
+    assert_eq!(f.vals[col_ix("p2_nall")], 0.0);
+    let wide = trace_within(&w, &n, rt[30], 1.0, 60);
+    let f = row_features(&w, &ids, &n, &wide, &terms, rt[30]);
+    let star = f.vals[col_ix("p2_rtstar")];
+    assert!(star >= rt[80] as f32 && star <= rt[85] as f32, "{star}");
+    assert_eq!(f.vals[col_ix("p2_nall")], 12.0);
 }
 
 #[test]
@@ -559,6 +625,7 @@ fn two_peak_trace(shift: f32) -> (Trace, [f64; CYCLES]) {
     }
     let t = Trace {
         c0: 0,
+        span: 0..=CYCLES - 1,
         valid: [true; CYCLES],
         x,
         peak: vec![[u32::MAX; TOP_IONS]; CYCLES],
