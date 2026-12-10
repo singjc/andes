@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+#SBATCH --output=/nfs/research/juan/singj/pr654/stage_sciex-%j.out
+#SBATCH --error=/nfs/research/juan/singj/pr654/stage_sciex-%j.err
 set -euo pipefail
 W=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/2026-12-10_04_test_pr654-multibench
 P=/nfs/research/juan/singj/opendia/pridebench-20261130
