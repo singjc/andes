@@ -66,6 +66,20 @@
    "on_diann_peak": 13593,
    "accepted_off_apex": 5333
   },
+  "ssl_max_run": {
+   "accepted_1pct": 14356,
+   "per_run": {
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP1": 2228,
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP2": 2605,
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_A_REP3": 2054,
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP1": 2161,
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP2": 2524,
+    "LFQ_Astral_DIA_Optimized_DI_15min_250pg_Condition_B_REP3": 2784
+   },
+   "in_diann_1pct": 13922,
+   "on_diann_peak": 13783,
+   "accepted_off_apex": 5320
+  },
   "sel_pooled": {
    "accepted_1pct": 11007,
    "per_run": {

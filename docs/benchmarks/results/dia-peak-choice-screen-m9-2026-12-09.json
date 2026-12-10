@@ -66,6 +66,20 @@
    "on_diann_peak": 83991,
    "accepted_off_apex": 20367
   },
+  "ssl_max_run": {
+   "accepted_1pct": 87300,
+   "per_run": {
+    "M9_250pg_Condition_A_REP1": 13796,
+    "M9_250pg_Condition_A_REP2": 14060,
+    "M9_250pg_Condition_A_REP3": 14233,
+    "M9_250pg_Condition_B_REP1": 14529,
+    "M9_250pg_Condition_B_REP2": 15251,
+    "M9_250pg_Condition_B_REP3": 15431
+   },
+   "in_diann_1pct": 85160,
+   "on_diann_peak": 83755,
+   "accepted_off_apex": 20314
+  },
   "sel_pooled": {
    "accepted_1pct": 75822,
    "per_run": {
