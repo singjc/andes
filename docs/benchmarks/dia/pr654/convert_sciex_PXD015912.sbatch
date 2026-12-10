@@ -10,4 +10,4 @@ P=/nfs/research/juan/singj/opendia/pridebench-20261130
 D=$W/sciex/PXD015912
 O=$W/sciex/PXD015912/mzml
 mkdir -p "$O"
-for f in "$D"/*.wiff; do n=$(basename "$f" .wiff); singularity exec --cleanenv --bind "$D:/in" --bind "$O:/out" "$P/sif/pwiz-msconvert.sif" msconvert "/in/$n.wiff" --mzML --32 --zlib --outdir /out --outfile "$n.mzML"; done
+for f in "$D"/*.wiff; do n=$(basename "$f" .wiff); singularity exec --cleanenv --bind "$D:/in" --bind "$O:/out" "$P/sif/pwiz-msconvert.sif" wine64_anyuser /wineprefix64/drive_c/pwiz/msconvert.exe "/in/$n.wiff" --mzML --32 --zlib --outdir /out --outfile "$n.mzML"; done
