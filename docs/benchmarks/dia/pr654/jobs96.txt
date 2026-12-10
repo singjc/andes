@@ -60,3 +60,19 @@ conv PXD002952 50875124
 andes PXD002952 50875125
 opendia PXD002952 50875126
 diann PXD002952 50875127
+
+# 12:03 resubmission (submit96c.sh): finalize without --output-parquet
+andes-finalize D2 50885201
+andes-finalize D3 50885202
+andes-finalize D5 50885203
+andes-finalize D6 50885204
+andes-finalize D7 50885205
+andes-finalize D8a 50885206
+andes-finalize D1 50885207
+andes-finalize D4 50885208
+andes-finalize CI-exploris 50885209
+andes-finalize CI-astral 50885210
+andes-finalize PXD015912 50885211
+andes CI-diapasef 50885213
+andes PXD030304 50885214
+andes PXD002952 50885215

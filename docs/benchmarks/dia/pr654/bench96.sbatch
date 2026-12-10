@@ -51,8 +51,8 @@ SC=${TMPDIR:-/tmp}/b96-$SLURM_JOB_ID; mkdir -p $SC
 B=$XR/bin/pr654/andes
 finalize_cmd() {
   printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
-    --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --output-parquet $O --seed 42 --threads $T
-  echo "--psms $O/*.percolator.target.psms.txt --decoy-psms $O/*.percolator.decoy.psms.txt > $O/finalize.log 2>&1"
+    --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed 42 --threads $T
+  echo "> $O/finalize.log 2>&1"
 }
 if [ $TOOL = andes-finalize ]; then
   # Re-runs only the finalize step of an andes job whose finalize failed; its time goes to $O.finalize.time and
