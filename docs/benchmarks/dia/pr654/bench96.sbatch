@@ -5,7 +5,8 @@
 #SBATCH --constraint=amd&local_3500g
 #SBATCH -t 7-00:00:00
 # bench96.sbatch TOOL DS: one tool on one dataset with the shared PR 654 benchmark resources and search space.
-#   TOOL: andes (PR 654, 43f29f52) | diann (2.7.0 Academia) | opendia (0.1.0-alpha.3)
+#   TOOL: andes (PR 654, 43f29f52) | andes-msN (the same with --dia-mobility-slices N, diaPASEF sets only)
+#         | diann (2.7.0 Academia) | opendia (0.1.0-alpha.3)
 #   DS: D1..D7, D8a, CI-diapasef, CI-exploris, CI-astral, SCIEX PXD015912, PXD002952, PXD030304 (convert_sciex.sbatch first;
 #   DIA-NN reads the vendor-centroided mzML because its Linux build cannot load .wiff, andes and OpenDIA read the .wiff;
 #   on PXD002952 every tool reads the mzML, since the andes and OpenDIA .wiff readers both reject its 6.6-7.1 GB
@@ -60,8 +61,9 @@ printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%
   $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS runs ${#IN[@]} node $(hostname) cpu $CPU"
+MS=(); case $TOOL in andes-ms*) MS=(--dia-mobility-slices ${TOOL#andes-ms}) ;; esac
 case $TOOL in
-andes)
+andes|andes-ms*)
   [ "$(cat $XR/bin/pr654/COMMIT)" = 43f29f529398800b01c10d3dc24ddd2255a18946 ] || { echo "wrong andes binary"; exit 1; }
   sha256sum $B $FA > $O/hashes.txt
   export DOTNET_ROOT=/homes/pst_prd/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
@@ -73,7 +75,7 @@ cd $O
 EOF
   for f in "${IN[@]}"; do
     r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
-    printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --predict rt,ms2 --rescore --threads $T \
+    printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia "${MS[@]}" --predict rt,ms2 --rescore --threads $T \
       --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh; echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
   done
   for f in "${IN[@]}"; do

@@ -97,3 +97,17 @@ opendia CI-astral 50913890
 andes PXD002952 50913891
 diann PXD002952 50913892
 opendia PXD002952 50913893
+
+# mobility-slice sweep (submit96ms.sh), 2026-12-10 19:13
+andes-ms4 D1 51168648
+andes-ms4 D6 51168649
+andes-ms4 D8a 51168650
+andes-ms4 CI-diapasef 51168651
+andes-ms8 D1 51168653
+andes-ms8 D6 51168655
+andes-ms8 D8a 51168657
+andes-ms8 CI-diapasef 51168658
+andes-ms16 D1 51168660
+andes-ms16 D6 51168661
+andes-ms16 D8a 51168663
+andes-ms16 CI-diapasef 51168666
