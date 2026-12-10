@@ -9,7 +9,8 @@ SCIEX TripleTOF 6600 sets (PXD015912 ProCan HEK/tumour, PXD002952 LFQbench HYE12
 
 - **Resources, identical for every job:** 96 CPUs and 96 threads in every step, 400 GB, AMD EPYC 9555 nodes
   (`--constraint=amd&local_3500g`). Wall time, peak RSS and user+sys CPU from GNU `time -v` on the whole job.
-  CPU efficiency = (user + sys) / (wall x 96).
+  CPU efficiency = (user + sys) / (wall x 96). Checked from each arm's `metadata.txt`: all 42 graded arms ran on
+  AMD EPYC 9555 with 96 CPUs and 409600 MB allocated.
 - **Search space, identical where the tool exposes it:** FDRBench protein-level entrapment FASTA (r = 1), trypsin
   cleaving before P, 1 missed cleavage, length 7-30, charge 2-4, Carbamidomethyl (C) fixed, Oxidation (M) variable,
   at most 1 variable modification, N-terminal Met excision, cross-run transfer on. DIA-NN and OpenDIA precursor m/z
@@ -63,7 +64,8 @@ Ratio accuracy, median |log2 error|:
 
 Resources (median over the 14 sets): wall time andes 62 min, DIA-NN 20 min, OpenDIA 59 min; CPU efficiency andes
 37%, DIA-NN 53%, OpenDIA 39%. Peak RSS of the largest process: andes 19-149 GB, DIA-NN 23-58 GB, OpenDIA 42-385 GB
-(OpenDIA runs several runs in parallel within `-memory_limit 400`).
+(OpenDIA runs several runs in parallel within `-memory_limit 400`; its D1 arm peaked at 385 GB, close to the
+400 GB allocation).
 
 ## Findings
 
