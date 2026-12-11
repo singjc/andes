@@ -118,3 +118,40 @@ OpenDIA runs several runs in parallel within `-memory_limit 400`. Its D1 arm pea
 - First attempt (11:00-13:10) failed for reasons unrelated to the tools: wrong `quant finalize` flags, then the
   `/hps/nobackup` fileset filled. Every andes arm, OpenDIA D1, CI-astral and PXD002952, and all PXD002952 arms were
   rerun cleanly (job IDs in `docs/benchmarks/dia/pr654/jobs96.txt`). No andes number above sums two jobs.
+
+## diaPASEF mobility-slice sweep (2026-12-10)
+
+The main results ran andes with the default `--dia-mobility-slices 1`: each diaPASEF window's whole mobility range
+(median 0.31-0.37 1/K0) is summed into one spectrum. This sweep reruns the same binary (43f29f52), resources
+(96 CPUs, 400 GB, AMD EPYC 9555) and search space with N = 4, 8 and 16 (`submit96ms.sh`, jobs in `jobs96.txt`).
+One seed. Full table in `ms/report.md`, per-dataset grades in `ms/<DS>.json`.
+
+Precursors per run at the tool's own 1% q, with the precursor paired entrapment FDP (highest run) in brackets:
+
+| Set | andes N=1 | N=4 | N=8 | N=16 | DIA-NN |
+|---|---|---|---|---|---|
+| D1 | 28,330 (0.96%) | 54,549 (0.91%) | 66,861 (1.00%) | out of memory | 65,726 (0.31%) |
+| D6 | 10,586 (1.16%) | 16,510 (1.16%) | 20,458 (1.17%) | 21,936 (0.99%) | 19,558 (0.34%) |
+| D8a | 33,978 (0.87%) | 51,207 (0.89%) | 68,076 (0.93%) | out of memory | 112,128 (0.87%) |
+| CI-diapasef | 27,909 (0.97%) | 50,550 (0.90%) | 64,677 (0.93%) | out of memory | 89,652 (0.45%) |
+
+Cost and quantification:
+
+| Set | Peak RSS N=1 / 4 / 8 (GB) | Wall N=1 / 4 / 8 (min) | Ratio median abs error N=1 / 4 / 8 (DIA-NN) |
+|---|---|---|---|
+| D1 | 69 / 150 / 245 | 84 / 118 / 145 | not graded |
+| D6 | 19 / 28 / 45 (N=16: 62) | 18 / 30 / 41 (N=16: 59) | not graded |
+| D8a | 68 / 177 / 282 | 24 / 36 / 45 | single run |
+| CI-diapasef | 89 / 151 / 247 | 203 / 270 / 324 | 0.462 / 0.309 / 0.319 (0.194) |
+
+Findings:
+
+1. **Most of the timsTOF gap was unused mobility.** N = 8 roughly doubles andes precursors (1.9-2.4x) with the
+   paired entrapment FDP unchanged near 1%. andes at N = 8 is level with DIA-NN on D1 and above it on D6, but still
+   at 61% (D8a) and 72% (CI-diapasef) of DIA-NN, and DIA-NN keeps a lower measured FDP (0.3-0.45%).
+2. **Quantification improves too:** CI-diapasef ratio error falls from 0.46 to 0.31, still above DIA-NN's 0.19.
+3. **Memory scales with N and blocks N = 16:** the search held every slice in memory and exceeded 400 GB on D1, D8a
+   and CI-diapasef (exit 137). N = 16 only completed on the low-load D6, where it adds 7% over N = 8.
+4. **Use for the ionmob work:** N = 8 is the slicing baseline. A predicted 1/K0 could restrict each precursor to
+   the slices near its predicted mobility, which would cut the memory and time cost of slicing as well as add a
+   mobility-error score.
