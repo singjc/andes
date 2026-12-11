@@ -147,8 +147,9 @@ Cost and quantification:
 Findings:
 
 1. **Most of the timsTOF gap was unused mobility.** N = 8 roughly doubles andes precursors (1.9-2.4x) with the
-   paired entrapment FDP unchanged near 1%. andes at N = 8 is level with DIA-NN on D1 and above it on D6, but still
-   at 61% (D8a) and 72% (CI-diapasef) of DIA-NN, and DIA-NN keeps a lower measured FDP (0.3-0.45%).
+   paired entrapment FDP unchanged near 1%. At the tool's own 1% q, andes at N = 8 is level with DIA-NN on D1 and
+   above it on D6, but DIA-NN keeps a lower measured FDP (0.3-0.45%); at matched paired FDP <= 1% andes N = 8 is at
+   94% (D1), 80% (D6), 61% (D8a) and 69% (CI-diapasef) of DIA-NN.
 2. **Quantification improves too:** CI-diapasef ratio error falls from 0.46 to 0.31, still above DIA-NN's 0.19.
 3. **Memory scales with N and blocks N = 16:** the search held every slice in memory and exceeded 400 GB on D1, D8a
    and CI-diapasef (exit 137). N = 16 only completed on the low-load D6, where it adds 7% over N = 8.
