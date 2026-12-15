@@ -36,3 +36,30 @@ Jobs (codon): build main 55487274, build ipf 55508417, runs 55508418 (main dia),
 Also run locally on the branch: `cargo clippy --locked --workspace --all-targets -- -D warnings` and
 `cargo test --release --workspace` (131 test binaries, all pass, structure checks included); in onsite,
 fmt, clippy and the full workspace tests, including the PyProphet parity fixture that moved there.
+
+## Rerun after the onsite review fixes
+
+The CodeRabbit review of bigbio/onsite#76 led to seven fixes in onsite `8db59d9` (validated
+intensity tiers, no match on zero-intensity peaks, site-ion membership over the whole tolerance
+window, exact cap detection, pruning of identical-modification runs, a log-space fallback for a prior
+that underflows, `None` from `posterior` without likelihood). The andes branch pins it in `cb0ea870`.
+
+| Build | Commit | Binary sha256 |
+|---|---|---|
+| `ipf2` | singjc/andes `refactor/ipf-onsite` `cb0ea870`, onsite-core singjc/onsite `8db59d90` | `40d2f06b...a01480e07bd68` |
+
+Jobs (codon): build 55631978, runs 55632117 (dia), 55632118 (dda), comparison 55632119
+(`cmp.sbatch ipf2`). `ipfdiff.py` and `ipfdiff2.py` compare the two `ipf.tsv` files.
+
+- DDA: every output is identical to main, as before (`ipf.tsv` byte-identical, QPX equal in every
+  column).
+- DIA: the search outputs (PIN, TSV, Percolator, `dia_pass2.parquet`, precursor PIN) are
+  byte-identical. `ipf.tsv` differs, and so do the IPF values in the QPX `modifications`,
+  `additional_scores` and `psm_metavalues` columns of the 19,008 IPF rows.
+  - The site-ion fix changes the site ions of 27 PSMs. The ion PEP model is fitted on every PSM of
+    the run, so most best-placement probabilities move a little: median |change| 6e-5, max 0.010.
+  - The best placement changes for 17 of 19,008 PSMs, all with an IPF q-value of 0.2 or more
+    (16 at 1.0).
+  - Calls at IPF q <= 1%: 5,204 (main) and 5,203 (ipf2). At 5%: 7,698 and 7,699.
+  - These are counts, not accuracy. Site accuracy against the known sites of the synthetic
+    peptides was not measured.
