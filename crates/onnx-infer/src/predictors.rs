@@ -1297,6 +1297,13 @@ mod foundation_tests {
         assert!(FoundationOnnx::output(&outputs, "missing").is_err());
     }
     #[test]
+    fn foundation_output_shape_exposes_dynamic_cleavages() {
+        let output = crate::NamedTensor::new("ms2", vec![4, 11, 8], vec![0.0; 4 * 11 * 8]).unwrap();
+        assert_eq!(output.shape[1], 11);
+        assert_eq!(output.batch_size(), 4);
+    }
+
+    #[test]
     fn foundation_boundary_returns_all_outputs_together() {
         let predictor: &dyn FoundationPredictor = &Stub;
         let prediction = FoundationPrediction {
