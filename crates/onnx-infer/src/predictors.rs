@@ -312,13 +312,14 @@ pub const FOUNDATION_MANIFEST: &str = "foundation.json";
 pub struct Foundation {
     dir: PathBuf,
     engine: Engine,
-    featurizer: RedeemFoundationFeaturizer,
+    featurizer_config: redeem_foundation_featurizer::FoundationFeaturizerConfig,
     rt_output: String,
     ccs_output: String,
     ms2_output: String,
     /// Channels per cleavage of the MS2 output; the first four are b1, b2, y1, y2.
     ms2_channels: usize,
     max_len: usize,
+    dynamic_len: bool,
     load_rt: bool,
     load_ms2: bool,
     load_im: bool,
@@ -430,7 +431,7 @@ impl Foundation {
         Ok(Self {
             dir: dir.to_path_buf(),
             engine,
-            featurizer: RedeemFoundationFeaturizer::new(config)?,
+            featurizer_config: config.clone(),
             rt_output,
             ccs_output,
             ms2_output,
@@ -444,6 +445,10 @@ impl Foundation {
             ccs_seen: Default::default(),
             forwards: Default::default(),
             max_len: config.max_sequence_len,
+            dynamic_len: extras
+                .get("dynamic_sequence_length")
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false),
         })
     }
 
@@ -490,7 +495,21 @@ impl Foundation {
         contexts: &[PrecursorContext],
         ms2: bool,
     ) -> Result<(Vec<f32>, Vec<f32>, Vec<f32>)> {
-        let batch = self.featurizer.featurize_with_context(forms, contexts)?;
+        let featurizer = if self.dynamic_len {
+            let width = forms.iter().map(|f| f.seq.len()).max().unwrap_or(2).max(2);
+            if width > self.max_len {
+                return Err(Error::InvalidArg(format!(
+                    "Foundation batch length {width} exceeds max {}",
+                    self.max_len
+                )));
+            }
+            let mut config = self.featurizer_config.clone();
+            config.max_sequence_len = width;
+            RedeemFoundationFeaturizer::new(config)?
+        } else {
+            RedeemFoundationFeaturizer::new(self.featurizer_config.clone())?
+        };
+        let batch = featurizer.featurize_with_context(forms, contexts)?;
         self.forwards
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let out = s.run(&batch.inputs)?;
@@ -571,8 +590,12 @@ impl Predictor for Foundation {
     fn supports_ms2(&self, f: &Form, z: u8) -> bool {
         self.load_ms2 && z > 0 && f.seq.len() >= 2 && self.encodable(f)
     }
-    fn batch_key(&self, _: &Form) -> usize {
-        0
+    fn batch_key(&self, f: &Form) -> usize {
+        if self.dynamic_len {
+            f.seq.len()
+        } else {
+            0
+        }
     }
     fn sessions(&self) -> Result<Vec<OnnxSession>> {
         Ok(vec![self.engine.load(&self.dir, FOUNDATION_MANIFEST)?])
