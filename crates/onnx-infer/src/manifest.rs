@@ -115,6 +115,85 @@ impl ModelManifest {
         Ok(m)
     }
 
+    /// Read the `manifest.json` written by the redeem Foundation ONNX exporter
+    /// (`model_family: redeem_foundation`, next to `model.onnx`) as an andes manifest.
+    pub fn from_redeem_foundation(path: impl AsRef<Path>) -> Result<Self> {
+        let path = path.as_ref();
+        let text = fs::read_to_string(path).map_err(|source| Error::Io {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        let raw: serde_json::Value =
+            serde_json::from_str(&text).map_err(|source| Error::ManifestParse {
+                path: path.to_path_buf(),
+                source,
+            })?;
+        if raw.get("model_family").and_then(serde_json::Value::as_str) != Some("redeem_foundation")
+        {
+            return Err(Error::ManifestInvalid(format!(
+                "{}: model_family is not redeem_foundation",
+                path.display()
+            )));
+        }
+        let names = |key: &str| -> Vec<TensorSpec> {
+            raw.get(key)
+                .and_then(serde_json::Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(serde_json::Value::as_str)
+                .map(|name| TensorSpec {
+                    name: name.to_string(),
+                    description: None,
+                    shape: None,
+                })
+                .collect()
+        };
+        let mut extras = BTreeMap::new();
+        for key in [
+            "sequence_length",
+            "max_sequence_length",
+            "dynamic_sequence_length",
+            "atoms_per_residue",
+            "atom_feature_dim",
+            "instrument_vocabulary_size",
+            "regression_output_space",
+        ] {
+            if let Some(value) = raw.get(key) {
+                extras.insert(key.to_string(), value.clone());
+            }
+        }
+        extras.insert("ms2_channels".into(), serde_json::json!(8));
+        if let Some(norm) = raw
+            .get("target_normalization")
+            .and_then(serde_json::Value::as_object)
+        {
+            let mapped: serde_json::Map<String, serde_json::Value> = norm
+                .iter()
+                .map(|(task, v)| {
+                    let std = v.get("std").or_else(|| v.get("standard_deviation"));
+                    (
+                        task.clone(),
+                        serde_json::json!({"mean": v.get("mean"), "std": std}),
+                    )
+                })
+                .collect();
+            extras.insert("target_normalization".into(), mapped.into());
+        }
+        let mut m = Self {
+            id: "redeem-foundation".into(),
+            description: None,
+            onnx: PathBuf::from("model.onnx"),
+            inputs: names("input_names"),
+            outputs: names("output_names"),
+            task: ModelTask::RetentionTime,
+            provenance: Provenance::default(),
+            extras,
+        };
+        m.resolve_onnx_path(path)?;
+        m.validate()?;
+        Ok(m)
+    }
+
     fn resolve_onnx_path(&mut self, manifest_path: &Path) -> Result<()> {
         if self.onnx.is_absolute() {
             return Ok(());

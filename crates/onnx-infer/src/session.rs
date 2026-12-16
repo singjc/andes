@@ -73,7 +73,15 @@ impl OnnxSession {
         backend: BackendKind,
         opts: &BackendOptions,
     ) -> Result<Self> {
-        let manifest = ModelManifest::from_path(manifest_path)?;
+        Self::from_model_manifest_with(ModelManifest::from_path(manifest_path)?, backend, opts)
+    }
+
+    /// Load from an already parsed manifest (for example one converted from another format).
+    pub fn from_model_manifest_with(
+        manifest: ModelManifest,
+        backend: BackendKind,
+        opts: &BackendOptions,
+    ) -> Result<Self> {
         let backend = load_backend(manifest.onnx_path(), backend, opts)?;
         check_manifest_io(
             &manifest,

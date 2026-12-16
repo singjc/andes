@@ -308,6 +308,21 @@ pub use redeem_foundation_featurizer::PrecursorContext;
 /// Manifest file name of the Foundation model in `--predictor-models`.
 pub const FOUNDATION_MANIFEST: &str = "foundation.json";
 
+/// Manifest written by the redeem Foundation exporter, read when [`FOUNDATION_MANIFEST`] is absent.
+pub const REDEEM_FOUNDATION_MANIFEST: &str = "manifest.json";
+
+/// Load the Foundation session from `foundation.json`, or else from the redeem exporter's
+/// `manifest.json`, so a released artifact directory works without conversion.
+fn load_foundation_session(engine: &Engine, dir: &Path) -> Result<OnnxSession> {
+    let redeem = dir.join(REDEEM_FOUNDATION_MANIFEST);
+    if dir.join(FOUNDATION_MANIFEST).is_file() || !redeem.is_file() {
+        return engine.load(dir, FOUNDATION_MANIFEST);
+    }
+    let manifest = crate::ModelManifest::from_redeem_foundation(&redeem)?;
+    OnnxSession::from_model_manifest_with(manifest, engine.kind, &engine.opts)
+        .map_err(|e| Error::InvalidArg(format!("loading {}: {e}", redeem.display())))
+}
+
 /// The Foundation model as an RT [`Predictor`]: featurized natively, run through ONNX.
 pub struct Foundation {
     dir: PathBuf,
@@ -371,8 +386,7 @@ impl Foundation {
         load_ms2: bool,
         nce: Option<f32>,
     ) -> Result<Self> {
-        let session = engine
-            .load(dir, FOUNDATION_MANIFEST)
+        let session = load_foundation_session(&engine, dir)
             .map_err(|e| match engine.kind {
                 BackendKind::Tract => Error::InvalidArg(format!(
                 "{e}. The Foundation model needs ONNX Runtime: tract cannot optimize its graph \
@@ -632,7 +646,7 @@ impl Predictor for Foundation {
         }
     }
     fn sessions(&self) -> Result<Vec<OnnxSession>> {
-        Ok(vec![self.engine.load(&self.dir, FOUNDATION_MANIFEST)?])
+        Ok(vec![load_foundation_session(&self.engine, &self.dir)?])
     }
     fn rt(&self, s: &mut [OnnxSession], forms: &[&Form]) -> Result<Vec<f32>> {
         let ctx = vec![PrecursorContext::default(); forms.len()];
