@@ -474,7 +474,7 @@ impl Foundation {
         if forms.is_empty() {
             return Ok((Vec::new(), Vec::new()));
         }
-        let (rt, ccs, _) = self.forward(s, forms, contexts, false)?;
+        let (rt, ccs, _, _) = self.forward(s, forms, contexts, false)?;
         if rt.len() != forms.len() || ccs.len() != forms.len() {
             return Err(Error::Inference(format!(
                 "Foundation output has {} RT / {} CCS values for {} peptides",
@@ -494,7 +494,7 @@ impl Foundation {
         forms: &[&Form],
         contexts: &[PrecursorContext],
         ms2: bool,
-    ) -> Result<(Vec<f32>, Vec<f32>, Vec<f32>)> {
+    ) -> Result<(Vec<f32>, Vec<f32>, Vec<f32>, usize)> {
         let featurizer = if self.dynamic_len {
             let width = forms.iter().map(|f| f.seq.len()).max().unwrap_or(2).max(2);
             if width > self.max_len {
@@ -520,7 +520,15 @@ impl Foundation {
         } else {
             Vec::new()
         };
-        Ok((rt, ccs, m))
+        let ms2_tensor_rows = if ms2 {
+            out.iter()
+                .find(|tensor| tensor.name == self.ms2_output)
+                .and_then(|tensor| tensor.shape.get(1).copied())
+                .ok_or_else(|| Error::Inference("Foundation MS2 output has no cleavage dimension".into()))?
+        } else {
+            0
+        };
+        Ok((rt, ccs, m, ms2_tensor_rows))
     }
 
     /// Monoisotopic precursor m/z of `f` at charge `z`.
@@ -539,7 +547,7 @@ impl Foundation {
         s: &mut OnnxSession,
         items: &[(&Form, u8)],
         ms2: bool,
-    ) -> Result<Vec<f32>> {
+    ) -> Result<(Vec<f32>, usize)> {
         let forms: Vec<&Form> = items.iter().map(|(f, _)| *f).collect();
         let ctx: Vec<PrecursorContext> = items
             .iter()
@@ -550,7 +558,7 @@ impl Foundation {
                 instrument_id: None,
             })
             .collect();
-        let (_rt, ccs, out) = self.forward(s, &forms, &ctx, ms2)?;
+        let (_rt, ccs, out, rows) = self.forward(s, &forms, &ctx, ms2)?;
         if self.load_im && ccs.len() == items.len() {
             let (m, sd) = self.ccs_norm;
             let mut seen = self.ccs_seen.lock().expect("Foundation CCS cache");
@@ -558,7 +566,7 @@ impl Foundation {
                 seen.entry((f.clone(), z)).or_insert(c * sd + m);
             }
         }
-        Ok(out)
+        Ok((out, rows))
     }
 
     fn encodable(&self, f: &Form) -> bool {
@@ -645,9 +653,8 @@ impl Predictor for Foundation {
         if items.is_empty() {
             return Ok(Vec::new());
         }
-        let ms2 = self.charged_pass(&mut s[0], items, true)?;
+        let (ms2, rows) = self.charged_pass(&mut s[0], items, true)?;
         let c = self.ms2_channels;
-        let rows = self.max_len - 1;
         if ms2.len() != items.len() * rows * c {
             return Err(Error::Inference(format!(
                 "Foundation MS2 output has {} values, expected {} x {rows} x {c}",
