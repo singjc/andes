@@ -207,7 +207,13 @@ fn foundation_artifact_predicts_rt() {
     let mut so = only.sessions().unwrap();
     let im_only = only.im(&mut so, &items).unwrap();
     only.rt(&mut so, &refs).unwrap();
-    assert_eq!(only.forward_count(), 1);
+    // RT intentionally uses a second pass with charge absent, so IM + RT is two forwards.
+    assert_eq!(only.forward_count(), 2);
+    // Mixed-length batch parity: the forms above intentionally span different sequence lengths.
+    let mixed_batch = only.rt(&mut so, &refs).unwrap();
+    for (i, f) in refs.iter().enumerate() {
+        assert!((mixed_batch[i] - only.rt(&mut so, &[*f]).unwrap()[0]).abs() < 1e-3);
+    }
     assert_eq!(im_only, im);
 
     // The fixture's CCS through the alphabase conversion.
