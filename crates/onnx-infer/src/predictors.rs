@@ -324,6 +324,7 @@ pub struct Foundation {
     load_ms2: bool,
     load_im: bool,
     nce: Option<f32>,
+    instrument_id: Option<u32>,
     /// `(mean, std)` of the RT and CCS training targets: value = normalized * std + mean.
     rt_norm: (f32, f32),
     ccs_norm: (f32, f32),
@@ -440,6 +441,7 @@ impl Foundation {
             load_ms2,
             load_im: false,
             nce,
+            instrument_id: None,
             rt_norm,
             ccs_norm,
             ccs_seen: Default::default(),
@@ -451,6 +453,30 @@ impl Foundation {
                 .unwrap_or(false),
         })
     }
+
+    /// Map an optional acquisition-context key through `instrument_contexts.tsv`.
+    pub fn with_instrument_key(mut self, key: &str) -> Result<Self> {
+        let path = self.dir.join("instrument_contexts.tsv");
+        let text = std::fs::read_to_string(&path)
+            .map_err(|e| Error::InvalidArg(format!("reading {}: {e}", path.display())))?;
+        let mut entries = HashMap::new();
+        for line in text.lines() {
+            let mut fields = line.splitn(2, '\t');
+            if let (Some(id), Some(name)) = (fields.next(), fields.next()) {
+                if let Ok(id) = id.parse::<u32>() { entries.insert(name.trim().to_owned(), id); }
+            }
+        }
+        let candidates = [
+            key.to_owned(),
+            key.replace("|faims", "").replace("|ms2=", "|"),
+            format!("unknown|{}", key.rsplit('|').next().unwrap_or(key)),
+        ];
+        self.instrument_id = candidates.iter().find_map(|k| entries.get(k).copied()).filter(|&id| id != 0);
+        Ok(self)
+    }
+
+    /// Numeric id selected by the optional context key. Zero means absent or unknown.
+    pub fn instrument_id(&self) -> u32 { self.instrument_id.unwrap_or(0) }
 
     /// Also serve precursor ion mobility (1/K0 from the CCS head) from the same forward passes.
     pub fn with_im(mut self, on: bool) -> Self {
@@ -555,7 +581,7 @@ impl Foundation {
                 charge: Some(i32::from(z)),
                 precursor_mz: Self::precursor_mz(f, z),
                 nce: self.nce,
-                instrument_id: None,
+                instrument_id: self.instrument_id,
             })
             .collect();
         let (_rt, ccs, out, rows) = self.forward(s, &forms, &ctx, ms2)?;
