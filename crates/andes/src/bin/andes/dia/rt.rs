@@ -1615,4 +1615,34 @@ mod tests {
             assert_eq!((r[5], r[6], r[7]), ("0", "0", "1"));
         }
     }
+
+    #[test]
+    fn batches_bucket_by_key_and_cover_every_index_once() {
+        // Lengths as a dynamic Foundation model keys them, in arbitrary input order.
+        let keys = [9, 7, 9, 12, 7, 7, 9, 30, 12, 7, 7, 9, 9, 9, 9, 64, 2];
+        let jobs = batches(keys.iter().copied(), 3);
+        let mut seen = vec![0; keys.len()];
+        let mut last_key = 0;
+        for job in &jobs {
+            assert!(!job.is_empty() && job.len() <= 3);
+            let k = keys[job[0]];
+            assert!(
+                job.iter().all(|&i| keys[i] == k),
+                "job mixes lengths: {job:?}"
+            );
+            assert!(k >= last_key, "buckets out of key order");
+            assert!(
+                job.windows(2).all(|w| w[0] < w[1]),
+                "input order lost inside a bucket"
+            );
+            last_key = k;
+            job.iter().for_each(|&i| seen[i] += 1);
+        }
+        assert!(seen.iter().all(|&c| c == 1));
+        // 5 x len 7 -> 3+2, 7 x len 9 -> 3+3+1, 2 x len 12, 1 each of 2/30/64.
+        assert_eq!(jobs.len(), 2 + 3 + 1 + 3);
+        // A static model keys everything to 0: plain chunks in input order.
+        let flat = batches(std::iter::repeat(0).take(7), 3);
+        assert_eq!(flat, vec![vec![0, 1, 2], vec![3, 4, 5], vec![6]]);
+    }
 }
