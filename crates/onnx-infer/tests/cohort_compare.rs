@@ -7,6 +7,7 @@
 //! - `COHORT_OUT`: output directory.
 //! - `ANDES_RESOURCES`: directory with `andes_rt.artn` and `andes_ms2.ams2`.
 //! - `FOUNDATION_MODELS`: `label=dir,...` of Foundation export directories.
+//! - `COHORT_SINGLE` (optional): only the single-threaded pass (predictions, no scaling timings).
 //!
 //! Each model also runs once single-threaded over the whole cohort (wall time) and once with
 //! 8 workers (Andes scheduler style: work-stealing over length buckets of 32).
@@ -414,7 +415,13 @@ fn cohort_predict_and_time() {
     // Foundation ONNX: RT + CCS + MS2 from one forward pass per batch.
     for (label, dir) in &models {
         // 1 worker x 1 intra-op thread; 8 workers x 1 thread (Andes scheduler); 1 worker x 8 threads.
-        for (w, intra) in [(1usize, 1usize), (8, 1), (1, 8)] {
+        // `COHORT_SINGLE=1`: predictions only (one 1x1 pass), no multi-thread timings.
+        let configs: &[(usize, usize)] = if std::env::var_os("COHORT_SINGLE").is_some() {
+            &[(1, 1)]
+        } else {
+            &[(1, 1), (8, 1), (1, 8)]
+        };
+        for &(w, intra) in configs {
             let p = Foundation::with(dir, engine(intra), true, true, Some(30.0)).unwrap();
             let master = p.sessions().unwrap().remove(0);
             let norm = normalization(dir);
