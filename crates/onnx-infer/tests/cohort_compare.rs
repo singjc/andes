@@ -239,6 +239,10 @@ fn normalization(dir: &Path) -> ((f32, f32), (f32, f32)) {
     (get("rt"), get("ccs"))
 }
 
+/// Summed featurize / session-run time across workers (CPU-seconds, not wall).
+static FEAT_NS: AtomicUsize = AtomicUsize::new(0);
+static RUN_NS: AtomicUsize = AtomicUsize::new(0);
+
 fn foundation_batch(
     norm: ((f32, f32), (f32, f32)),
     s: &mut OnnxSession,
@@ -250,11 +254,15 @@ fn foundation_batch(
     let width = forms.iter().map(|f| f.seq.len()).max().unwrap().max(2);
     let mut config = redeem_foundation_featurizer::FoundationFeaturizerConfig::default();
     config.max_sequence_len = width;
+    let t0 = Instant::now();
     let batch = RedeemFoundationFeaturizer::new(config)
         .unwrap()
         .featurize_with_context(&forms, &ctx)
         .unwrap();
+    let t1 = Instant::now();
     let out = s.run(&batch.inputs).unwrap();
+    FEAT_NS.fetch_add((t1 - t0).as_nanos() as usize, Ordering::Relaxed);
+    RUN_NS.fetch_add(t1.elapsed().as_nanos() as usize, Ordering::Relaxed);
     let get = |n: &str| out.iter().find(|t| t.name == n).unwrap();
     let (rt, ccs, ms2) = (get("rt"), get("ccs"), get("ms2"));
     let (rt_ms, ccs_ms) = norm;
@@ -418,6 +426,11 @@ fn cohort_predict_and_time() {
                 |s, ix| foundation_batch(norm, s, &recs, ix),
             );
             log(label, "rt+ccs+ms2", w * intra, secs);
+            eprintln!(
+                "  {label} w={w} intra={intra} featurize={:.1}s run={:.1}s (summed over workers)",
+                FEAT_NS.swap(0, Ordering::Relaxed) as f64 * 1e-9,
+                RUN_NS.swap(0, Ordering::Relaxed) as f64 * 1e-9
+            );
             if w == 1 && intra == 1 {
                 write_preds(&out, label, &recs, &preds);
             }
