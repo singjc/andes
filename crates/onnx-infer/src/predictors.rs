@@ -469,23 +469,16 @@ impl Foundation {
     }
 
     /// Map an optional acquisition-context key through `instrument_contexts.tsv`.
+    ///
+    /// Same resolution as OpenMS `resolveFoundationInstrumentContext`: exact key, then strip
+    /// trailing `|faims` / `|ms2=...` segments one at a time, then `unknown|<activation>`, then
+    /// `unknown`. An id of 0 means unknown and is sent as absent.
     pub fn with_instrument_key(mut self, key: &str) -> Result<Self> {
         let path = self.dir.join("instrument_contexts.tsv");
         let text = std::fs::read_to_string(&path)
             .map_err(|e| Error::InvalidArg(format!("reading {}: {e}", path.display())))?;
-        let mut entries = HashMap::new();
-        for line in text.lines() {
-            let mut fields = line.splitn(2, '\t');
-            if let (Some(id), Some(name)) = (fields.next(), fields.next()) {
-                if let Ok(id) = id.parse::<u32>() { entries.insert(name.trim().to_owned(), id); }
-            }
-        }
-        let candidates = [
-            key.to_owned(),
-            key.replace("|faims", "").replace("|ms2=", "|"),
-            format!("unknown|{}", key.rsplit('|').next().unwrap_or(key)),
-        ];
-        self.instrument_id = candidates.iter().find_map(|k| entries.get(k).copied()).filter(|&id| id != 0);
+        let entries = parse_instrument_contexts(&text);
+        self.instrument_id = resolve_instrument_context(&entries, key).filter(|&id| id != 0);
         Ok(self)
     }
 
@@ -713,6 +706,45 @@ impl Predictor for Foundation {
             })
             .collect())
     }
+}
+
+/// `key -> id` from `instrument_contexts.tsv` (`instrument_id<TAB>key`, header optional).
+pub fn parse_instrument_contexts(text: &str) -> HashMap<String, u32> {
+    text.lines()
+        .filter_map(|line| {
+            let (id, key) = line.split_once('\t')?;
+            Some((key.trim().to_owned(), id.parse::<u32>().ok()?))
+        })
+        .collect()
+}
+
+/// Resolve an acquisition-context key like OpenMS `resolveFoundationInstrumentContext`: exact,
+/// then drop trailing `|faims` and `|ms2=...` segments one at a time, then
+/// `unknown|<activation>`, then `unknown`. `None` only for an empty key or a table without
+/// `unknown`.
+pub fn resolve_instrument_context(entries: &HashMap<String, u32>, key: &str) -> Option<u32> {
+    if key.is_empty() {
+        return None;
+    }
+    if let Some(&id) = entries.get(key) {
+        return Some(id);
+    }
+    let mut candidate = key;
+    while let Some((head, tail)) = candidate.rsplit_once('|') {
+        if tail != "faims" && !tail.starts_with("ms2=") {
+            break;
+        }
+        candidate = head;
+        if let Some(&id) = entries.get(candidate) {
+            return Some(id);
+        }
+    }
+    if let Some((_, activation)) = candidate.rsplit_once('|') {
+        if let Some(&id) = entries.get(&format!("unknown|{activation}")) {
+            return Some(id);
+        }
+    }
+    entries.get("unknown").copied()
 }
 
 pub fn predict_form(
@@ -1338,5 +1370,67 @@ mod foundation_tests {
         assert_eq!(prediction.rt, 1.0);
         assert_eq!(prediction.ccs, 2.0);
         assert_eq!(prediction.ms2, vec![3.0]);
+    }
+}
+
+#[cfg(test)]
+mod instrument_context_tests {
+    use super::{parse_instrument_contexts, resolve_instrument_context};
+
+    const TSV: &str = "instrument_id\tkey\n0\tunknown\n1\tunknown|faims\n2\tunknown|hcd\n\
+        3\tunknown|ethcd\n10\tOrbitrap Astral|hcd\n11\tOrbitrap Astral|hcd|faims\n\
+        20\tLTQ Orbitrap Velos/ETD|uvpd|ms2=orbitrap\n\
+        21\tLTQ Orbitrap Velos/ETD|uvpd|ms2=orbitrap|faims\n";
+
+    #[test]
+    fn resolves_like_openms() {
+        let t = parse_instrument_contexts(TSV);
+        assert_eq!(t.len(), 8, "header row is skipped");
+        let r = |k: &str| resolve_instrument_context(&t, k);
+        // Exact keys, including faims and ms2= variants.
+        assert_eq!(r("Orbitrap Astral|hcd|faims"), Some(11));
+        assert_eq!(
+            r("LTQ Orbitrap Velos/ETD|uvpd|ms2=orbitrap|faims"),
+            Some(21)
+        );
+        // Untrained faims / analyzer variants fall back to the base context, one segment at a time.
+        assert_eq!(r("Orbitrap Astral|hcd|ms2=orbitrap|faims"), Some(10));
+        assert_eq!(r("Orbitrap Astral|hcd|ms2=astral"), Some(10));
+        assert_eq!(
+            r("LTQ Orbitrap Velos/ETD|uvpd|ms2=orbitrap|faims|faims"),
+            Some(21)
+        );
+        // Unknown instrument: unknown|<activation>, after stripping faims/ms2= (not "unknown|faims").
+        assert_eq!(r("Exploris 480|hcd|faims"), Some(2));
+        assert_eq!(r("Exploris 480|ethcd|ms2=orbitrap"), Some(3));
+        // Unknown activation, or no activation at all: plain unknown.
+        assert_eq!(r("Exploris 480|cid"), Some(0));
+        assert_eq!(r("Exploris 480"), Some(0));
+        assert_eq!(r(""), None);
+    }
+
+    /// Cross-check against OpenMS output: `FOUNDATION_CONTEXT_TSV` (instrument_contexts.tsv) and
+    /// `FOUNDATION_CONTEXT_OPENMS` (`key<TAB>id|none` lines from OpenMS
+    /// `resolveFoundationInstrumentContext`).
+    #[test]
+    fn matches_openms_resolver_when_available() {
+        let (Some(tsv), Some(openms)) = (
+            std::env::var_os("FOUNDATION_CONTEXT_TSV"),
+            std::env::var_os("FOUNDATION_CONTEXT_OPENMS"),
+        ) else {
+            return;
+        };
+        let t = parse_instrument_contexts(&std::fs::read_to_string(tsv).unwrap());
+        let text = std::fs::read_to_string(openms).unwrap();
+        let mut n = 0;
+        for line in text.lines() {
+            let (key, want) = line.rsplit_once('\t').unwrap();
+            let got =
+                resolve_instrument_context(&t, key).map_or("none".to_owned(), |v| v.to_string());
+            assert_eq!(got, want, "key {key:?}");
+            n += 1;
+        }
+        assert!(n > 0);
+        eprintln!("matched OpenMS on {n} keys");
     }
 }
