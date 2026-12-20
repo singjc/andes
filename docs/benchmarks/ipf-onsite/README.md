@@ -63,3 +63,10 @@ Jobs (codon): build 55631978, runs 55632117 (dia), 55632118 (dda), comparison 55
   - Calls at IPF q <= 1%: 5,204 (main) and 5,203 (ipf2). At 5%: 7,698 and 7,699.
   - These are counts, not accuracy. Site accuracy against the known sites of the synthetic
     peptides was not measured.
+
+## Cleanup
+
+After the comparisons above, the QPX bundles of all six runs and the full outputs of the
+superseded `ipf` build were deleted from `$N/runs` (57 GB to 8.6 GB). Kept: every `ipf.tsv`, run
+log, `statistics.parquet` and binary sha256, and the `main` and `ipf2` search outputs. Rerunning
+needs `build.sbatch` plus `run.sbatch` again.
