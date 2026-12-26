@@ -111,13 +111,13 @@ pub(super) fn rescore_pin(
         std::collections::HashMap::new();
     let rescore_map = if use_percolator {
         let memory = engine_memory(cli, scratch_dir)?;
+        let user_args = user_args(cli);
+        let extra = output::percolator_args_with_threads(&user_args, cli.threads);
         log::info!(
             target: "rescore",
             "Percolator backend = {}",
-            output::describe_engine(&memory)
+            output::describe_engine_args(&memory, &extra)
         );
-        let user_args = user_args(cli);
-        let extra = output::percolator_args_with_threads(&user_args, cli.threads);
         let t_resc = std::time::Instant::now();
         if cli.dia && free_peaks {
             for s in spectra.iter_mut() {

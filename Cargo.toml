@@ -26,7 +26,6 @@ redeem-scoring = { git = "https://github.com/singjc/redeem", branch = "feat/run-
 redeem-learners = { git = "https://github.com/singjc/redeem", branch = "feat/run-scored" }
 
 [workspace.dependencies]
-
 # Core deps — used across many crates.
 clap = { version = "4.5", features = ["derive"] }
 thiserror = "2.0"

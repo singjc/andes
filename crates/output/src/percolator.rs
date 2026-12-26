@@ -28,23 +28,37 @@ impl PercolatorPsm {
 
 /// The native engine with storage budget `memory`, as the log names it.
 pub fn describe_engine(memory: &redeem_scoring::MemLimit) -> String {
+    describe_engine_model(memory, "percolator")
+}
+
+pub fn describe_engine_model(memory: &redeem_scoring::MemLimit, model: &str) -> String {
+    let suffix = if model == "percolator" {
+        String::new()
+    } else {
+        format!(", model {model}")
+    };
     match memory.sizing {
         redeem_scoring::Sizing::Fixed => format!(
-            "native ({:.1} GB in memory, spill to {})",
+            "native{suffix} ({:.1} GB in memory, spill to {})",
             memory.bytes as f64 / (1u64 << 30) as f64,
             memory.spill_dir.display()
         ),
         redeem_scoring::Sizing::Cap => format!(
-            "native (memory capped at {:.1} GB, spill to {})",
+            "native{suffix} (memory capped at {:.1} GB, spill to {})",
             memory.bytes as f64 / (1u64 << 30) as f64,
             memory.spill_dir.display()
         ),
         redeem_scoring::Sizing::FitInput { cap, .. } => format!(
-            "native (memory sized to the PIN, up to {:.1} GB, spill to {})",
+            "native{suffix} (memory sized to the PIN, up to {:.1} GB, spill to {})",
             memory.bytes.min(cap) as f64 / (1u64 << 30) as f64,
             memory.spill_dir.display()
         ),
     }
+}
+
+pub fn describe_engine_args(memory: &redeem_scoring::MemLimit, args: &[String]) -> String {
+    let (model, _) = model_from_args(args);
+    describe_engine_model(memory, model)
 }
 
 struct Invocation {
@@ -167,16 +181,9 @@ pub enum PercolatorError {
         column: &'static str,
         header: String,
     },
-    MalformedRow {
-        line: String,
-    },
-    NonFiniteScore {
-        column: &'static str,
-        value: String,
-    },
-    DuplicatePsmId {
-        psm_id: String,
-    },
+    MalformedRow { line: String },
+    NonFiniteScore { column: &'static str, value: String },
+    DuplicatePsmId { psm_id: String },
 }
 
 impl std::fmt::Display for PercolatorError {
