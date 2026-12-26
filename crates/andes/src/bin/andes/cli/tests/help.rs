@@ -76,6 +76,8 @@ const HIDDEN: &[&str] = &[
     "xl_oracle",
     "strategy_sample",
     "rescore_memory_gb",
+    "fragment_index_top_k",
+    "fragment_index_vote_ratio",
 ];
 
 #[test]
