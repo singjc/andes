@@ -77,6 +77,11 @@ fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), S
     if model == "percolator" {
         return redeem_scoring::run(&clean, memory.clone());
     }
+    if clean.iter().any(|arg| arg == "--static") {
+        return Err(format!(
+            "rescoring model {model:?} does not support static passes or imported weights"
+        ));
+    }
     redeem_scoring::run_scored(&clean, memory.clone(), move |pin, cfg| {
         let scored = redeem_learners::rescore_with(
             pin,
