@@ -12,8 +12,12 @@ DS=$1; TOOLS=${2:-andes diann opendia}; OUT=${3:-$DS}
 W=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/2026-12-10_04_test_pr654-multibench/r96
 R=/nfs/research/juan/singj/pr654/r96
 P=/nfs/research/juan/singj/opendia/pridebench-20261130; CI=/nfs/research/juan/singj/opendia/ci-benchmark
-PY=/hps/software/users/juan/pride/anaconda3/envs/techsdrf_env/bin/python3
-export PYTHONPATH=/nfs/research/juan/singj/ionquant-20261130/python-deps-20261203 OPENBLAS_NUM_THREADS=1
+# The techsdrf_env conda env was removed from codon after the first run. The base anaconda3 python (3.10.4) carries
+# pandas 2.2.2 and pyarrow 20.0.0, which is all eval_bench.py needs. The vendored python-deps tree is cp311 only, so it
+# must stay off PYTHONPATH here or it shadows the working pandas with modules this interpreter cannot load.
+PY=/hps/software/users/juan/pride/anaconda3/bin/python3
+unset PYTHONPATH
+export OPENBLAS_NUM_THREADS=1
 case $DS in
   D1|D2) DES=pxd028735 ;;
   CI-diapasef) DES=pxd028735 ;;
