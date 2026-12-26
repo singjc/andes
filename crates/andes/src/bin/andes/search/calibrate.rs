@@ -625,13 +625,7 @@ pub(super) fn optimize_on_sample(
                     cli.rescore_memory_gb,
                     optimize_dir.path().to_path_buf(),
                 ),
-                args: {
-                    let mut args = output::percolator_args_with_threads(&[], cli.threads);
-                    if cli.rescore_model != "percolator" {
-                        args.extend(["--rescore-model".to_string(), cli.rescore_model.clone()]);
-                    }
-                    args
-                },
+                args: super::rescoring::engine_args(cli, cli.threads),
                 dir: optimize_dir.path().to_path_buf(),
                 span_da: search::fragments::index::INDEX_SLICE_MAX_DA,
             };

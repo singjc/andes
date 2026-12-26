@@ -64,6 +64,10 @@ fn user_args(cli: &Cli) -> Vec<String> {
     args
 }
 
+pub(super) fn engine_args(cli: &Cli, threads: usize) -> Vec<String> {
+    output::percolator_args_with_threads(&user_args(cli), threads)
+}
+
 /// Starts the DIA precursor learned score on its own thread as soon as pass 2 has its table,
 /// when rescoring will use it (`--rescore`, DIA, no `--quant-dir`): the table moves into the
 /// thread and comes back with the score when [`rescore_pin`] joins it. The score depends only
