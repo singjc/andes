@@ -65,6 +65,10 @@ const MOBILITY_SLICES_KEY: &str = "andes.dia.mobility_slices";
 /// Nominee-table metadata: whether a CCS source predicted the nominees' 1/K0 (`true` or
 /// `false`), so that the transfer adds the same mobility columns as the run's search.
 const CCS_KEY: &str = "andes.dia.predicted_k0";
+/// Nominee-table metadata: `--dia-fragment-mobility` of the run's search, so that the transfer
+/// reads the run the same way and keeps the same fragment-mobility columns. A table written
+/// before this key existed reads as `false`.
+const FRAG_MOBILITY_KEY: &str = "andes.dia.fragment_mobility";
 /// Nominee-table and pass-2-table metadata: a content hash of the table's rows.
 pub(crate) const STAMP_KEY: &str = "andes.dia.stamp";
 /// Transfer-table metadata: the study's run stems (one per line) the transfer was built from.
@@ -80,6 +84,8 @@ pub(crate) struct NomineesOut<'a> {
     pub(crate) spectrum: &'a Path,
     /// `--dia-mobility-slices` of the search, applied again when the run is read for transfer.
     pub(crate) mobility_slices: usize,
+    /// `--dia-fragment-mobility` of the search, applied again when the run is read for transfer.
+    pub(crate) fragment_mobility: bool,
     /// The run's MS1 m/z offset (ppm) by which the search recentred its survey peaks (0: not
     /// recentred), applied again when the run is read for transfer.
     pub(crate) ms1_shift_ppm: f64,
@@ -171,6 +177,8 @@ struct RunRead {
     ms1_shift_ppm: f64,
     rt_cal: Option<RtCalibration>,
     mobility_slices: usize,
+    /// The search kept the 1/K0 of each fragment peak ([`FRAG_MOBILITY_KEY`]).
+    fragment_mobility: bool,
     /// A CCS source predicted the nominees' 1/K0 ([`CCS_KEY`]).
     ccs: bool,
 }
@@ -216,6 +224,11 @@ fn run_read(path: &Path) -> Result<RunRead, String> {
         mobility_slices: get(MOBILITY_SLICES_KEY)?
             .parse()
             .map_err(|_| format!("{}: unreadable {MOBILITY_SLICES_KEY}", path.display()))?,
+        // A table written before the key existed searched without fragment mobility.
+        fragment_mobility: meta
+            .iter()
+            .find(|(m, _)| m == FRAG_MOBILITY_KEY)
+            .is_some_and(|(_, v)| v == "true"),
         ccs: get(CCS_KEY)?
             .parse()
             .map_err(|_| format!("{}: unreadable {CCS_KEY}", path.display()))?,
@@ -349,6 +362,7 @@ pub(crate) fn write_nominees_table(
         (MS1_SHIFT_KEY, format!("{}", out.ms1_shift_ppm)),
         (RT_CAL_KEY, encode_rt_cal(rt_cal)),
         (MOBILITY_SLICES_KEY, out.mobility_slices.to_string()),
+        (FRAG_MOBILITY_KEY, out.fragment_mobility.to_string()),
         (CCS_KEY, ccs.to_string()),
         (STAMP_KEY, nominee_stamp(noms)),
     ];
@@ -492,7 +506,11 @@ struct RunSpectra {
 }
 
 /// The MS2 spectra and MS1 scans of one DIA run, read as the search read them.
-fn read_run_spectra(path: &Path, mobility_slices: usize) -> Result<RunSpectra, String> {
+fn read_run_spectra(
+    path: &Path,
+    mobility_slices: usize,
+    fragment_mobility: bool,
+) -> Result<RunSpectra, String> {
     let (is_mzml, is_raw, is_d, _) = crate::spectra::input_format_flags(path);
     let mut errors = 0usize;
     #[cfg_attr(not(feature = "thermo"), allow(unused_mut))]
@@ -540,6 +558,7 @@ fn read_run_spectra(path: &Path, mobility_slices: usize) -> Result<RunSpectra, S
             let mut reader = input::TimsTofReader::open(path)
                 .map_err(|e| format!("open Bruker .d {}: {e}", path.display()))?
                 .with_dia_mobility_slices(mobility_slices)
+                .with_ms2_mobility(fragment_mobility)
                 .with_run_ms1_capture(true)
                 .with_ms1_mobility(true);
             for r in reader.by_ref() {
@@ -550,7 +569,7 @@ fn read_run_spectra(path: &Path, mobility_slices: usize) -> Result<RunSpectra, S
         }
         #[cfg(not(feature = "timstof"))]
         {
-            let _ = mobility_slices;
+            let _ = (mobility_slices, fragment_mobility);
             return Err(format!(
                 "{}: this andes build has no Bruker .d support; rebuild with `--features timstof`",
                 path.display()
@@ -740,7 +759,7 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         spectra,
         mut ms1,
         scan_k0,
-    } = read_run_spectra(spectrum, read.mobility_slices)?;
+    } = read_run_spectra(spectrum, read.mobility_slices, read.fragment_mobility)?;
     model::scan::recentre_ms1_ppm(&mut ms1, read.ms1_shift_ppm);
     if ms1.is_empty() {
         return Err(format!("{}: no MS1 survey scans", spectrum.display()));
@@ -764,8 +783,8 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         &[read.spread_ppm],
         std::slice::from_ref(&scan_k0),
     );
-    if read.ccs {
-        crate::dia::pass2::add_mobility(&noms, &mut p2, &idx, true);
+    if read.ccs || p2.fim.iter().any(|v| v.is_finite()) {
+        crate::dia::pass2::add_mobility(&noms, &mut p2, &idx, read.ccs);
     }
     drop(idx);
     drop(spectra);
@@ -990,6 +1009,28 @@ mod tests {
     }
 
     #[test]
+    fn the_read_settings_of_a_run_come_back_from_its_nominee_table() {
+        // The transfer reads the run again, so it has to read it the way the search did: the same
+        // mobility slices and the same fragment mobility, or its pass-2 columns do not match.
+        let dir = tempfile::tempdir().unwrap();
+        for (slices, fragment_mobility) in [(1usize, true), (8, false)] {
+            let path = nominee_path(dir.path(), &format!("run_{slices}_{fragment_mobility}"));
+            let spectrum = dir.path().join("run01.d");
+            let out = NomineesOut {
+                path: &path,
+                spectrum: &spectrum,
+                mobility_slices: slices,
+                fragment_mobility,
+                ms1_shift_ppm: 0.0,
+            };
+            write_nominees_table(&out, &[nominee(20.0)], 0.0, None, None, false).unwrap();
+            let read = run_read(&path).unwrap();
+            assert_eq!(read.mobility_slices, slices);
+            assert_eq!(read.fragment_mobility, fragment_mobility);
+        }
+    }
+
+    #[test]
     fn stored_charge_siblings_stay_transferred_through_the_nominee_table() {
         let dir = tempfile::tempdir().unwrap();
         let path = nominee_path(dir.path(), "run01");
@@ -998,6 +1039,7 @@ mod tests {
             path: &path,
             spectrum: &spectrum,
             mobility_slices: 0,
+            fragment_mobility: false,
             ms1_shift_ppm: 0.0,
         };
         let sibling = |decoy: bool| Nominee {
@@ -1048,6 +1090,7 @@ mod tests {
             path: &path,
             spectrum: &spectrum,
             mobility_slices: 3,
+            fragment_mobility: false,
             ms1_shift_ppm: -9.25,
         };
         write_nominees_table(&out, &[nominee(rt)], 1.5, Some(4.25), None, true).unwrap();

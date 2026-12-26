@@ -965,6 +965,7 @@ fn predictor_passes(
                 path,
                 spectrum: spectrum_path,
                 mobility_slices: cli.dia_mobility_slices,
+                fragment_mobility: cli.dia_fragment_mobility,
                 ms1_shift_ppm: runs.run_ms1_shift_ppm(0),
             }),
     )?;
