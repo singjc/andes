@@ -380,20 +380,50 @@ pub(crate) struct Window<'a> {
     /// 1/K0 of each peak of each scan, aligned with `scans`. Empty when the run has no fragment
     /// mobility, and then a per-scan slice is empty too.
     pub(crate) mob: Vec<&'a [f32]>,
+    /// 1/K0 range (Vs/cm2) of the window's mobility window, low to high; `None` without a scan
+    /// table. [`Window::band`] turns it into the half-width a fragment may sit from its precursor.
+    pub(crate) k0: Option<(f64, f64)>,
 }
 
+/// Mobility band of a window as a share of its 1/K0 range: the half-width of one slice of
+/// `--dia-mobility-slices 8`, which is the slice count that measured best on the diaPASEF sets.
+const BAND_SHARE: f64 = 1.0 / 9.0;
+/// Floor (Vs/cm2) of the mobility band, about three times a run's measured fragment 1/K0 spread,
+/// so a narrow window still keeps a precursor's own fragments.
+const BAND_FLOOR_K0: f64 = 0.015;
+
 impl Window<'_> {
-    /// Most intense peak within `self.frag_ppm` of `mz` in cycle `c`: (intensity, peak id).
-    fn peak(&self, c: usize, mz: f64) -> Option<(f32, u32)> {
+    /// Most intense peak within `self.frag_ppm` of `mz` in cycle `c`: (intensity, peak id). With a
+    /// finite `k0` and fragment mobility, only peaks within [`Window::band`] of it count: a
+    /// fragment of that precursor leaves the mobility cell with it, so a peak elsewhere in 1/K0 is
+    /// another precursor's. Falls back to the whole window when nothing is in the band, so a row
+    /// with a wrong `k0` loses no evidence it would have had.
+    fn peak(&self, c: usize, mz: f64, k0: f64) -> Option<(f32, u32)> {
         let peaks = self.scans[c];
         let tol = mz * self.frag_ppm * 1e-6;
         let lo = peaks.partition_point(|p| p.0 < mz - tol);
-        peaks[lo..]
-            .iter()
-            .enumerate()
-            .take_while(|(_, p)| p.0 <= mz + tol)
-            .max_by(|a, b| a.1 .1.total_cmp(&b.1 .1))
-            .map(|(k, p)| (p.1, (lo + k) as u32))
+        let within = |k: usize| match self.band().filter(|_| k0.is_finite()) {
+            Some(band) => (self.peak_k0(c, (lo + k) as u32) - k0).abs() <= band,
+            None => true,
+        };
+        let best = |f: &dyn Fn(usize) -> bool| {
+            peaks[lo..]
+                .iter()
+                .enumerate()
+                .take_while(|(_, p)| p.0 <= mz + tol)
+                .filter(|(k, _)| f(*k))
+                .max_by(|a, b| a.1 .1.total_cmp(&b.1 .1))
+                .map(|(k, p)| (p.1, (lo + k) as u32))
+        };
+        best(&within).or_else(|| best(&|_| true))
+    }
+
+    /// Half-width (Vs/cm2) a fragment peak may sit from its precursor's 1/K0; `None` when the run
+    /// has no fragment mobility or the window has no 1/K0 range.
+    fn band(&self) -> Option<f64> {
+        let (lo, hi) = self.k0.filter(|_| !self.mob.is_empty())?;
+        let band = ((hi - lo) * BAND_SHARE).max(BAND_FLOOR_K0);
+        band.is_finite().then_some(band)
     }
 
     /// 1/K0 of peak `peak` of cycle `c`; NaN when the run has no fragment mobility.
@@ -417,6 +447,7 @@ impl<'a> Window<'a> {
             rt,
             scans,
             mob: Vec::new(),
+            k0: None,
         }
     }
 }
@@ -429,7 +460,7 @@ struct Trace {
     peak: Vec<[u32; TOP_IONS]>,
 }
 
-fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
+fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64, k0: f64) -> Trace {
     let c_first = w.rt.partition_point(|&t| t < rt_cal) as isize;
     let c0 = c_first - HALF_CYCLES as isize;
     let mut valid = [false; CYCLES];
@@ -442,7 +473,7 @@ fn trace(w: &Window, n: &Nominee, rt_cal: f64, shift: f64) -> Trace {
         }
         *v = true;
         for (j, &(mz, _)) in n.ions.iter().enumerate() {
-            if let Some((i, id)) = w.peak(c as usize, mz * shift) {
+            if let Some((i, id)) = w.peak(c as usize, mz * shift, k0) {
                 x[k][j] = i;
                 peak[k][j] = id;
             }
@@ -463,8 +494,9 @@ fn pick_trace(
     rt_cal: f64,
     shift: f64,
     geo: &Geometry,
+    k0: f64,
 ) -> (Trace, f64, bool) {
-    let t1 = trace(win, n, centre, shift);
+    let t1 = trace(win, n, centre, shift, k0);
     if !centre.is_finite() || !rt_cal.is_finite() {
         return (t1, centre, false);
     }
@@ -473,7 +505,7 @@ fn pick_trace(
     if !apex::far_from_trace(c_first, c_cal, geo.half) {
         return (t1, centre, false);
     }
-    let t2 = trace(win, n, rt_cal, shift);
+    let t2 = trace(win, n, rt_cal, shift, k0);
     let nj = n.ions.len();
     let lib: Vec<f32> = n.ions.iter().map(|i| i.1).collect();
     let best = |t: &Trace| {
@@ -803,6 +835,7 @@ fn run_windows<'a>(
     run: usize,
     run_of: &impl Fn(usize) -> usize,
     frag_ppm: f64,
+    scan_k0: Option<&input::DiaScanMobility>,
 ) -> Vec<(&'a Vec<u32>, Window<'a>)> {
     let mine: Vec<&Vec<u32>> = windows
         .iter()
@@ -838,6 +871,7 @@ fn run_windows<'a>(
                         .iter()
                         .map(|&i| spectra[i as usize].peak_mobility.as_slice())
                         .collect(),
+                    k0: slice_k0(scan_k0, &spectra[v[0] as usize]),
                 },
             )
         })
@@ -899,7 +933,7 @@ fn mass_model(
                 .iter()
                 .filter(|&&k| confident(refs[k]) || null_member(refs[k]))
             {
-                let t = trace(win, refs[k], centre[k], inp.shift);
+                let t = trace(win, refs[k], centre[k], inp.shift, inp.frag_k0[k]);
                 r.add(&collect_rates(win, refs[k], &t));
                 if confident(refs[k]) {
                     f_errs.extend(peak::apex_errors(win, refs[k], &t, inp.shift));
@@ -1028,7 +1062,7 @@ pub(crate) fn extract(
         let run_spread = spread_ppm.get(run).copied().flatten();
         let frag_ppm = crate::dia::joint::tolerances_from_spread(run_spread).0;
         run_frag_ppm.push(frag_ppm);
-        let wins = run_windows(&windows, spectra, run, &run_of, frag_ppm);
+        let wins = run_windows(&windows, spectra, run, &run_of, frag_ppm, scan_k0.get(run));
         let idx: Vec<usize> = (0..n).filter(|&i| noms[i].run as usize == run).collect();
         let refs: Vec<&Nominee> = idx.iter().map(|&i| &noms[i]).collect();
         let (rt_cal, rt_sigma) = calibrate_rt(&refs);
@@ -1045,6 +1079,33 @@ pub(crate) fn extract(
                 }
             })
             .collect();
+        // The mobility band a fragment is read in needs the precursor's own 1/K0 before the run's
+        // geometry is fitted, so it is measured with the pilot MS1 tolerance and half-window. It
+        // only exists when the reader kept fragment mobility (--dia-fragment-mobility).
+        let frag_k0: Vec<f64> = if wins.iter().any(|(_, w)| !w.mob.is_empty()) {
+            let mobility_ms1 = ms1
+                .get(run)
+                .and_then(Option::as_ref)
+                .filter(|m| m.has_mobility());
+            refs.par_iter()
+                .zip(&centre)
+                .map(|(n, &c)| {
+                    mobility_ms1
+                        .and_then(|m1| {
+                            ms1::apex_mobility(
+                                m1,
+                                n,
+                                c,
+                                geometry::MS1_PILOT_PPM,
+                                geometry::MS1_PILOT_HALF,
+                            )
+                        })
+                        .unwrap_or(f64::NAN)
+                })
+                .collect()
+        } else {
+            vec![f64::NAN; refs.len()]
+        };
         let places: Vec<Place> = wins
             .iter()
             .map(|(v, w)| Place {
@@ -1069,6 +1130,7 @@ pub(crate) fn extract(
             by_win: &by_win,
             noms: &refs,
             rt_cal: &rt_cal,
+            frag_k0: &frag_k0,
             shift,
             rt_sigma_min: rt_sigma,
             spread_ppm: run_spread,
@@ -1101,7 +1163,7 @@ pub(crate) fn extract(
                     .enumerate()
                     .map(|(pos, &k)| {
                         let (t, used_centre, took_second) =
-                            pick_trace(win, refs[k], centre[k], rt_cal[k], shift, &geo);
+                            pick_trace(win, refs[k], centre[k], rt_cal[k], shift, &geo, frag_k0[k]);
                         second += usize::from(took_second);
                         let mut f = row_features(
                             win,
@@ -1137,7 +1199,13 @@ pub(crate) fn extract(
                             let (own, own_window) = (&f.quant, f.quant_window.as_ref());
                             let nj = refs[k].ions.len();
                             if let Some(m) = anchor::moved_to_identification(
-                                win, refs[k], &f.tt, shift, half, own, own_window,
+                                win,
+                                refs[k],
+                                &f.tt,
+                                shift,
+                                half,
+                                (own, own_window),
+                                frag_k0[k],
                             ) {
                                 (f.quant, f.quant_window, at_id) = (m.0, Some(m.1), Some(m.2));
                                 moved_id += 1;

@@ -25,7 +25,7 @@ pub(super) fn isolation_ranges(spectra: &[Spectrum], run_ends: &[usize]) -> Vec<
     let windows = crate::dia::windows(spectra, run_ends).1;
     (0..run_ends.len().max(1))
         .map(|run| {
-            run_windows(&windows, spectra, run, &run_of, DEFAULT_PRESENT_PPM)
+            run_windows(&windows, spectra, run, &run_of, DEFAULT_PRESENT_PPM, None)
                 .into_iter()
                 .map(|(_, w)| w.iso)
                 .collect()

@@ -74,22 +74,24 @@ pub(super) fn moved_to_anchor(
 /// the window reached from the valid cycle nearest it. `None` (keep the own) for a transferred
 /// row, without an own window, when the own window holds the identification, when the window
 /// reached from it has no contained peak or leaves out the cycle nearest the identification, or
-/// when the ions co-elute no better there.
+/// when the ions co-elute no better there. `own` is the row's own quantity with the traced cycles
+/// it came from, and `k0` the measured 1/K0 (Vs/cm2) its fragments are read around.
 pub(super) fn moved_to_identification(
     w: &Window,
     n: &Nominee,
     tt: &[f64; CYCLES],
     shift: f64,
     half: usize,
-    own: &RowQuant,
-    own_window: Option<&Range<usize>>,
+    own: (&RowQuant, Option<&Range<usize>>),
+    k0: f64,
 ) -> Option<(RowQuant, Range<usize>, Trace)> {
+    let (own, own_window) = own;
     let ow = own_window?;
     let at = n.apex_rt;
     if n.xfer || !at.is_finite() || (tt[ow.start]..=tt[ow.end - 1]).contains(&at) {
         return None;
     }
-    let t = trace(w, n, at, shift);
+    let t = trace(w, n, at, shift, k0);
     let k = (0..CYCLES)
         .filter(|&k| t.valid[k])
         .min_by(|&a, &b| (t.rt(w, a) - at).abs().total_cmp(&(t.rt(w, b) - at).abs()))?;

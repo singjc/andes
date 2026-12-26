@@ -18,6 +18,9 @@ pub(crate) struct RunInput<'a> {
     pub(crate) by_win: &'a [Vec<usize>],
     pub(crate) noms: &'a [&'a Nominee],
     pub(crate) rt_cal: &'a [f64],
+    /// Measured 1/K0 (Vs/cm2) of each row's precursor, NaN when the run has no fragment mobility
+    /// or the row has no MS1 apex; the mobility band a fragment is read in.
+    pub(crate) frag_k0: &'a [f64],
     pub(crate) shift: f64,
     pub(crate) rt_sigma_min: f64,
     pub(crate) spread_ppm: Option<f64>,
@@ -1229,6 +1232,7 @@ mod tests {
             by_win: &by_win,
             noms: &refs,
             rt_cal: &rt_cal,
+            frag_k0: &vec![f64::NAN; refs.len()],
             shift: 1.0,
             rt_sigma_min: 0.2,
             spread_ppm: None,
@@ -1396,6 +1400,7 @@ mod tests {
                 by_win: &by_win,
                 noms: &refs,
                 rt_cal: &rt_cal,
+                frag_k0: &vec![f64::NAN; refs.len()],
                 shift: 1.0,
                 rt_sigma_min: 0.2,
                 spread_ppm: None,

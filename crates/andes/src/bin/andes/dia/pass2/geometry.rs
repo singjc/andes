@@ -19,6 +19,9 @@ const MS1_HALF_PER_WIDTH: f64 = 2.0;
 /// MS1 window (ppm) in which a run's MS1 mass errors are first measured; wide enough for TOF MS1.
 /// It also caps the learned MS1 tolerance: errors are only measured inside it.
 pub(super) const MS1_PILOT_PPM: f64 = 20.0;
+/// MS1 scan half-window of the same pilot measurements, the value [`from_width`] falls back to
+/// without a measured MS1 scan rate.
+pub(super) const MS1_PILOT_HALF: usize = 5;
 
 /// Per-run scan windows (cycles / scans) and mass tolerances (ppm) for pass 2.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -245,8 +248,8 @@ mod tests {
         let scan = [(mz * (1.0 + 10.0 * 1e-6), 100.0f32)];
         let mut w = Window::for_test(vec![1.0], vec![scan.as_slice()]);
         w.frag_ppm = 21.0;
-        assert_eq!(w.peak(0, mz), Some((100.0, 0)));
+        assert_eq!(w.peak(0, mz, f64::NAN), Some((100.0, 0)));
         w.frag_ppm = 7.0;
-        assert_eq!(w.peak(0, mz), None);
+        assert_eq!(w.peak(0, mz, f64::NAN), None);
     }
 }

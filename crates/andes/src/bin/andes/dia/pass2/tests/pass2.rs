@@ -247,11 +247,12 @@ fn edge_features(on: std::ops::Range<usize>, rt_cal_cycle: usize, n_cycles: usiz
         rt: rt.clone(),
         scans: scans.iter().map(|s| s.as_slice()).collect(),
         mob: Vec::new(),
+        k0: None,
     };
     let ids: Vec<u32> = (0..n_cycles as u32).collect();
     let n = nominee(false, 20.0, mzs.iter().map(|&m| (m, 1.0)).collect());
     let rt_cal = rt[rt_cal_cycle];
-    let t = trace(&w, &n, rt_cal, 1.0);
+    let t = trace(&w, &n, rt_cal, 1.0, f64::NAN);
     let terms = [(2.0, -1.0); TOP_IONS];
     row_features(&w, &ids, &n, &t, &terms, &test_geo_half3(), rt_cal, rt_cal)
 }
@@ -384,11 +385,12 @@ fn pass2_llr_peaks_at_the_coeluting_cycle() {
         rt: rt.clone(),
         scans: scans.iter().map(|s| s.as_slice()).collect(),
         mob: Vec::new(),
+        k0: None,
     };
     let ids: Vec<u32> = (0..120).collect();
     let n = nominee(false, 20.0, mzs.iter().map(|&m| (m, 1.0)).collect());
     let rt_cal = rt[33];
-    let t = trace(&w, &n, rt_cal, 1.0);
+    let t = trace(&w, &n, rt_cal, 1.0, f64::NAN);
     let mut terms = [(2.0, -1.0); TOP_IONS];
     terms[11] = (1.0, -0.5);
     let f = row_features(&w, &ids, &n, &t, &terms, &test_geo_half3(), rt_cal, rt_cal);
@@ -425,11 +427,12 @@ fn pass2_apex_is_the_intensity_top_not_the_first_present_cycle() {
         rt: rt.clone(),
         scans: scans.iter().map(|s| s.as_slice()).collect(),
         mob: Vec::new(),
+        k0: None,
     };
     let ids: Vec<u32> = (0..120).collect();
     let n = nominee(false, 20.0, mzs.iter().map(|&m| (m, 1.0)).collect());
     let rt_cal = rt[33];
-    let t = trace(&w, &n, rt_cal, 1.0);
+    let t = trace(&w, &n, rt_cal, 1.0, f64::NAN);
     let terms = [(2.0, -1.0); TOP_IONS];
     let f = row_features(&w, &ids, &n, &t, &terms, &test_geo_half3(), rt_cal, rt_cal);
     let v = |c: &str| f.vals[col_ix(c)];
@@ -498,12 +501,13 @@ fn transferred_rows_stay_out_of_the_rt_ridge_and_the_rates() {
         rt: rt.clone(),
         scans: scans.iter().map(|s| s.as_slice()).collect(),
         mob: Vec::new(),
+        k0: None,
     };
     let ions: Vec<(f64, f32)> = mzs.iter().map(|&m| (m, 1.0)).collect();
     for decoy in [false, true] {
         let mut n = nominee(decoy, 20.0, ions.clone());
         n.apex_rt = rt[33];
-        let t = trace(&w, &n, rt[33], 1.0);
+        let t = trace(&w, &n, rt[33], 1.0, f64::NAN);
         let r = collect_rates(&w, &n, &t);
         assert!(r.qn.iter().chain(&r.pn).sum::<f64>() > 0.0);
         n.xfer = true;
@@ -817,6 +821,7 @@ fn transferred_row_at_window_edge_is_missing() {
         rt: rt.clone(),
         scans: scans.iter().map(|s| s.as_slice()).collect(),
         mob: Vec::new(),
+        k0: None,
     };
     let ions: Vec<(f64, f32)> = mzs.iter().map(|&m| (m, 1.0)).collect();
     let mut n = nominee(false, TRANSFER_DIA_LLR, ions);
@@ -825,7 +830,7 @@ fn transferred_row_at_window_edge_is_missing() {
     let ids: Vec<u32> = (0..40).collect();
     let geo = test_geo_half3();
     for rt_cal in [rt[39], rt[39] + 100.0] {
-        let t = trace(&w, &n, rt_cal, 1.0);
+        let t = trace(&w, &n, rt_cal, 1.0, f64::NAN);
         let f = row_features(&w, &ids, &n, &t, &terms, &geo, rt_cal, rt_cal);
         let (q, win) = row_quantity(&t, n.ions.len(), f.apex, 3);
         assert_eq!(q, RowQuant::default(), "rt_cal {rt_cal}");
@@ -840,9 +845,10 @@ fn transferred_row_at_window_edge_is_missing() {
         rt: rt.clone(),
         scans: scans.iter().map(|s| s.as_slice()).collect(),
         mob: Vec::new(),
+        k0: None,
     };
     let ids: Vec<u32> = (0..120).collect();
-    let t = trace(&w, &n, rt[33], 1.0);
+    let t = trace(&w, &n, rt[33], 1.0, f64::NAN);
     let f = row_features(&w, &ids, &n, &t, &terms, &geo, rt[33], rt[33]);
     let (q, win) = row_quantity(&t, n.ions.len(), f.apex, 3);
     let win = win.unwrap();
@@ -1511,6 +1517,32 @@ fn fragment_mobility_columns_measure_the_distance_to_the_precursor_mobility() {
     assert_eq!(missing[61], 0.0);
     assert_eq!(missing[62], 1.0, "a row without a fragment mean is missing");
     assert!(err[62].is_finite());
+}
+
+#[test]
+fn a_fragment_outside_the_mobility_band_is_not_read_as_the_precursor_s() {
+    // Two peaks at one m/z in one cycle: the precursor's own fragment at 1/K0 0.90 and a stronger
+    // co-isolated ion at 1.20. Without mobility the window hands back the stronger one; with the
+    // precursor's own 1/K0 it hands back the fragment that leaves the cell with it.
+    let peaks = vec![(500.0, 10.0f32), (500.0005, 90.0f32)];
+    let mob = vec![0.90f32, 1.20];
+    let mut w = Window::for_test(vec![10.0], vec![peaks.as_slice()]);
+    assert_eq!(
+        w.peak(0, 500.0, 0.90),
+        Some((90.0, 1)),
+        "no mobility, no band"
+    );
+    w.mob = vec![mob.as_slice()];
+    w.k0 = Some((0.80, 1.30));
+    assert_eq!(w.band(), Some((1.30 - 0.80) / 9.0));
+    assert_eq!(w.peak(0, 500.0, 0.90), Some((10.0, 0)), "own 1/K0 wins");
+    assert_eq!(w.peak(0, 500.0, 1.20), Some((90.0, 1)));
+    assert_eq!(
+        w.peak(0, 500.0, 2.50),
+        Some((90.0, 1)),
+        "a target outside the window falls back to the whole window"
+    );
+    assert_eq!(w.peak(0, 500.0, f64::NAN), Some((90.0, 1)));
 }
 
 #[test]
