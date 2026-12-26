@@ -9,7 +9,7 @@ mod files;
 mod finish;
 mod outputs;
 mod rescored;
-mod rescoring;
+pub(crate) mod rescoring;
 mod resolve;
 mod setup;
 mod stream;

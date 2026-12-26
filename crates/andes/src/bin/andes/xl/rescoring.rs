@@ -819,8 +819,8 @@ pub(crate) fn rescore_search(
     )?;
     let scratch = crate::cli::dir_or_output_dir(cli.temp_dir.as_deref(), pin);
     let memory = crate::search::engine_memory(cli, &scratch)?;
-    log::info!(target: "xl", "Percolator backend = {}", output::describe_engine(&memory));
-    let extra = output::percolator_args_with_threads(&[], cli.threads);
+    let extra = crate::search::rescoring::engine_args(cli, cli.threads);
+    log::info!(target: "xl", "Percolator backend = {}", output::describe_engine(&memory, &extra));
     let seed = crate::dia::score::percolator_seed(&[]);
     let dir = tempfile::Builder::new()
         .prefix("andes-xl-rescore-")

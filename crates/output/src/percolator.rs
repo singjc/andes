@@ -27,11 +27,8 @@ impl PercolatorPsm {
 }
 
 /// The native engine with storage budget `memory`, as the log names it.
-pub fn describe_engine(memory: &redeem_scoring::MemLimit) -> String {
-    describe_engine_model(memory, "percolator")
-}
-
-pub fn describe_engine_model(memory: &redeem_scoring::MemLimit, model: &str) -> String {
+pub fn describe_engine(memory: &redeem_scoring::MemLimit, args: &[String]) -> String {
+    let (model, _) = model_from_args(args);
     let suffix = if model == "percolator" {
         String::new()
     } else {
@@ -54,11 +51,6 @@ pub fn describe_engine_model(memory: &redeem_scoring::MemLimit, model: &str) -> 
             memory.spill_dir.display()
         ),
     }
-}
-
-pub fn describe_engine_args(memory: &redeem_scoring::MemLimit, args: &[String]) -> String {
-    let (model, _) = model_from_args(args);
-    describe_engine_model(memory, model)
 }
 
 struct Invocation {
@@ -162,7 +154,7 @@ impl Invocation {
 
     fn failure(&self, memory: &redeem_scoring::MemLimit, tail: usize) -> PercolatorError {
         PercolatorError::Run {
-            backend: describe_engine(memory),
+            backend: describe_engine(memory, &[]),
             status: self.status.clone(),
             log_tail: tail_lines(&self.log, tail),
         }

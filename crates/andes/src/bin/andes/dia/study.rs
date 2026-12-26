@@ -897,7 +897,7 @@ pub(crate) fn finalize(
         target: "dia",
         "DIA study: {} runs, Percolator {} with {:?}, learned-score seed {seed}",
         stems.len(),
-        output::describe_engine(&memory),
+        output::describe_engine(&memory, &extra),
         args
     );
 

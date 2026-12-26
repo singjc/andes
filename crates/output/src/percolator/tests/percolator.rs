@@ -385,7 +385,7 @@ fn native_backend_runs_main_and_static_passes() {
         spill_dir: dir.path().to_path_buf(),
         sizing: redeem_scoring::Sizing::Fixed,
     };
-    assert!(describe_engine(&backend).contains("native"));
+    assert!(describe_engine(&backend, &[]).contains("native"));
     let extra = percolator_args_with_threads(&[], 2);
     let mut targets = run_percolator_pooled(&backend, &pin, &extra).unwrap();
     assert!(targets.values().any(|p| p.q_value < 0.01));

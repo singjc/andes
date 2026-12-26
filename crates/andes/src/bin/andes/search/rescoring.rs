@@ -55,6 +55,12 @@ fn user_args(cli: &Cli) -> Vec<String> {
     if cli.dia {
         crate::dia::default_train_fdr(&mut args);
     }
+    args.extend(model_args(cli));
+    args
+}
+
+pub(super) fn model_args(cli: &Cli) -> Vec<String> {
+    let mut args = Vec::new();
     if cli.rescore_model != "percolator" {
         args.extend(["--rescore-model".to_string(), cli.rescore_model.clone()]);
     }
@@ -64,8 +70,8 @@ fn user_args(cli: &Cli) -> Vec<String> {
     args
 }
 
-pub(super) fn engine_args(cli: &Cli, threads: usize) -> Vec<String> {
-    output::percolator_args_with_threads(&user_args(cli), threads)
+pub(crate) fn engine_args(cli: &Cli, threads: usize) -> Vec<String> {
+    output::percolator_args_with_threads(&model_args(cli), threads)
 }
 
 /// Starts the DIA precursor learned score on its own thread as soon as pass 2 has its table,
@@ -120,7 +126,7 @@ pub(super) fn rescore_pin(
         log::info!(
             target: "rescore",
             "Percolator backend = {}",
-            output::describe_engine_args(&memory, &extra)
+            output::describe_engine(&memory, &extra)
         );
         let t_resc = std::time::Instant::now();
         if cli.dia && free_peaks {

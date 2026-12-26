@@ -144,7 +144,7 @@ pub(crate) fn run(cli: Cli, sources: ParamSources) -> Result<(), Box<dyn std::er
     crate::cli::ensure_scratch_dir(&scratch)?;
     let rescorer = Rescorer {
         memory: crate::memory::rescore_memory(base.rescore_memory_gb, scratch),
-        args: crate::search::rescoring::engine_args(base, base.threads),
+        args: crate::search::rescoring::engine_args(&base, base.threads),
     };
     let mut scans = Scans::default();
     let mut stages = vec![rescore_stage("main", &main_pin, &rescorer, &mut scans)?];

@@ -54,7 +54,7 @@ pub mod offset_fdr;
 pub mod offsets;
 pub mod percolator;
 pub use percolator::{
-    apply_per_run_q, decoy_results_path, describe_engine, describe_engine_args, parse_psm_results, pep_is_degenerate,
+    apply_per_run_q, decoy_results_path, describe_engine, parse_psm_results, pep_is_degenerate,
     percolator_args_with_threads, read_psm_results, run_percolator_pooled,
     run_percolator_with_decoys, score_all_rows, PercolatorError, PercolatorPsm, PsmResultReader,
     PsmResultRow, RowScores,
