@@ -756,7 +756,7 @@ impl<'a> PreparedSearch<'a> {
             self.dia_ms1_gate(
                 spec.rt_seconds,
                 &dia_windows,
-                params.dia_ms1_tol_ppm,
+                self.dia_ms1_tol_ppm(),
                 self.dia_slice_mobility(spec),
             )
         } else {
@@ -978,7 +978,7 @@ impl<'a> PreparedSearch<'a> {
             let mono_mz = mass / z as f64 + PROTON;
             if (lo..=hi).contains(&mass)
                 && ms1_gate
-                    .is_none_or(|g| self.dia_ms1_gate_has(g, mono_mz, params.dia_ms1_tol_ppm))
+                    .is_none_or(|g| self.dia_ms1_gate_has(g, mono_mz, self.dia_ms1_tol_ppm()))
             {
                 iso_errs.push(MassError {
                     mass_error_da: 0.0,
@@ -1031,7 +1031,7 @@ impl<'a> PreparedSearch<'a> {
                             && self.dia_ms1_gate_has(
                                 g,
                                 mass / z as f64 + PROTON,
-                                params.dia_ms1_tol_ppm,
+                                self.dia_ms1_tol_ppm(),
                             )
                     })
                 })

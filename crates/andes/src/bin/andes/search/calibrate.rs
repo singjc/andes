@@ -33,6 +33,12 @@ pub(super) const DIA_PASEF_MS1_WINDOW_PPM: f64 = 25.0;
 /// the measurement needs even at the right offset.
 const DIA_OFFSET_SCAN_SPECTRA: usize = 20_000;
 
+/// Robust standard deviations of a run's MS1 mass error that the MS1 gate must span. The gate
+/// rejects a candidate without an MS1 peak at its monoisotopic m/z, so a gate narrower than the
+/// run's own error drops true precursors before they are ever scored; pass 2 already sizes its
+/// MS1 window at the same multiple of the spread it measures.
+const DIA_MS1_GATE_PER_SPREAD: f64 = 5.0;
+
 /// Calibration sample sizes in search order: the first sample (`DIA_RT_CAL_FRACTION` of the
 /// run, at least `DIA_RT_CAL_MIN_SPECTRA`), then doubling up to every spectrum of the run.
 pub(super) fn dia_rt_cal_sizes(n_spectra: usize) -> Vec<usize> {
@@ -222,8 +228,10 @@ fn splitmix64(x: u64) -> u64 {
 
 /// Measures a DIA run's MS1 m/z offset and recentres the survey peaks by it: a sample of
 /// mid-mass spectra is searched with the MS1 gate widened to `window_ppm`, and the median signed
-/// error of the confident PSMs' MS1 peaks within `window_ppm` becomes the shift. Returns the
-/// applied shift (ppm), 0 when it was not measured.
+/// error of the confident PSMs' MS1 peaks within `window_ppm` becomes the shift. The same PSMs
+/// give the error's spread, which widens the MS1 gate to [`DIA_MS1_GATE_PER_SPREAD`] spreads (at
+/// most `window_ppm`) when that is wider than the configured gate. Returns the applied shift
+/// (ppm), 0 when it was not measured.
 pub(super) fn recalibrate_dia_ms1(
     prepared: &mut PreparedSearch,
     pending: &[Spectrum],
@@ -245,13 +253,20 @@ pub(super) fn recalibrate_dia_ms1(
         start += take;
     }
     match search::fragments::error::dia_ms1_offset_ppm(prepared, &sample, &queues, window_ppm) {
-        Some((ppm, n, by)) => {
+        Some((ppm, sd, n, by)) => {
             prepared.shift_dia_ms1_ppm(ppm);
+            let gate = (DIA_MS1_GATE_PER_SPREAD * sd).min(window_ppm);
+            let widened = gate > prepared.dia_ms1_tol_ppm();
+            if widened {
+                prepared.set_dia_ms1_tol_ppm(Some(gate));
+            }
             log::info!(
                 target: "dia",
-                "MS1 m/z offset {ppm:+.2} ppm from {n} confident PSMs{}; survey peaks recentred \
-                 ({:.1}s)",
+                "MS1 m/z offset {ppm:+.2} ppm, spread {sd:.2} ppm from {n} confident PSMs{}; \
+                 survey peaks recentred; MS1 gate {:.1} ppm{} ({:.1}s)",
                 by.log_note(),
+                prepared.dia_ms1_tol_ppm(),
+                if widened { " (widened to the spread)" } else { "" },
                 t.elapsed().as_secs_f64()
             );
             ppm

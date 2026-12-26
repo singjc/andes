@@ -161,12 +161,16 @@ pub fn measure_on_queues(
         })
 }
 
+/// A DIA run's MS1 mass-error centre and spread (ppm, median and robust SD over the confident
+/// PSMs' MS1 peaks), the number of PSMs behind them, and how the confident set was ranked.
+pub type DiaMs1Error = (f64, f64, usize, CalibrationScore);
+
 pub fn dia_ms1_offset_ppm(
     prepared: &PreparedSearch<'_>,
     sample: &[Spectrum],
     queues: &[crate::TopNQueue],
     window_ppm: f64,
-) -> Option<(f64, usize, CalibrationScore)> {
+) -> Option<DiaMs1Error> {
     let mut tops: Vec<(usize, u32, u8)> = Vec::new();
     let mut labels: Vec<ScoredLabel> = Vec::new();
     for (i, q) in queues.iter().enumerate() {
@@ -199,7 +203,7 @@ pub fn dia_ms1_offset_ppm(
     if ppm.len() < MIN_CONFIDENT_PSMS {
         return None;
     }
-    median_mad(&ppm, Even::Mean).map(|(c, _)| (c, ppm.len(), ranked_by))
+    median_mad(&ppm, Even::Mean).map(|(c, mad)| (c, MAD_TO_SD * mad, ppm.len(), ranked_by))
 }
 
 #[cfg(test)]

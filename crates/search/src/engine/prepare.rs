@@ -149,6 +149,7 @@ impl<'a> PreparedSearch<'a> {
             dia_ms1_bins: Vec::new(),
             dia_scan_mobility: input::DiaScanMobility::default(),
             dia_mobility_margin: std::sync::RwLock::new(None),
+            dia_ms1_tol_ppm: std::sync::RwLock::new(None),
             target_bare_seqs,
             candidate_filter: None,
             open_index: None,

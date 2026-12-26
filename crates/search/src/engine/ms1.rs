@@ -204,10 +204,29 @@ impl<'a> PreparedSearch<'a> {
         self.dia_scan_mobility = k0;
     }
 
+    /// The DIA MS1 gate's ppm tolerance: the width learned from the run's own MS1 mass-error
+    /// spread when it is wider than the configured one, else `--dia-ms1-tol-ppm`. A run that asked
+    /// for a wider gate keeps it, so the measurement can only widen a gate, never narrow one.
+    pub fn dia_ms1_tol_ppm(&self) -> f64 {
+        let learned = self.dia_ms1_tol_ppm.read().ok().and_then(|g| *g);
+        learned
+            .filter(|p| p.is_finite() && *p > 0.0)
+            .unwrap_or(0.0)
+            .max(self.params.dia_ms1_tol_ppm)
+    }
+
+    /// Installs the MS1 gate width measured from the run's confident PSMs; `None` keeps
+    /// `--dia-ms1-tol-ppm`.
+    pub fn set_dia_ms1_tol_ppm(&self, ppm: Option<f64>) {
+        if let Ok(mut g) = self.dia_ms1_tol_ppm.write() {
+            *g = ppm;
+        }
+    }
+
     /// The DIA MS1 gate's ppm tolerance, for learning the gate's mobility margin (`None`
     /// outside DIA).
     pub fn dia_ms1_gate_tol_ppm(&self) -> Option<f64> {
-        self.params.dia.then_some(self.params.dia_ms1_tol_ppm)
+        self.params.dia.then(|| self.dia_ms1_tol_ppm())
     }
 
     /// Installs the mobility margin learned from the calibration anchors; `None` keeps the

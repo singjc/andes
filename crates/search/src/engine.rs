@@ -318,6 +318,9 @@ pub struct PreparedSearch<'a> {
     dia_ms1_bins: Vec<ms1::Ms1MzBins>,
     dia_scan_mobility: input::DiaScanMobility,
     dia_mobility_margin: RwLock<Option<f32>>,
+    /// The MS1 gate ppm tolerance learned from the run's own MS1 mass-error spread
+    /// ([`PreparedSearch::set_dia_ms1_tol_ppm`]); `None` keeps `params.dia_ms1_tol_ppm`.
+    dia_ms1_tol_ppm: RwLock<Option<f64>>,
     target_bare_seqs: FoldedSet,
     candidate_filter: Option<CandidateFilter>,
     open_index: Option<Box<ChunkFragmentIndex>>,

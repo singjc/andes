@@ -433,3 +433,42 @@ fn the_per_spectrum_ms1_gate_answers_as_the_per_scan_search() {
     }
     assert!(checked > 100_000, "{checked}");
 }
+
+#[test]
+fn the_measured_ms1_gate_width_can_only_widen_the_configured_one() {
+    let db = ProteinDb {
+        proteins: vec![Protein {
+            accession: "P1".into(),
+            description: "".into(),
+            sequence: b"MKWVTFISLLRK".to_vec(),
+            annotation: None,
+        }],
+    };
+    let idx = SearchIndex::from_target_db(&db, "XXX");
+    let aa_set = AminoAcidSetBuilder::new_standard().build().unwrap();
+    let mut params = SearchParams::default_tryptic(aa_set);
+    params.dia = true;
+    params.dia_ms1_tol_ppm = 5.0;
+    let scorer = crate::engine::coisolation::tests::tiny_scorer();
+    let prepared =
+        PreparedSearch::prepare_in_memory(&idx, &params, &scorer, 0.02, "XXX").unwrap();
+    assert_eq!(prepared.dia_ms1_tol_ppm(), 5.0, "the configured gate by default");
+    prepared.set_dia_ms1_tol_ppm(Some(25.0));
+    assert_eq!(prepared.dia_ms1_tol_ppm(), 25.0, "a wider measurement widens it");
+    prepared.set_dia_ms1_tol_ppm(Some(2.0));
+    assert_eq!(
+        prepared.dia_ms1_tol_ppm(),
+        5.0,
+        "a narrower measurement does not narrow the configured gate"
+    );
+    for bad in [f64::NAN, 0.0, -1.0, f64::INFINITY] {
+        prepared.set_dia_ms1_tol_ppm(Some(bad));
+        assert!(
+            prepared.dia_ms1_tol_ppm() >= 5.0,
+            "a {bad} measurement keeps the configured gate"
+        );
+    }
+    prepared.set_dia_ms1_tol_ppm(None);
+    assert_eq!(prepared.dia_ms1_tol_ppm(), 5.0);
+    assert_eq!(prepared.dia_ms1_gate_tol_ppm(), Some(5.0));
+}
