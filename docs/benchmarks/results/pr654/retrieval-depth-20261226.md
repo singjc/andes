@@ -43,6 +43,9 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 | D1 | main-ms1 | 100 | 30,871 | 1.00 % | 146.2 | 66.6 |
 | D1 | retr-ms1-k300 | 300 | **35,580 (+15.3 %)** | 1.11 % | 186.2 | 81.6 |
 | D1 | DIA-NN 2.7.0 | n/a | 69,267 | 0.31 % | 79.2 | 44.9 |
+| CI-exploris | main-ms1 | 100 | 48,578 | 1.02 % | 130.5 | 54.1 |
+| CI-exploris | retr-ms1-k300 | 300 | 48,305 (-0.6 %) | 1.04 % | 196.5 | 80.3 |
+| CI-exploris | DIA-NN 2.7.0 | n/a | 53,520 | 0.28 % | 19.3 | 26.5 |
 
 On D8a at one mobility slice, depth 300 buys 27 % more precursors at **exactly the same measured
 FDP** (0.95 %), and depth 1000 buys 39.5 % at a slightly worse one (1.08 %). This is the first
@@ -86,6 +89,16 @@ So the depth did what it was predicted to do rather than something else: it pull
 precursors out of the never-scored set, and 4,122 of them all the way to the 1 % cut. The 20,824
 that are still invisible say depth 300 does not finish the job, which is consistent with depth 1000
 still gaining at one slice.
+
+## Orbitrap: flat, and therefore pure cost
+
+CI-exploris (six Exploris runs, 60 cm, the same HYE entrapment FASTA) is flat: 48,578 against 48,305
+at matched FDP, a 0.6 % loss inside noise, for 50 % more wall time and 48 % more memory. That is the
+crowding explanation holding on the other instrument class: an Orbitrap DIA window is not crowded
+enough for the depth cap to bind, so raising it buys nothing and costs time.
+
+This settles the shape of any default. A global depth of 300 would pay on every diaPASEF set and tax
+every Orbitrap run. The depth has to follow the spectrum.
 
 ## Reading
 
