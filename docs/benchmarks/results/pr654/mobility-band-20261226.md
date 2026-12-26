@@ -40,9 +40,21 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 Banded extraction is flat on D8a and 3.3 % below `main` on D6. It is not the lever.
 
 The two arms are confounded: `fragband-ms1-fim` carries both the band and the feature columns, and
-the columns alone cost 5.6 % on D6. The band therefore recovered about half of what the columns
-cost, but did not take the arm above `main`. To separate them the columns were removed (they
-measured negative on their own), and a band-only arm is being measured.
+the columns alone cost 5.6 % on D6. To separate them the columns were removed (commit `0e35ea55`)
+and a band-only arm was measured.
+
+## Band only, with the feature columns removed: also NEGATIVE
+
+| Set | Arm | Prec/run at matched FDP | Paired FDP at 1 % q | Wall (min) |
+|---|---|---|---|---|
+| D6 | main-ms1 | 11,271 | 0.99 % | 26.3 |
+| D6 | fragband2-ms1-fim (band only) | 10,556 (-6.3 %) | 1.13 % | 23.6 |
+| D8a | main-ms1 | 36,547 | 0.95 % | 34.0 |
+| D8a | fragband2-ms1-fim (band only) | 36,465 (flat) | 0.91 % | 33.1 |
+
+So the band on its own is as bad on D6 as the feature columns were, and flat on D8a. Neither half of
+the fragment-mobility idea helps. `--dia-fragment-mobility` stays off by default, and the branch is
+a negative result end to end. Jobs 61672718 and 61672719, graded into `r96/eval/gate/`.
 
 ## Why this was expected to be weak
 

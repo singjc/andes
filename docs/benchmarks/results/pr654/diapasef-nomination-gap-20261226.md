@@ -91,6 +91,18 @@ Widening the gate makes D8a monotonically worse, at the run's own 1 % q:
 | main-ms1 | 5 | 29,772 | 5,601 |
 | main-ms1-p15 | 15 | 23,279 | 5,215 |
 
+And at a matched paired entrapment FDP of 1 %, which is the number that counts:
+
+| Set | Arm | Prec/run at matched FDP |
+|---|---|---|
+| D8a | main-ms8 | 67,579 |
+| D8a | main-ms8-p15 | 65,608 (-2.9 %) |
+| D8a | main-ms8-p25 | 64,083 (-5.2 %) |
+| D8a | main-ms1 | 36,547 |
+| D8a | main-ms1-p15 | 29,732 (-18.6 %) |
+| D6 | main-ms8 | 18,676 |
+| D6 | main-ms8-p15 | 18,077 (-3.2 %) |
+
 The nominated rows fall as well (5,502,830 at 5 ppm against 5,337,412 at 25 ppm), which says what
 went wrong with the reasoning: the gate is not only a filter on true precursors, it is also what
 keeps false candidates out of the fixed 100-deep re-rank pool the fragment index holds per spectrum.
