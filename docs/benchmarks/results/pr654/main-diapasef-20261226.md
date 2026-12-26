@@ -38,8 +38,14 @@ calibrate, search with `--dia --rescore`, interference removal, `quant finalize`
 | D8a | main-ms8-im | 67,755 | 7,398 | 44.2 | 96.7 | 51 % |
 | D8a | **diann** | **112,128** | 8,340 | 21.5 | 48.7 | 82 % |
 | D8a | opendia | 94,801 | 7,235 | 74.0 | 69.4 | 65 % |
+| D1 | andes (Dec 9) | 28,330 | 6,602 | 84.2 | 69.0 | 47 % |
+| D1 | main-ms1 | 30,871 | 7,248 | 146.2 | 66.6 | 36 % |
+| D1 | main-ms1-im | 30,237 | 7,195 | 148.8 | 68.7 | 35 % |
+| D1 | andes-ms8 (Dec 9) | 65,165 | 10,017 | 144.8 | 244.6 | 49 % |
+| D1 | **diann** | **69,267** | 8,021 | 79.2 | 44.9 | 84 % |
+| D1 | opendia | 51,115 | 5,665 | 129.0 | 385.0 | 45 % |
 
-D1 and CI-diapasef are still running and will be added.
+CI-diapasef is still running and will be added.
 
 ## What the numbers say
 
@@ -57,7 +63,12 @@ D1 and CI-diapasef are still running and will be added.
 5. Mobility slicing remains the only lever that moves diaPASEF: 1.66 times more precursors on D6 and
    1.85 times on D8a, at 2.6 times the memory and 1.3 to 1.7 times the wall time. Even so, eight
    slices reach 78 % of DIA-NN on D6 and 60 % on D8a.
-6. The D8a residual is not only mobility. D8a is a single run, and DIA-NN runs `--reanalyse`, which
+6. One slice became slower: D1 84.2 to 146.2 min, D6 18.1 to 26.3, D8a 23.6 to 34.0, so 1.4 to 1.7
+   times the wall time of December 9 for 8 to 17 % more precursors, at equal or less memory. CPU
+   efficiency fell with it (D1 47 % to 36 %), so the added time is not all parallel work. Eight
+   slices did not slow down, so the cost sits in a stage that one slice spends relatively more time
+   in.
+7. The D8a residual is not only mobility. D8a is a single run, and DIA-NN runs `--reanalyse`, which
    builds an empirical library from the run itself. andes has no equivalent second pass for a single
    run, so part of the 67.6k against 112.1k is the missing reanalysis, not the missing mobility.
 
