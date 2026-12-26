@@ -124,21 +124,43 @@ Cost is real: at one slice depth 300 costs 56 % more wall time and 26 % more mem
 93 % more wall time and twice the memory. On eight slices depth 300 costs 51 % (D6) to 54 % (D8a)
 more wall time and reaches 68 to 178 GB, so a 400 GB node still holds it but a smaller one would not.
 
+## The adaptive rule, first attempt: a truncation bug, not a verdict
+
+Commit `95d9c5e3` adds `--fragment-index-vote-ratio`, which makes the depth follow the spectrum
+instead of the build: retrieval returns every candidate whose matched-ion count is at least that
+share of the spectrum's best, floored at the configured depth and capped at eight times it. Built as
+slot `retr2` and measured at ratio 0.50 against the fixed arms, at matched paired entrapment
+FDP <= 1 %:
+
+| Set | Depth 100 | Fixed 300 | Adaptive r50 | Wall 100 / 300 / r50 (min) |
+|---|---|---|---|---|
+| D8a, 1 slice | 36,547 | 46,425 | 44,426 | 34.0 / 52.9 / 42.0 |
+| D6, 8 slices | 18,676 | 20,628 | 17,521 | 44.0 / 66.6 / 48.5 |
+
+D8a keeps most of the gain for about half the extra time, but D6 loses 6.2 % against a baseline it
+is supposed to floor at. The rule can only add candidates, so it should never score below depth 100.
+That contradiction found a bug: `retained_top_n` in `search/resolve.rs` raised the per-spectrum PSM
+pool for `--fragment-index-top-k` but not for the vote ratio, so the pool stayed at the DIA re-rank
+pool of 100. A crowded window retrieved its deeper candidates and then dropped them before the MS2
+re-rank could see them, while the extra candidates still displaced real ones inside the 100 slots.
+That is a strict loss, and it matches what the two sets show: a crowded window partly works around
+it, a sliced sparse window only pays.
+
+Commit `428aae69` makes the pool follow the most the rule can return (the depth times
+`CROWDED_DEPTH_CAP`), with a unit test that pins all four cases. The r50 numbers above measure the
+bug, not the rule, so they are being re-measured as slot `retr3`.
+
 ## Still open
 
-Commit `95d9c5e3` on the same branch adds `--fragment-index-vote-ratio`, which makes the depth
-follow the spectrum instead of the build: retrieval returns every candidate whose matched-ion count
-is at least that share of the spectrum's best, floored at the configured depth and capped at eight
-times it. Built as slot `retr2` (binary `fee786b5a52948d1...`, lint and tests clean) and measured at
-ratio 0.50 on D8a at one slice, D6 at eight slices and CI-exploris (jobs 61790337, 61790338,
-61790339). The question it has to answer is whether one rule gets the diaPASEF gain and the Orbitrap
-cost at the same time. The reason to prefer it is in the tables above: the right depth is 300 or more
-where a window is crowded and 100 where it is not, and a build-time constant cannot know which it is
-looking at.
+Whether one rule can get the diaPASEF gain and leave Orbitrap alone. The reason to prefer it is in
+the tables above: the right depth is 300 or more where a window is crowded and 100 where it is not,
+and a build-time constant cannot know which it is looking at. Multi-seed and cross-species
+validation come before any default change.
 
 ## Jobs
 
-Builds 61679627 (slot `retr`, commit `06bf126f`) and 61788542 (slot `retr2`, commit `95d9c5e3`).
+Builds 61679627 (slot `retr`, commit `06bf126f`), 61788542 (slot `retr2`, commit `95d9c5e3`) and
+61811295 (slot `retr3`, commit `428aae69`).
 Benchmark 61680430 to 61680433, 61690615 to 61690618, 61733969, 61733971, 61790337 to 61790339.
-Grading 61688113, 61689080, 61689713, 61742976, 61778200, 61787223, 61798577, into
-`r96/eval/retr/`.
+Grading 61688113, 61689080, 61689713, 61742976, 61778200, 61787223, 61798577, 61806620, 61806621,
+into `r96/eval/retr/` and `r96/eval/r2/`.
