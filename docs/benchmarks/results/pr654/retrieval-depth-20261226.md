@@ -1,0 +1,77 @@
+# diaPASEF: the fragment index returns too few candidates per spectrum
+
+Date 2026-12-26. Branch `exp/dia-retrieval-depth` (singjc/andes), commit `06bf126f`, built as slot
+`retr` (binary `e181055dd3e6580a...`). Baseline `main` at `71c614be`. PR 654 benchmark, 96 threads,
+400 GB, AMD EPYC 9555, identical search space for every arm.
+
+## The change
+
+andes retrieves DIA candidates from a fragment-ion index that returns a fixed 100 candidates per
+spectrum (`FRAGMENT_INDEX_TOP_K`), ranked by matched b/y ions, with at least 3 matched. A candidate
+the index does not return is never scored and never appears in the output at any q.
+
+`--fragment-index-top-k N` (hidden, experimental) sets that depth, and in DIA it also raises the
+re-rank pool so the extra candidates are kept rather than trimmed straight back to 100. Nothing else
+changed.
+
+## Why it was tried
+
+On D8a (one 400 ng HeLa diaPASEF run) half of the precursors DIA-NN reports never get a row in andes
+at any q, and the never-scored set is enriched more than two to one in peptides of 9 residues or
+fewer (`diapasef-nomination-gap-20261226.md`). A short peptide has few fragments, so it loses a
+contest decided by matched-fragment count in a crowded window. Widening the MS1 gate made things
+worse because it let more noise compete for the same 100 slots, which is the same conclusion from
+the other direction.
+
+## Result
+
+Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) is at most 1 %.
+
+| Set | Arm | Depth | Prec/run at matched FDP | Paired FDP at 1 % q | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|---|---|
+| D8a | main-ms1 | 100 | 36,547 | 0.95 % | 34.0 | 51.1 |
+| D8a | retr-ms1-k300 | 300 | **46,425 (+27.0 %)** | 0.95 % | 52.9 | 64.4 |
+| D8a | retr-ms1-k1000 | 1000 | **50,984 (+39.5 %)** | 1.08 % | 65.8 | 102.1 |
+| D8a | main-ms8 | 100 | 67,579 | 1.03 % | 43.9 | 96.6 |
+| D8a | retr-ms8-k300 | 300 | **75,947 (+12.4 %)** | 0.92 % | 67.7 | 177.7 |
+| D8a | DIA-NN 2.7.0 | n/a | 112,128 | 0.87 % | 21.5 | 48.7 |
+| D6 | main-ms1 | 100 | 11,271 | 0.99 % | 26.3 | 17.1 |
+| D6 | retr-ms1-k300 | 300 | 11,072 (-1.8 %) | 1.64 % | 47.9 | 30.1 |
+| D6 | main-ms8 | 100 | 18,676 | 1.24 % | 44.0 | 44.9 |
+| D6 | DIA-NN 2.7.0 | n/a | 23,895 | 0.34 % | 20.3 | 24.7 |
+
+On D8a at one mobility slice, depth 300 buys 27 % more precursors at **exactly the same measured
+FDP** (0.95 %), and depth 1000 buys 39.5 % at a slightly worse one (1.08 %). This is the first
+change in this series that moves the diaPASEF gap. At one slice it recovers more than the mobility
+work ever did, and it does so by scoring precursors that were previously invisible rather than by
+rescoring the ones already there.
+
+The depth and the mobility slices are additive, and the combination is the best diaPASEF result
+andes has on this run: eight slices at depth 300 reaches 75,947 at a **better** measured FDP
+(0.92 % against 1.03 %), which is 12.4 % above eight slices alone and takes andes from 60 % to 68 %
+of DIA-NN on D8a.
+
+On D6 it does not help. The raw count at a nominal 1 % q rises 11 % (11,271 to 12,546), but the
+measured FDP rises from 0.99 % to 1.64 %, so at a matched FDP the arm is flat. D6 is four low-input
+runs (0.75 to 15 ng); its windows are not crowded, so the extra depth adds candidates that are
+mostly noise and the q values drift.
+
+## Reading
+
+The depth is a cap on how crowded a window andes can resolve. A 400 ng HeLa diaPASEF window holds
+far more than 100 scoreable precursors, so the cap binds there and the search silently loses real
+identifications. A 0.75 ng window does not, so the same cap is free and raising it only adds noise.
+A fixed number is therefore the wrong shape: the depth wants to follow how many candidates in a
+window actually clear the minimum matched ions, not a constant. That is the next thing to build, and
+it has to be measured on both set types, because a change that helps D8a by 27 % and costs D6 its FDR
+calibration is not a default yet.
+
+Cost is real: at one slice depth 300 costs 56 % more wall time and 26 % more memory, depth 1000 costs
+93 % more wall time and twice the memory. On eight slices depth 300 costs 54 % more wall time and
+reaches 178 GB, so a 400 GB node still holds it but a smaller one would not.
+
+## Jobs
+
+Build 61679627 (slot `retr`). Benchmark 61680430 (retr-ms1-k300 D8a), 61680431 (retr-ms1-k1000 D8a),
+61680432 (retr-ms8-k300 D8a), 61680433 (retr-ms1-k300 D6). Grading 61688113, 61689080, 61689713 into
+`r96/eval/retr/`.
