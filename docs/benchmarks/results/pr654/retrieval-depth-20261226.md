@@ -184,14 +184,27 @@ depth:
 | adaptive r50, truncated pool | 17,521 | 1.08 % | 48.5 | 53.3 |
 | adaptive r50, pool fixed | **20,749** | 1.08 % | 97.3 | 86.1 |
 
-D8a gains 30.5 % over the baseline and 2.7 % over the fixed depth, and D6 turns a 6.2 % loss into an
-11.1 % gain, 0.6 % above the fixed depth. The bug explains the whole earlier contradiction.
+| D8a, 8 slices | Prec/run at FDP <= 1 % | Measured FDP | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|
+| depth 100 | 67,579 | 1.03 % | 43.9 | 96.6 |
+| fixed 300 | 75,947 | 0.92 % | 67.7 | 177.7 |
+| adaptive r50, pool fixed | **77,970** | 0.94 % | 118.2 | 373.8 |
 
-The cost moved the other way: the pool now has to hold up to 800 PSMs per spectrum, which is dearer
-than retrieving a fixed 300 of them. D8a takes 59.6 min and 85.6 GB against 52.9 and 64.4; D6 takes
-97.3 min and 86.1 GB against 66.6 and 67.6, which is 2.2 times the baseline wall time for 11 % more
-precursors. The measured FDP also rose on D8a to 1.05 %, so its matched-FDP count is below the raw
-49,935 at a nominal 1 % q.
+D8a gains 30.5 % over the baseline at one slice and 15.4 % at eight, D6 turns a 6.2 % loss into an
+11.1 % gain, and all three sit 0.6 to 2.7 % above the fixed depth. The bug explains the whole earlier
+contradiction.
+
+The cost moved the other way, and this is now the problem with the rule. The pool has to hold up to
+800 PSMs per spectrum whether or not the spectrum needed them, so it is dearer than retrieving a
+fixed 300. D8a at one slice takes 59.6 min and 85.6 GB against 52.9 and 64.4; D6 takes 97.3 min and
+86.1 GB against 66.6 and 67.6, which is 2.2 times the baseline wall time; D8a at eight slices takes
+118.2 min and **373.8 GB**, against 67.7 and 177.7, which all but fills a 400 GB node. Paying twice
+the memory for 2.7 % more precursors than a fixed 300 is not a good trade.
+
+The reading is that the adaptive depth is right and the adaptive **pool** is not. The pool is sized
+at the cap for every spectrum, while retrieval is sized per spectrum. Sizing the retained pool by
+what retrieval actually returned for that spectrum should keep the yield and give back most of the
+memory. That is the next change to make, not another sweep of the ratio.
 
 ## Still open
 
