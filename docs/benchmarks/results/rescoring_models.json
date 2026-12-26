@@ -1,259 +1,64 @@
 {
- "_provenance": "andes 71c614be (main, in-tree Percolator) vs feat/redeem-scoring cb146482 (redeem-scoring 4d075b36 + redeem-learners) with --rescore --rescore-model M --rescore-seed S, S in 42, 1, 2; PSMs and distinct peptides at q <= 0.01 from <stem>.percolator.target.psms.txt; entrapment FDP by the combined estimator under the entrap_common.py rules (all proteins ENTRAP_, I/L rescue against the search FASTA) (UPS1 T/E 2.451, Astral 0.900, astral_pep 1.057; TMT has no entrapment). Codon Slurm node, AMD EPYC 9555, 8 cores, 48 GB, RHEL 9.8, rustc 1.99.1, --threads 8; /usr/bin/time -v wall, CPU (user+sys) and peak RSS of the whole andes run; rescore_s is the main Percolator pass as logged. Measured 2026-12-26 (Slurm jobs 61635386 for UPS1, 61636810 for TMT and Astral, 61661581 for astral_pep). astral_pep is the Astral run against hye.fasta plus a peptide-level shuffle (build_shuffled_entrap.py --seed 1, md5 09362f9a8df37a0a0701bdc02f2a11ae); astral's hye_entrap.fasta is a whole-protein shuffle, which reads the FDP low. Later branch commits (through 93fced5e) leave every model's output unchanged: release builds of cb146482 and 93fced5e give byte-identical Percolator result files for all five models on test-fixtures/astral_pxd070049_slice.mzML.gz against hye_pepshuffle.fasta. The gbdt rows below were measured with the earlier LDA start; the current default starts from SVM. Not rendered.",
+ "_provenance": "andes 71c614be (main, in-tree Percolator) vs feat/redeem-scoring 2f71c592 (redeem-scoring + redeem-learners 433f6460) with --rescore --rescore-model M --rescore-seed S, S in 42, 1, 2; PSMs and distinct peptides at q <= 0.01 from <stem>.percolator.target.psms.txt; entrapment FDP by the combined estimator under the entrap_common.py rules (all proteins ENTRAP_, I/L rescue against the search FASTA) (UPS1 T/E 2.451, Astral 0.900, astral_pep 1.057; TMT has no entrapment). Codon Slurm node, AMD EPYC 9555, 8 cores, 48 GB, RHEL 9.8, rustc 1.99.1, --threads 8; /usr/bin/time -v wall, CPU (user+sys) and peak RSS of the whole andes run; rescore_s is the main Percolator pass as logged. Measured 2026-12-26 (Slurm job 61911917, H=redeem_bench_433). astral_pep is the Astral run against hye.fasta plus a peptide-level shuffle (build_shuffled_entrap.py --seed 1, md5 09362f9a8df37a0a0701bdc02f2a11ae); astral's hye_entrap.fasta is a whole-protein shuffle, which reads the FDP low. gbdt starts from SVM; learners other than percolator use precursor-grouped CV folds; mlp defaults are an SVM base, hidden [16], 10 epochs, learning rate 3e-4. Not rendered.",
  "default_output_identical_to_main": {
-  "ups1": {
-   "main": "82b963fcfa",
-   "default": "82b963fcfa",
-   "percolator_s42": "82b963fcfa"
-  },
-  "tmt": {
-   "main": "bb758a4328",
-   "default": "bb758a4328",
-   "percolator_s42": "bb758a4328"
-  },
   "astral": {
    "main": "3b41a7eb9c",
    "default": "3b41a7eb9c",
    "percolator_s42": "3b41a7eb9c"
   },
+  "ups1": {
+   "main": "82b963fcfa",
+   "default": "82b963fcfa",
+   "percolator_s42": "82b963fcfa"
+  },
   "astral_pep": {
-   "default": "273926798b",
    "main": "273926798b",
+   "default": "273926798b",
    "percolator_s42": "273926798b"
+  },
+  "tmt": {
+   "main": "bb758a4328",
+   "default": "bb758a4328",
+   "percolator_s42": "bb758a4328"
   }
  },
  "rows": [
   {
-   "dataset": "astral",
-   "model": "percolator",
-   "runs": [
-    {
-     "seed": 42,
-     "psms": 48563,
-     "peptides": 30010,
-     "entrapment_fdp_pct": 0.76,
-     "psms_at_1pct_entrapment_fdp": 49883,
-     "rescore_s": 1.79,
-     "wall_s": 39.41,
-     "cpu_s": 250,
-     "rss_gb": 5.27
-    },
-    {
-     "seed": 1,
-     "psms": 48700,
-     "peptides": 30039,
-     "entrapment_fdp_pct": 0.82,
-     "psms_at_1pct_entrapment_fdp": 49834,
-     "rescore_s": 1.67,
-     "wall_s": 40.16,
-     "cpu_s": 255,
-     "rss_gb": 5.27
-    },
-    {
-     "seed": 2,
-     "psms": 48663,
-     "peptides": 30039,
-     "entrapment_fdp_pct": 0.76,
-     "psms_at_1pct_entrapment_fdp": 49862,
-     "rescore_s": 1.7,
-     "wall_s": 39.39,
-     "cpu_s": 254,
-     "rss_gb": 5.26
-    }
-   ]
-  },
-  {
-   "dataset": "astral",
-   "model": "svm",
-   "runs": [
-    {
-     "seed": 42,
-     "psms": 49216,
-     "peptides": 30379,
-     "entrapment_fdp_pct": 0.78,
-     "psms_at_1pct_entrapment_fdp": 50239,
-     "rescore_s": 1.16,
-     "wall_s": 39.11,
-     "cpu_s": 251,
-     "rss_gb": 5.25
-    },
-    {
-     "seed": 1,
-     "psms": 49236,
-     "peptides": 30378,
-     "entrapment_fdp_pct": 0.78,
-     "psms_at_1pct_entrapment_fdp": 50366,
-     "rescore_s": 1.14,
-     "wall_s": 38.55,
-     "cpu_s": 242,
-     "rss_gb": 5.26
-    },
-    {
-     "seed": 2,
-     "psms": 49141,
-     "peptides": 30329,
-     "entrapment_fdp_pct": 0.76,
-     "psms_at_1pct_entrapment_fdp": 50367,
-     "rescore_s": 1.12,
-     "wall_s": 38.77,
-     "cpu_s": 246,
-     "rss_gb": 5.29
-    }
-   ]
-  },
-  {
-   "dataset": "astral",
-   "model": "lda",
-   "runs": [
-    {
-     "seed": 42,
-     "psms": 34057,
-     "peptides": 22944,
-     "entrapment_fdp_pct": 0.69,
-     "psms_at_1pct_entrapment_fdp": 38212,
-     "rescore_s": 1.19,
-     "wall_s": 38.78,
-     "cpu_s": 252,
-     "rss_gb": 5.26
-    },
-    {
-     "seed": 1,
-     "psms": 34479,
-     "peptides": 23170,
-     "entrapment_fdp_pct": 0.72,
-     "psms_at_1pct_entrapment_fdp": 38607,
-     "rescore_s": 1.2,
-     "wall_s": 38.09,
-     "cpu_s": 244,
-     "rss_gb": 5.26
-    },
-    {
-     "seed": 2,
-     "psms": 34134,
-     "peptides": 23011,
-     "entrapment_fdp_pct": 0.7,
-     "psms_at_1pct_entrapment_fdp": 38278,
-     "rescore_s": 1.21,
-     "wall_s": 40.71,
-     "cpu_s": 250,
-     "rss_gb": 5.27
-    }
-   ]
-  },
-  {
-   "dataset": "astral",
-   "model": "gbdt",
-   "runs": [
-    {
-     "seed": 42,
-     "psms": 46381,
-     "peptides": 29133,
-     "entrapment_fdp_pct": 0.79,
-     "psms_at_1pct_entrapment_fdp": 47943,
-     "rescore_s": 3.36,
-     "wall_s": 41.43,
-     "cpu_s": 262,
-     "rss_gb": 5.28
-    },
-    {
-     "seed": 1,
-     "psms": 46139,
-     "peptides": 28989,
-     "entrapment_fdp_pct": 0.76,
-     "psms_at_1pct_entrapment_fdp": 47832,
-     "rescore_s": 3.72,
-     "wall_s": 41.43,
-     "cpu_s": 258,
-     "rss_gb": 5.27
-    },
-    {
-     "seed": 2,
-     "psms": 46141,
-     "peptides": 28997,
-     "entrapment_fdp_pct": 0.78,
-     "psms_at_1pct_entrapment_fdp": 47948,
-     "rescore_s": 5.27,
-     "wall_s": 43.1,
-     "cpu_s": 257,
-     "rss_gb": 5.27
-    }
-   ]
-  },
-  {
-   "dataset": "astral",
-   "model": "mlp",
-   "runs": [
-    {
-     "seed": 42,
-     "psms": 50626,
-     "peptides": 30993,
-     "entrapment_fdp_pct": 1.04,
-     "psms_at_1pct_entrapment_fdp": 50522,
-     "rescore_s": 2.68,
-     "wall_s": 40.66,
-     "cpu_s": 256,
-     "rss_gb": 5.33
-    },
-    {
-     "seed": 1,
-     "psms": 50505,
-     "peptides": 30914,
-     "entrapment_fdp_pct": 1.04,
-     "psms_at_1pct_entrapment_fdp": 50377,
-     "rescore_s": 4.41,
-     "wall_s": 44.9,
-     "cpu_s": 258,
-     "rss_gb": 5.29
-    },
-    {
-     "seed": 2,
-     "psms": 50166,
-     "peptides": 30686,
-     "entrapment_fdp_pct": 0.98,
-     "psms_at_1pct_entrapment_fdp": 50215,
-     "rescore_s": 4.53,
-     "wall_s": 43.42,
-     "cpu_s": 258,
-     "rss_gb": 5.29
-    }
-   ]
-  },
-  {
    "dataset": "tmt",
    "model": "percolator",
    "runs": [
     {
      "seed": 42,
+     "rescore_s": 1.36,
+     "wall_s": 14.51,
+     "cpu_s": 81,
+     "rss_gb": 1.62,
      "psms": 13796,
      "peptides": 11528,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.6,
-     "wall_s": 15.23,
-     "cpu_s": 86,
-     "rss_gb": 1.65
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 1,
+     "rescore_s": 1.41,
+     "wall_s": 13.04,
+     "cpu_s": 80,
+     "rss_gb": 1.72,
      "psms": 13845,
      "peptides": 11576,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 2.13,
-     "wall_s": 16.34,
-     "cpu_s": 85,
-     "rss_gb": 1.66
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 2,
+     "rescore_s": 1.38,
+     "wall_s": 13.17,
+     "cpu_s": 80,
+     "rss_gb": 1.61,
      "psms": 13800,
      "peptides": 11531,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 3.29,
-     "wall_s": 17.63,
-     "cpu_s": 85,
-     "rss_gb": 1.64
+     "psms_at_1pct_entrapment_fdp": null
     }
    ]
   },
@@ -263,36 +68,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 13858,
-     "peptides": 11580,
+     "rescore_s": 1.16,
+     "wall_s": 12.82,
+     "cpu_s": 75,
+     "rss_gb": 1.96,
+     "psms": 13847,
+     "peptides": 11573,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.43,
-     "wall_s": 15.46,
-     "cpu_s": 80,
-     "rss_gb": 2.0
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 1,
-     "psms": 13882,
-     "peptides": 11603,
+     "rescore_s": 1.15,
+     "wall_s": 13.08,
+     "cpu_s": 75,
+     "rss_gb": 2.0,
+     "psms": 13874,
+     "peptides": 11593,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.34,
-     "wall_s": 15.02,
-     "cpu_s": 80,
-     "rss_gb": 2.07
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 2,
-     "psms": 13863,
-     "peptides": 11584,
+     "rescore_s": 1.14,
+     "wall_s": 12.91,
+     "cpu_s": 75,
+     "rss_gb": 1.86,
+     "psms": 13866,
+     "peptides": 11595,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.45,
-     "wall_s": 14.83,
-     "cpu_s": 80,
-     "rss_gb": 1.91
+     "psms_at_1pct_entrapment_fdp": null
     }
    ]
   },
@@ -302,36 +107,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 11854,
-     "peptides": 10117,
+     "rescore_s": 1.49,
+     "wall_s": 13.37,
+     "cpu_s": 76,
+     "rss_gb": 1.79,
+     "psms": 11839,
+     "peptides": 10105,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.99,
-     "wall_s": 16.73,
-     "cpu_s": 81,
-     "rss_gb": 1.58
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 1,
-     "psms": 11889,
-     "peptides": 10144,
+     "rescore_s": 1.5,
+     "wall_s": 13.51,
+     "cpu_s": 76,
+     "rss_gb": 1.67,
+     "psms": 11720,
+     "peptides": 10004,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.96,
-     "wall_s": 16.59,
-     "cpu_s": 81,
-     "rss_gb": 1.6
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 2,
-     "psms": 11781,
-     "peptides": 10056,
+     "rescore_s": 1.52,
+     "wall_s": 13.4,
+     "cpu_s": 76,
+     "rss_gb": 1.62,
+     "psms": 11870,
+     "peptides": 10136,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 1.69,
-     "wall_s": 15.02,
-     "cpu_s": 82,
-     "rss_gb": 1.62
+     "psms_at_1pct_entrapment_fdp": null
     }
    ]
   },
@@ -341,36 +146,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 11786,
-     "peptides": 10060,
-     "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 4.17,
-     "wall_s": 19.73,
+     "rescore_s": 3.94,
+     "wall_s": 15.66,
      "cpu_s": 92,
-     "rss_gb": 1.64
+     "rss_gb": 1.92,
+     "psms": 13965,
+     "peptides": 11661,
+     "entrapment_fdp_pct": null,
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 1,
-     "psms": 11902,
-     "peptides": 10158,
+     "rescore_s": 3.91,
+     "wall_s": 15.65,
+     "cpu_s": 92,
+     "rss_gb": 2.02,
+     "psms": 13965,
+     "peptides": 11668,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 4.21,
-     "wall_s": 18.53,
-     "cpu_s": 95,
-     "rss_gb": 1.63
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 2,
-     "psms": 11777,
-     "peptides": 10054,
+     "rescore_s": 3.9,
+     "wall_s": 15.91,
+     "cpu_s": 92,
+     "rss_gb": 2.19,
+     "psms": 13934,
+     "peptides": 11650,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 4.71,
-     "wall_s": 19.09,
-     "cpu_s": 95,
-     "rss_gb": 1.79
+     "psms_at_1pct_entrapment_fdp": null
     }
    ]
   },
@@ -380,36 +185,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 13937,
-     "peptides": 11578,
+     "rescore_s": 2.88,
+     "wall_s": 14.56,
+     "cpu_s": 86,
+     "rss_gb": 2.01,
+     "psms": 13845,
+     "peptides": 11567,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 3.9,
-     "wall_s": 17.38,
-     "cpu_s": 92,
-     "rss_gb": 1.59
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 1,
-     "psms": 13977,
-     "peptides": 11609,
+     "rescore_s": 2.88,
+     "wall_s": 14.63,
+     "cpu_s": 86,
+     "rss_gb": 2.14,
+     "psms": 13865,
+     "peptides": 11561,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 3.83,
-     "wall_s": 17.14,
-     "cpu_s": 92,
-     "rss_gb": 1.59
+     "psms_at_1pct_entrapment_fdp": null
     },
     {
      "seed": 2,
-     "psms": 14030,
-     "peptides": 11658,
+     "rescore_s": 2.91,
+     "wall_s": 14.92,
+     "cpu_s": 86,
+     "rss_gb": 2.16,
+     "psms": 13876,
+     "peptides": 11560,
      "entrapment_fdp_pct": null,
-     "psms_at_1pct_entrapment_fdp": null,
-     "rescore_s": 3.93,
-     "wall_s": 17.14,
-     "cpu_s": 92,
-     "rss_gb": 1.68
+     "psms_at_1pct_entrapment_fdp": null
     }
    ]
   },
@@ -419,36 +224,36 @@
    "runs": [
     {
      "seed": 42,
+     "rescore_s": 1.61,
+     "wall_s": 9.97,
+     "cpu_s": 59,
+     "rss_gb": 1.47,
      "psms": 16557,
      "peptides": 4465,
      "entrapment_fdp_pct": 2.02,
-     "psms_at_1pct_entrapment_fdp": 14791,
-     "rescore_s": null,
-     "wall_s": 12.14,
-     "cpu_s": 64,
-     "rss_gb": 1.45
+     "psms_at_1pct_entrapment_fdp": 14791
     },
     {
      "seed": 1,
+     "rescore_s": 1.52,
+     "wall_s": 10.79,
+     "cpu_s": 58,
+     "rss_gb": 1.44,
      "psms": 16385,
      "peptides": 4378,
      "entrapment_fdp_pct": 1.9,
-     "psms_at_1pct_entrapment_fdp": 14714,
-     "rescore_s": null,
-     "wall_s": 12.45,
-     "cpu_s": 65,
-     "rss_gb": 1.34
+     "psms_at_1pct_entrapment_fdp": 14714
     },
     {
      "seed": 2,
+     "rescore_s": 1.53,
+     "wall_s": 9.85,
+     "cpu_s": 58,
+     "rss_gb": 1.21,
      "psms": 16584,
      "peptides": 4458,
      "entrapment_fdp_pct": 1.81,
-     "psms_at_1pct_entrapment_fdp": 14730,
-     "rescore_s": null,
-     "wall_s": 13.46,
-     "cpu_s": 64,
-     "rss_gb": 1.18
+     "psms_at_1pct_entrapment_fdp": 14730
     }
    ]
   },
@@ -458,36 +263,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 16585,
-     "peptides": 4435,
-     "entrapment_fdp_pct": 1.83,
-     "psms_at_1pct_entrapment_fdp": 14935,
-     "rescore_s": null,
-     "wall_s": 11.44,
-     "cpu_s": 57,
-     "rss_gb": 1.92
+     "rescore_s": 1.33,
+     "wall_s": 10.27,
+     "cpu_s": 53,
+     "rss_gb": 1.74,
+     "psms": 16706,
+     "peptides": 4478,
+     "entrapment_fdp_pct": 1.92,
+     "psms_at_1pct_entrapment_fdp": 14993
     },
     {
      "seed": 1,
-     "psms": 16662,
-     "peptides": 4460,
-     "entrapment_fdp_pct": 1.86,
-     "psms_at_1pct_entrapment_fdp": 15037,
-     "rescore_s": null,
-     "wall_s": 11.76,
-     "cpu_s": 58,
-     "rss_gb": 1.88
+     "rescore_s": 1.26,
+     "wall_s": 9.58,
+     "cpu_s": 53,
+     "rss_gb": 1.76,
+     "psms": 16670,
+     "peptides": 4466,
+     "entrapment_fdp_pct": 1.88,
+     "psms_at_1pct_entrapment_fdp": 15091
     },
     {
      "seed": 2,
-     "psms": 16729,
-     "peptides": 4480,
-     "entrapment_fdp_pct": 1.98,
-     "psms_at_1pct_entrapment_fdp": 14999,
-     "rescore_s": null,
-     "wall_s": 12.24,
-     "cpu_s": 57,
-     "rss_gb": 1.6
+     "rescore_s": 1.28,
+     "wall_s": 9.58,
+     "cpu_s": 53,
+     "rss_gb": 1.83,
+     "psms": 16738,
+     "peptides": 4489,
+     "entrapment_fdp_pct": 1.86,
+     "psms_at_1pct_entrapment_fdp": 15079
     }
    ]
   },
@@ -497,36 +302,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 13439,
-     "peptides": 3762,
-     "entrapment_fdp_pct": 2.08,
-     "psms_at_1pct_entrapment_fdp": 11171,
-     "rescore_s": null,
-     "wall_s": 11.76,
-     "cpu_s": 59,
-     "rss_gb": 1.35
+     "rescore_s": 1.65,
+     "wall_s": 10.33,
+     "cpu_s": 54,
+     "rss_gb": 1.23,
+     "psms": 13367,
+     "peptides": 3746,
+     "entrapment_fdp_pct": 2.09,
+     "psms_at_1pct_entrapment_fdp": 11223
     },
     {
      "seed": 1,
-     "psms": 13398,
-     "peptides": 3759,
-     "entrapment_fdp_pct": 2.11,
-     "psms_at_1pct_entrapment_fdp": 11178,
-     "rescore_s": null,
-     "wall_s": 11.55,
-     "cpu_s": 59,
-     "rss_gb": 1.27
+     "rescore_s": 1.63,
+     "wall_s": 10.17,
+     "cpu_s": 54,
+     "rss_gb": 1.26,
+     "psms": 13375,
+     "peptides": 3750,
+     "entrapment_fdp_pct": 2.17,
+     "psms_at_1pct_entrapment_fdp": 11238
     },
     {
      "seed": 2,
-     "psms": 13416,
-     "peptides": 3762,
-     "entrapment_fdp_pct": 2.03,
-     "psms_at_1pct_entrapment_fdp": 11169,
-     "rescore_s": null,
-     "wall_s": 12.13,
-     "cpu_s": 59,
-     "rss_gb": 1.34
+     "rescore_s": 1.74,
+     "wall_s": 10.01,
+     "cpu_s": 54,
+     "rss_gb": 1.37,
+     "psms": 13411,
+     "peptides": 3745,
+     "entrapment_fdp_pct": 2.19,
+     "psms_at_1pct_entrapment_fdp": 10927
     }
    ]
   },
@@ -536,36 +341,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 13429,
-     "peptides": 3760,
-     "entrapment_fdp_pct": 2.08,
-     "psms_at_1pct_entrapment_fdp": 11163,
-     "rescore_s": null,
-     "wall_s": 16.53,
-     "cpu_s": 72,
-     "rss_gb": 1.49
+     "rescore_s": 4.11,
+     "wall_s": 13.23,
+     "cpu_s": 70,
+     "rss_gb": 1.88,
+     "psms": 16710,
+     "peptides": 4477,
+     "entrapment_fdp_pct": 1.94,
+     "psms_at_1pct_entrapment_fdp": 14811
     },
     {
      "seed": 1,
-     "psms": 13399,
-     "peptides": 3759,
-     "entrapment_fdp_pct": 2.14,
-     "psms_at_1pct_entrapment_fdp": 11165,
-     "rescore_s": null,
-     "wall_s": 16.27,
-     "cpu_s": 72,
-     "rss_gb": 1.47
+     "rescore_s": 4.08,
+     "wall_s": 13.25,
+     "cpu_s": 70,
+     "rss_gb": 1.98,
+     "psms": 16656,
+     "peptides": 4469,
+     "entrapment_fdp_pct": 1.82,
+     "psms_at_1pct_entrapment_fdp": 14940
     },
     {
      "seed": 2,
-     "psms": 13423,
-     "peptides": 3764,
-     "entrapment_fdp_pct": 2.06,
-     "psms_at_1pct_entrapment_fdp": 11175,
-     "rescore_s": null,
-     "wall_s": 14.46,
-     "cpu_s": 73,
-     "rss_gb": 1.61
+     "rescore_s": 4.11,
+     "wall_s": 12.43,
+     "cpu_s": 70,
+     "rss_gb": 1.94,
+     "psms": 16745,
+     "peptides": 4499,
+     "entrapment_fdp_pct": 1.9,
+     "psms_at_1pct_entrapment_fdp": 14755
     }
    ]
   },
@@ -575,36 +380,231 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 17483,
-     "peptides": 4652,
-     "entrapment_fdp_pct": 2.66,
-     "psms_at_1pct_entrapment_fdp": 14060,
-     "rescore_s": null,
-     "wall_s": 14.14,
-     "cpu_s": 75,
-     "rss_gb": 1.42
+     "rescore_s": 3.23,
+     "wall_s": 11.72,
+     "cpu_s": 65,
+     "rss_gb": 1.86,
+     "psms": 16740,
+     "peptides": 4468,
+     "entrapment_fdp_pct": 2.04,
+     "psms_at_1pct_entrapment_fdp": 14525
     },
     {
      "seed": 1,
-     "psms": 17288,
-     "peptides": 4597,
-     "entrapment_fdp_pct": 2.42,
-     "psms_at_1pct_entrapment_fdp": 14309,
-     "rescore_s": null,
-     "wall_s": 14.92,
-     "cpu_s": 69,
-     "rss_gb": 1.33
+     "rescore_s": 3.16,
+     "wall_s": 11.77,
+     "cpu_s": 65,
+     "rss_gb": 1.7,
+     "psms": 16666,
+     "peptides": 4458,
+     "entrapment_fdp_pct": 1.99,
+     "psms_at_1pct_entrapment_fdp": 14597
     },
     {
      "seed": 2,
-     "psms": 17351,
-     "peptides": 4595,
-     "entrapment_fdp_pct": 2.61,
-     "psms_at_1pct_entrapment_fdp": 13469,
-     "rescore_s": null,
-     "wall_s": 15.59,
-     "cpu_s": 71,
-     "rss_gb": 1.44
+     "rescore_s": 3.22,
+     "wall_s": 11.82,
+     "cpu_s": 66,
+     "rss_gb": 1.76,
+     "psms": 16819,
+     "peptides": 4493,
+     "entrapment_fdp_pct": 1.99,
+     "psms_at_1pct_entrapment_fdp": 14382
+    }
+   ]
+  },
+  {
+   "dataset": "astral",
+   "model": "percolator",
+   "runs": [
+    {
+     "seed": 42,
+     "rescore_s": 1.14,
+     "wall_s": 34.13,
+     "cpu_s": 233,
+     "rss_gb": 5.28,
+     "psms": 48563,
+     "peptides": 30010,
+     "entrapment_fdp_pct": 0.76,
+     "psms_at_1pct_entrapment_fdp": 49883
+    },
+    {
+     "seed": 1,
+     "rescore_s": 1.56,
+     "wall_s": 43.25,
+     "cpu_s": 298,
+     "rss_gb": 5.28,
+     "psms": 48700,
+     "peptides": 30039,
+     "entrapment_fdp_pct": 0.82,
+     "psms_at_1pct_entrapment_fdp": 49834
+    },
+    {
+     "seed": 2,
+     "rescore_s": 1.4,
+     "wall_s": 41.89,
+     "cpu_s": 288,
+     "rss_gb": 5.27,
+     "psms": 48663,
+     "peptides": 30039,
+     "entrapment_fdp_pct": 0.76,
+     "psms_at_1pct_entrapment_fdp": 49862
+    }
+   ]
+  },
+  {
+   "dataset": "astral",
+   "model": "svm",
+   "runs": [
+    {
+     "seed": 42,
+     "rescore_s": 0.94,
+     "wall_s": 36.27,
+     "cpu_s": 236,
+     "rss_gb": 5.27,
+     "psms": 49144,
+     "peptides": 30338,
+     "entrapment_fdp_pct": 0.78,
+     "psms_at_1pct_entrapment_fdp": 50263
+    },
+    {
+     "seed": 1,
+     "rescore_s": 1.24,
+     "wall_s": 41.58,
+     "cpu_s": 282,
+     "rss_gb": 5.26,
+     "psms": 49152,
+     "peptides": 30341,
+     "entrapment_fdp_pct": 0.77,
+     "psms_at_1pct_entrapment_fdp": 50228
+    },
+    {
+     "seed": 2,
+     "rescore_s": 1.26,
+     "wall_s": 41.98,
+     "cpu_s": 283,
+     "rss_gb": 5.27,
+     "psms": 49209,
+     "peptides": 30376,
+     "entrapment_fdp_pct": 0.78,
+     "psms_at_1pct_entrapment_fdp": 50414
+    }
+   ]
+  },
+  {
+   "dataset": "astral",
+   "model": "lda",
+   "runs": [
+    {
+     "seed": 42,
+     "rescore_s": 1.33,
+     "wall_s": 40.91,
+     "cpu_s": 276,
+     "rss_gb": 5.28,
+     "psms": 34702,
+     "peptides": 23290,
+     "entrapment_fdp_pct": 0.7,
+     "psms_at_1pct_entrapment_fdp": 38784
+    },
+    {
+     "seed": 1,
+     "rescore_s": 1.34,
+     "wall_s": 45.93,
+     "cpu_s": 310,
+     "rss_gb": 5.35,
+     "psms": 34575,
+     "peptides": 23226,
+     "entrapment_fdp_pct": 0.71,
+     "psms_at_1pct_entrapment_fdp": 38700
+    },
+    {
+     "seed": 2,
+     "rescore_s": 1.39,
+     "wall_s": 41.94,
+     "cpu_s": 283,
+     "rss_gb": 5.25,
+     "psms": 34516,
+     "peptides": 23202,
+     "entrapment_fdp_pct": 0.73,
+     "psms_at_1pct_entrapment_fdp": 38172
+    }
+   ]
+  },
+  {
+   "dataset": "astral",
+   "model": "gbdt",
+   "runs": [
+    {
+     "seed": 42,
+     "rescore_s": 3.54,
+     "wall_s": 44.29,
+     "cpu_s": 299,
+     "rss_gb": 5.29,
+     "psms": 49700,
+     "peptides": 30561,
+     "entrapment_fdp_pct": 0.86,
+     "psms_at_1pct_entrapment_fdp": 50290
+    },
+    {
+     "seed": 1,
+     "rescore_s": 3.49,
+     "wall_s": 44.82,
+     "cpu_s": 301,
+     "rss_gb": 5.28,
+     "psms": 49675,
+     "peptides": 30564,
+     "entrapment_fdp_pct": 0.88,
+     "psms_at_1pct_entrapment_fdp": 50193
+    },
+    {
+     "seed": 2,
+     "rescore_s": 3.65,
+     "wall_s": 44.65,
+     "cpu_s": 297,
+     "rss_gb": 5.26,
+     "psms": 49651,
+     "peptides": 30526,
+     "entrapment_fdp_pct": 0.86,
+     "psms_at_1pct_entrapment_fdp": 50251
+    }
+   ]
+  },
+  {
+   "dataset": "astral",
+   "model": "mlp",
+   "runs": [
+    {
+     "seed": 42,
+     "rescore_s": 2.79,
+     "wall_s": 43.55,
+     "cpu_s": 296,
+     "rss_gb": 5.29,
+     "psms": 50544,
+     "peptides": 30893,
+     "entrapment_fdp_pct": 0.95,
+     "psms_at_1pct_entrapment_fdp": 50715
+    },
+    {
+     "seed": 1,
+     "rescore_s": 2.76,
+     "wall_s": 43.79,
+     "cpu_s": 296,
+     "rss_gb": 5.28,
+     "psms": 50556,
+     "peptides": 30945,
+     "entrapment_fdp_pct": 0.95,
+     "psms_at_1pct_entrapment_fdp": 50752
+    },
+    {
+     "seed": 2,
+     "rescore_s": 2.66,
+     "wall_s": 43.59,
+     "cpu_s": 293,
+     "rss_gb": 5.28,
+     "psms": 50447,
+     "peptides": 30863,
+     "entrapment_fdp_pct": 0.89,
+     "psms_at_1pct_entrapment_fdp": 50905
     }
    ]
   },
@@ -614,36 +614,36 @@
    "runs": [
     {
      "seed": 42,
+     "rescore_s": 1.36,
+     "wall_s": 42.15,
+     "cpu_s": 289,
+     "rss_gb": 5.21,
      "psms": 48356,
      "peptides": 29942,
      "entrapment_fdp_pct": 0.96,
-     "psms_at_1pct_entrapment_fdp": 48607,
-     "rescore_s": 1.17,
-     "wall_s": 35.66,
-     "cpu_s": 237,
-     "rss_gb": 5.25
+     "psms_at_1pct_entrapment_fdp": 48607
     },
     {
      "seed": 1,
+     "rescore_s": 1.49,
+     "wall_s": 42.23,
+     "cpu_s": 290,
+     "rss_gb": 5.22,
      "psms": 48516,
      "peptides": 30019,
      "entrapment_fdp_pct": 0.99,
-     "psms_at_1pct_entrapment_fdp": 48578,
-     "rescore_s": 1.3,
-     "wall_s": 35.8,
-     "cpu_s": 240,
-     "rss_gb": 5.21
+     "psms_at_1pct_entrapment_fdp": 48578
     },
     {
      "seed": 2,
+     "rescore_s": 1.5,
+     "wall_s": 42.59,
+     "cpu_s": 290,
+     "rss_gb": 5.24,
      "psms": 48393,
      "peptides": 29949,
      "entrapment_fdp_pct": 0.95,
-     "psms_at_1pct_entrapment_fdp": 48689,
-     "rescore_s": 1.13,
-     "wall_s": 35.61,
-     "cpu_s": 240,
-     "rss_gb": 5.2
+     "psms_at_1pct_entrapment_fdp": 48689
     }
    ]
   },
@@ -653,36 +653,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 49002,
-     "peptides": 30275,
-     "entrapment_fdp_pct": 1.0,
-     "psms_at_1pct_entrapment_fdp": 49036,
-     "rescore_s": 1.01,
-     "wall_s": 36.93,
-     "cpu_s": 239,
-     "rss_gb": 5.24
+     "rescore_s": 1.28,
+     "wall_s": 42.02,
+     "cpu_s": 284,
+     "rss_gb": 5.23,
+     "psms": 49061,
+     "peptides": 30321,
+     "entrapment_fdp_pct": 1.02,
+     "psms_at_1pct_entrapment_fdp": 48840
     },
     {
      "seed": 1,
-     "psms": 48809,
-     "peptides": 30195,
-     "entrapment_fdp_pct": 0.99,
-     "psms_at_1pct_entrapment_fdp": 48893,
-     "rescore_s": 0.95,
-     "wall_s": 34.9,
-     "cpu_s": 233,
-     "rss_gb": 5.23
+     "rescore_s": 1.14,
+     "wall_s": 42.25,
+     "cpu_s": 285,
+     "rss_gb": 5.23,
+     "psms": 48962,
+     "peptides": 30271,
+     "entrapment_fdp_pct": 1.02,
+     "psms_at_1pct_entrapment_fdp": 48826
     },
     {
      "seed": 2,
-     "psms": 48889,
-     "peptides": 30239,
+     "rescore_s": 1.11,
+     "wall_s": 42.58,
+     "cpu_s": 285,
+     "rss_gb": 5.23,
+     "psms": 48910,
+     "peptides": 30268,
      "entrapment_fdp_pct": 1.03,
-     "psms_at_1pct_entrapment_fdp": 48736,
-     "rescore_s": 0.91,
-     "wall_s": 34.6,
-     "cpu_s": 232,
-     "rss_gb": 5.23
+     "psms_at_1pct_entrapment_fdp": 48803
     }
    ]
   },
@@ -692,36 +692,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 34479,
-     "peptides": 23189,
+     "rescore_s": 1.33,
+     "wall_s": 41.94,
+     "cpu_s": 285,
+     "rss_gb": 5.24,
+     "psms": 33890,
+     "peptides": 22894,
      "entrapment_fdp_pct": 0.82,
-     "psms_at_1pct_entrapment_fdp": 37501,
-     "rescore_s": 1.1,
-     "wall_s": 36.05,
-     "cpu_s": 236,
-     "rss_gb": 5.22
+     "psms_at_1pct_entrapment_fdp": 37142
     },
     {
      "seed": 1,
-     "psms": 34508,
-     "peptides": 23227,
-     "entrapment_fdp_pct": 0.81,
-     "psms_at_1pct_entrapment_fdp": 37760,
-     "rescore_s": 1.1,
-     "wall_s": 35.86,
-     "cpu_s": 236,
-     "rss_gb": 5.22
+     "rescore_s": 1.43,
+     "wall_s": 42.61,
+     "cpu_s": 286,
+     "rss_gb": 5.23,
+     "psms": 34033,
+     "peptides": 22953,
+     "entrapment_fdp_pct": 0.78,
+     "psms_at_1pct_entrapment_fdp": 37490
     },
     {
      "seed": 2,
-     "psms": 34136,
-     "peptides": 23032,
-     "entrapment_fdp_pct": 0.8,
-     "psms_at_1pct_entrapment_fdp": 37512,
-     "rescore_s": 1.08,
-     "wall_s": 35.29,
-     "cpu_s": 235,
-     "rss_gb": 5.23
+     "rescore_s": 1.31,
+     "wall_s": 42.11,
+     "cpu_s": 286,
+     "rss_gb": 5.23,
+     "psms": 34027,
+     "peptides": 22969,
+     "entrapment_fdp_pct": 0.81,
+     "psms_at_1pct_entrapment_fdp": 37185
     }
    ]
   },
@@ -731,36 +731,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 40032,
-     "peptides": 26040,
-     "entrapment_fdp_pct": 0.77,
-     "psms_at_1pct_entrapment_fdp": 42827,
-     "rescore_s": 2.86,
-     "wall_s": 38.18,
-     "cpu_s": 246,
-     "rss_gb": 5.24
+     "rescore_s": 3.59,
+     "wall_s": 43.72,
+     "cpu_s": 295,
+     "rss_gb": 5.23,
+     "psms": 49359,
+     "peptides": 30362,
+     "entrapment_fdp_pct": 0.95,
+     "psms_at_1pct_entrapment_fdp": 49545
     },
     {
      "seed": 1,
-     "psms": 36441,
-     "peptides": 24208,
-     "entrapment_fdp_pct": 0.77,
-     "psms_at_1pct_entrapment_fdp": 39461,
-     "rescore_s": 2.83,
-     "wall_s": 37.31,
-     "cpu_s": 246,
-     "rss_gb": 5.23
+     "rescore_s": 3.48,
+     "wall_s": 44.46,
+     "cpu_s": 298,
+     "rss_gb": 5.22,
+     "psms": 49352,
+     "peptides": 30372,
+     "entrapment_fdp_pct": 0.98,
+     "psms_at_1pct_entrapment_fdp": 49613
     },
     {
      "seed": 2,
-     "psms": 44246,
-     "peptides": 28104,
-     "entrapment_fdp_pct": 0.84,
-     "psms_at_1pct_entrapment_fdp": 45630,
-     "rescore_s": 2.81,
-     "wall_s": 37.02,
-     "cpu_s": 245,
-     "rss_gb": 5.22
+     "rescore_s": 3.47,
+     "wall_s": 44.34,
+     "cpu_s": 298,
+     "rss_gb": 5.23,
+     "psms": 49351,
+     "peptides": 30394,
+     "entrapment_fdp_pct": 0.98,
+     "psms_at_1pct_entrapment_fdp": 49425
     }
    ]
   },
@@ -770,36 +770,36 @@
    "runs": [
     {
      "seed": 42,
-     "psms": 50450,
-     "peptides": 30857,
-     "entrapment_fdp_pct": 1.07,
-     "psms_at_1pct_entrapment_fdp": 50110,
-     "rescore_s": 2.09,
-     "wall_s": 36.38,
-     "cpu_s": 242,
-     "rss_gb": 5.23
+     "rescore_s": 2.85,
+     "wall_s": 43.44,
+     "cpu_s": 293,
+     "rss_gb": 5.23,
+     "psms": 50207,
+     "peptides": 30729,
+     "entrapment_fdp_pct": 1.04,
+     "psms_at_1pct_entrapment_fdp": 50010
     },
     {
      "seed": 1,
-     "psms": 50351,
-     "peptides": 30867,
-     "entrapment_fdp_pct": 1.08,
-     "psms_at_1pct_entrapment_fdp": 49929,
-     "rescore_s": 2.04,
-     "wall_s": 36.23,
-     "cpu_s": 242,
-     "rss_gb": 5.22
+     "rescore_s": 2.68,
+     "wall_s": 43.46,
+     "cpu_s": 294,
+     "rss_gb": 5.23,
+     "psms": 50184,
+     "peptides": 30744,
+     "entrapment_fdp_pct": 1.01,
+     "psms_at_1pct_entrapment_fdp": 50159
     },
     {
      "seed": 2,
-     "psms": 50348,
-     "peptides": 30800,
-     "entrapment_fdp_pct": 1.11,
-     "psms_at_1pct_entrapment_fdp": 49703,
-     "rescore_s": 2.04,
-     "wall_s": 36.25,
-     "cpu_s": 242,
-     "rss_gb": 5.23
+     "rescore_s": 2.76,
+     "wall_s": 43.1,
+     "cpu_s": 291,
+     "rss_gb": 5.21,
+     "psms": 50079,
+     "peptides": 30693,
+     "entrapment_fdp_pct": 1.06,
+     "psms_at_1pct_entrapment_fdp": 49797
     }
    ]
   }
