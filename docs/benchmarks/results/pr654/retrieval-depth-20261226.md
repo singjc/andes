@@ -99,6 +99,19 @@ at depth 300 the never-scored share falls to 25.3 % while the shared set barely 
 peptides have fewer matched ions, so they lose a fixed-depth vote to longer competitors in the same
 window. The depth was part of that bias, not all of it (job 61810409).
 
+At one mobility slice the same keying gives a clean monotone series over the three depths measured,
+against DIA-NN's 101,598 D8a precursors (jobs 61826529, 61829655):
+
+| Depth, 1 slice | Never scored by andes | Scored, not identified | Shared at 1 % q |
+|---|---|---|---|
+| 100 | 49,927 | 25,875 | 25,796 |
+| 300 | 33,217 | 35,500 | 32,881 |
+| 1000 | 21,755 | 42,441 | 37,402 |
+
+Every step of depth moves precursors out of "never scored" and into the other two groups, and the
+shared set grows with it. Nothing here says the series has converged at 1000, so the depth cap is
+still binding at the deepest setting measured.
+
 ## Orbitrap: flat on both classes, and therefore pure cost
 
 | Set | Instrument | Depth 100 | Depth 300 | Change | Extra wall time |
