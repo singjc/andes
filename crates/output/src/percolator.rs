@@ -57,6 +57,7 @@ struct Invocation {
     success: bool,
     status: String,
     log: String,
+    args: Vec<String>,
 }
 
 fn model_from_args(args: &[String]) -> (&str, Vec<String>) {
@@ -96,16 +97,21 @@ fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), S
                 let Some((id, score)) = line.split_once('\t') else {
                     continue;
                 };
-                scores.insert(id, score.parse::<f64>().map_err(|e| {
-                    format!("invalid learner score sidecar value for {id:?}: {e}")
-                })?);
+                scores.insert(
+                    id,
+                    score.parse::<f64>().map_err(|e| {
+                        format!("invalid learner score sidecar value for {id:?}: {e}")
+                    })?,
+                );
             }
             let mut out = Vec::with_capacity(pin.meta.len());
             for i in 0..pin.meta.len() {
                 let id = pin.text(i)?.psm_id;
-                out.push(*scores
-                    .get(id.as_str())
-                    .ok_or_else(|| format!("learner score sidecar is missing PSMId {id:?}"))?);
+                out.push(
+                    *scores
+                        .get(id.as_str())
+                        .ok_or_else(|| format!("learner score sidecar is missing PSMId {id:?}"))?,
+                );
             }
             return Ok(out);
         }
@@ -143,18 +149,20 @@ impl Invocation {
                 success: true,
                 status: "finished".to_string(),
                 log: String::new(),
+                args: args.to_vec(),
             },
             Err(e) => Invocation {
                 success: false,
                 status: "error".to_string(),
                 log: e,
+                args: args.to_vec(),
             },
         }
     }
 
     fn failure(&self, memory: &redeem_scoring::MemLimit, tail: usize) -> PercolatorError {
         PercolatorError::Run {
-            backend: describe_engine(memory, &[]),
+            backend: describe_engine(memory, &self.args),
             status: self.status.clone(),
             log_tail: tail_lines(&self.log, tail),
         }
@@ -173,9 +181,16 @@ pub enum PercolatorError {
         column: &'static str,
         header: String,
     },
-    MalformedRow { line: String },
-    NonFiniteScore { column: &'static str, value: String },
-    DuplicatePsmId { psm_id: String },
+    MalformedRow {
+        line: String,
+    },
+    NonFiniteScore {
+        column: &'static str,
+        value: String,
+    },
+    DuplicatePsmId {
+        psm_id: String,
+    },
 }
 
 impl std::fmt::Display for PercolatorError {

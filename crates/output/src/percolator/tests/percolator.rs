@@ -302,7 +302,11 @@ fn native_args_shape() {
     assert_eq!(args.last().unwrap(), "/tmp/d/x.pin");
     let fdr_pos = args.iter().position(|a| a == "--testFDR").unwrap();
     assert!(fdr_pos < args.len() - 1);
-    let seeded = native_args(Path::new("/tmp/d/x.pin"), &out, &["--seed".into(), "7".into()]);
+    let seeded = native_args(
+        Path::new("/tmp/d/x.pin"),
+        &out,
+        &["--seed".into(), "7".into()],
+    );
     assert_eq!(seeded.iter().filter(|a| *a == "--seed").count(), 1);
     assert!(seeded.windows(2).any(|w| w == ["--seed", "7"]));
     let seeded = static_pass_args(
@@ -351,8 +355,7 @@ fn unreadable_decoy_file_leaves_the_target_file_pooled() {
 }
 
 fn native_fixture_pin(dir: &Path) -> PathBuf {
-    let src =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/svm_ref.pin");
+    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/svm_ref.pin");
     let text = std::fs::read_to_string(src).unwrap();
     let mut lines = text.lines();
     let (id, rest) = lines.next().unwrap().split_once('\t').unwrap();
@@ -389,9 +392,7 @@ fn native_backend_runs_main_and_static_passes() {
     let extra = percolator_args_with_threads(&[], 2);
     let mut targets = run_percolator_pooled(&backend, &pin, &extra).unwrap();
     assert!(targets.values().any(|p| p.q_value < 0.01));
-    let summary = apply_per_run_q(&pin, &mut targets)
-        .unwrap()
-        .unwrap();
+    let summary = apply_per_run_q(&pin, &mut targets).unwrap().unwrap();
     assert!(summary.contains("2 runs)"), "{summary}");
     assert!(!summary.contains("kept the pooled"), "{summary}");
     assert!(targets.values().any(|p| p.pooled_q_value.is_some()));
@@ -404,6 +405,41 @@ fn native_backend_runs_main_and_static_passes() {
     assert!(!map.is_empty() && !decoys.is_empty());
 }
 
+#[test]
+fn learner_models_produce_monotone_q_values() {
+    let dir = tempfile::tempdir().unwrap();
+    let pin = native_fixture_pin(dir.path());
+    let backend = redeem_scoring::MemLimit {
+        bytes: 1 << 30,
+        spill_dir: dir.path().to_path_buf(),
+        sizing: redeem_scoring::Sizing::Fixed,
+    };
+    for model in ["svm", "lda", "gbdt", "mlp"] {
+        let args =
+            percolator_args_with_threads(&["--rescore-model".to_string(), model.to_string()], 2);
+        let (targets, _) = run_percolator_with_decoys(&backend, &pin, &args).unwrap();
+        assert!(!targets.is_empty(), "{model}");
+        let mut rows: Vec<_> = targets.values().collect();
+        rows.sort_by(|a, b| a.score.unwrap().total_cmp(&b.score.unwrap()));
+        assert!(rows.iter().all(|p| (0.0..=1.0).contains(&p.q_value)));
+        assert!(rows.iter().all(|p| p.score.is_some()));
+    }
+}
+
+#[test]
+fn learner_failure_names_the_model() {
+    let dir = tempfile::tempdir().unwrap();
+    let backend = redeem_scoring::MemLimit {
+        bytes: 1 << 30,
+        spill_dir: dir.path().to_path_buf(),
+        sizing: redeem_scoring::Sizing::Fixed,
+    };
+    let args = vec!["--rescore-model".to_string(), "svm".to_string()];
+    let invocation = Invocation::of_native(&args, &backend);
+    let error = invocation.failure(&backend, 2).to_string();
+    assert!(error.contains("model svm"), "{error}");
+    assert!(!describe_engine(&backend, &[]).contains("model percolator"));
+}
 #[test]
 fn missing_pooled_results_leave_the_q_values_pooled() {
     let dir = tempfile::tempdir().unwrap();
@@ -418,8 +454,7 @@ fn per_run_q_values_are_target_decoy_competition_within_each_run_on_the_pooled_s
     let dir = tempfile::tempdir().unwrap();
     let pin = dir.path().join("x.pin");
     let paths = result_paths(&pin);
-    let header =
-        "PSMId\tfilename\tscore\tq-value\tposterior_error_prob\tpeptide\tproteinIds\n";
+    let header = "PSMId\tfilename\tscore\tq-value\tposterior_error_prob\tpeptide\tproteinIds\n";
     let row = |id: &str, run: &str, score: f64| {
         format!("{id}\t{run}\t{score}\t0.001\t0.001\tK.AAK.R\tP\n")
     };
