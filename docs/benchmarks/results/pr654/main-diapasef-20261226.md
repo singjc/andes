@@ -1,0 +1,79 @@
+# diaPASEF re-measure of andes main, December 2026
+
+Same datasets, resources and grading as the PR 654 three-tool benchmark: 96 CPU, 400 GB, AMD EPYC
+9555, FDRBench protein-level entrapment, matched paired FDP. The question is what current `main`
+changed on the four diaPASEF sets, where the December 9 measurement put andes at 30 % to 41 % of
+DIA-NN.
+
+## Binaries
+
+| Arm | Commit | Notes |
+|---|---|---|
+| `andes`, `andes-ms8` | `43f29f52` (Dec 9) | the PR 654 measurement, kept for reference |
+| `main-ms1`, `main-ms8` | `71c614be` (Dec 25) | `--predict rt,ms2` |
+| `main-ms1-im`, `main-ms8-im` | `71c614be` | `--predict rt,ms2,im` |
+| `diann` | DIA-NN 2.7.0 | `--reanalyse`, its own defaults |
+| `opendia` | OpenDIA 0.1.0-alpha.3 | |
+
+`-ms8` is `--dia-mobility-slices 8`. All andes arms run the same stage order as `bench96.sbatch`:
+calibrate, search with `--dia --rescore`, interference removal, `quant finalize`.
+
+## Precursors per run at matched paired FDP <= 1 %
+
+| Dataset | Arm | Prec/run at paired FDP <= 1 % | PG/run | Wall (min) | Peak RSS (GB) | CPU eff |
+|---|---|---|---|---|---|---|
+| D6 | andes (Dec 9) | 9,641 | 2,468 | 18.1 | 18.8 | 38 % |
+| D6 | main-ms1 | 11,271 | 2,504 | 26.3 | 17.1 | 31 % |
+| D6 | main-ms1-im | 11,085 | 2,496 | 26.5 | 16.9 | 31 % |
+| D6 | andes-ms8 (Dec 9) | 19,138 | 3,143 | 41.4 | 45.3 | 40 % |
+| D6 | main-ms8 | 18,676 | 3,010 | 44.0 | 44.9 | 41 % |
+| D6 | main-ms8-im | 18,668 | 3,090 | 43.9 | 45.0 | 40 % |
+| D6 | **diann** | **23,895** | 3,022 | 20.3 | 24.7 | 49 % |
+| D6 | opendia | 14,904 | 1,676 | 62.0 | 72.8 | 36 % |
+| D8a | andes (Dec 9) | 33,978 | 6,024 | 23.6 | 68.3 | 42 % |
+| D8a | main-ms1 | 36,547 | 6,059 | 34.0 | 51.1 | 34 % |
+| D8a | main-ms1-im | 36,461 | 6,079 | 35.4 | 50.2 | 33 % |
+| D8a | andes-ms8 (Dec 9) | 68,076 | 7,496 | 44.7 | 282.4 | 44 % |
+| D8a | main-ms8 | 67,579 | 7,390 | 43.9 | 96.6 | 51 % |
+| D8a | main-ms8-im | 67,755 | 7,398 | 44.2 | 96.7 | 51 % |
+| D8a | **diann** | **112,128** | 8,340 | 21.5 | 48.7 | 82 % |
+| D8a | opendia | 94,801 | 7,235 | 74.0 | 69.4 | 65 % |
+
+D1 and CI-diapasef are still running and will be added.
+
+## What the numbers say
+
+1. One mobility slice improved: D6 9,641 to 11,271 (+17 %), D8a 33,978 to 36,547 (+8 %). The arm
+   still finds less than half of DIA-NN on both sets, so the gap is structural, not incremental.
+2. Eight slices did not improve in identifications: D6 19,138 to 18,676, D8a 68,076 to 67,579, both
+   about 1 % below December 9 and inside run-to-run noise.
+3. Eight slices improved a lot in memory: D8a peak RSS fell from 282.4 GB to 96.6 GB, 2.9 times
+   less, with the same identifications and the same wall time. The 400 GB ceiling that made the
+   sweep impractical is no longer the blocker it was.
+4. `--predict im` changes nothing measurable: D6 11,085 against 11,271, D8a 36,461 against 36,547,
+   and the same at eight slices. The CCS prediction only feeds the two `p2_im_*` rescoring columns,
+   so this is the expected size of effect, and it confirms that predicted 1/K0 is not where the
+   diaPASEF gap lives.
+5. Mobility slicing remains the only lever that moves diaPASEF: 1.66 times more precursors on D6 and
+   1.85 times on D8a, at 2.6 times the memory and 1.3 to 1.7 times the wall time. Even so, eight
+   slices reach 78 % of DIA-NN on D6 and 60 % on D8a.
+6. The D8a residual is not only mobility. D8a is a single run, and DIA-NN runs `--reanalyse`, which
+   builds an empirical library from the run itself. andes has no equivalent second pass for a single
+   run, so part of the 67.6k against 112.1k is the missing reanalysis, not the missing mobility.
+
+## Reading for the next step
+
+Slicing buys identifications by cutting interference, and it pays for them with N times the spectra.
+The per-peak mobility work (`docs/benchmarks/dia/pr654/diapasef_notes.md`) aims at the same
+interference signal at one slice cost: keep each DIA window as one spectrum, but record where in
+1/K0 each fragment peak sits, and let scoring ask whether a matched fragment sits at the precursor's
+mobility. The measurement above sets the bar: on D6 it has to beat 11,271 and approach 18,676 to be
+worth more than raising the slice count, and the slice count itself is now cheaper in memory than it
+was in December.
+
+## Jobs
+
+Benchmark 61633851, 61633852, 61633968 to 61633973, 61634280 to 61634283. Grading 61637483 (D6,
+first attempt 61636868 failed: the `techsdrf_env` conda environment was removed from codon, so
+`grade96.sbatch` now uses the base anaconda python), 61637716 (D6), 61637717 (D8a). Results under
+`/nfs/research/juan/singj/pr654/r96/`, graded JSON under `r96/eval/main/`.
