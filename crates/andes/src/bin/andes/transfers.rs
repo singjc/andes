@@ -344,11 +344,15 @@ impl FoldScores {
     pub fn merge(&mut self, other: FoldScores) -> Result<(), String> {
         if self.folds.id() != other.folds.id() {
             let (a, b) = (self.folds, other.folds);
-            return Err(format!("held-out scores of different fold maps: {a:?} and {b:?}"));
+            return Err(format!(
+                "held-out scores of different fold maps: {a:?} and {b:?}"
+            ));
         }
         if self.strata != other.strata {
             let (a, b) = (self.strata, other.strata);
-            return Err(format!("held-out scores of different strata counts: {a} and {b}"));
+            return Err(format!(
+                "held-out scores of different strata counts: {a} and {b}"
+            ));
         }
         for (fold, by_family) in other.scores.into_iter().enumerate() {
             for (f, v) in by_family.into_iter().enumerate() {

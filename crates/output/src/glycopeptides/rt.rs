@@ -174,8 +174,8 @@ fn glycan_tiebreak_key(hit: &search::glycopeptides::FullGlycoPsm) -> (u8, u8, u8
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glyco::psm::GlycoPsmKey;
     use glyco::hybrid::Source;
+    use glyco::psm::GlycoPsmKey;
     use glyco::rt::glycan_index_offset;
     use model::amino_acid::AminoAcid;
     use model::peptide::Peptide;
@@ -204,6 +204,7 @@ mod tests {
 
     fn spec(scan: i32, rt_seconds: Option<f64>) -> Spectrum {
         Spectrum {
+            peak_mobility: Vec::new(),
             title: format!("scan={scan}"),
             precursor_mz: 500.0,
             precursor_intensity: None,

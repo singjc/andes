@@ -81,8 +81,8 @@ fn identity_digest(header: &str, rows: &[String]) -> (usize, u64) {
 }
 
 fn text_digest(path: &Path) -> PathGolden {
-    let text = std::fs::read_to_string(path)
-        .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let text =
+        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     let mut lines = text.lines();
     let header = lines.next().expect("header line");
     let rows: Vec<String> = lines.map(str::to_string).collect();
@@ -147,7 +147,10 @@ fn parquet_digest(path: &Path) -> PathGolden {
         ),
         "the first digested column must be the first string column"
     );
-    let header: Vec<&str> = keep.iter().map(|&i| schema.field(i).name().as_str()).collect();
+    let header: Vec<&str> = keep
+        .iter()
+        .map(|&i| schema.field(i).name().as_str())
+        .collect();
     let mut rows: Vec<(String, String)> = Vec::new();
     for batch in builder.build().expect("parquet batches") {
         rows.extend(batch_rows(&batch.expect("read batch"), &keep));
@@ -255,7 +258,12 @@ fn show_bytes(found: &[u64; 4]) -> String {
 }
 
 fn show(found: &[PathGolden; 4]) -> String {
-    let names = ["RESCORE_TARGETS", "RESCORE_DECOYS", "PROTEIN_GROUPS", "QPX_PSMS"];
+    let names = [
+        "RESCORE_TARGETS",
+        "RESCORE_DECOYS",
+        "PROTEIN_GROUPS",
+        "QPX_PSMS",
+    ];
     names
         .iter()
         .zip(found)
@@ -328,10 +336,20 @@ fn ecoli_rescore_path_reports_fdr_levels() {
     let log = dir.path().join("run.statistics.log");
     let text = std::fs::read_to_string(&log).expect("statistics log exists");
     assert!(!text.is_empty(), "run.statistics.log is empty");
-    for title in ["Inputs", "Parameters", "Stages", "Counts", "Software", "Methods", "References"]
-    {
+    for title in [
+        "Inputs",
+        "Parameters",
+        "Stages",
+        "Counts",
+        "Software",
+        "Methods",
+        "References",
+    ] {
         let header = format!("──────── {title} ────────");
-        assert!(text.contains(&header), "no {header} in run.statistics.log:\n{text}");
+        assert!(
+            text.contains(&header),
+            "no {header} in run.statistics.log:\n{text}"
+        );
     }
     let fasta = workspace_root().join("test-fixtures/ecoli.fasta");
     let sha = search::decoy::file_sha256(&fasta).expect("hash the fixture FASTA");
@@ -340,8 +358,14 @@ fn ecoli_rescore_path_reports_fdr_levels() {
         .skip_while(|l| !l.trim_start().starts_with("database"))
         .nth(1)
         .unwrap_or_default();
-    assert!(database.contains(&format!("sha256 {sha}")), "database checksum line: {database}");
-    assert!(text.contains("Percolator ["), "no Percolator citation in:\n{text}");
+    assert!(
+        database.contains(&format!("sha256 {sha}")),
+        "database checksum line: {database}"
+    );
+    assert!(
+        text.contains("Percolator ["),
+        "no Percolator citation in:\n{text}"
+    );
     let parquet = std::fs::File::open(dir.path().join("run.statistics.parquet"))
         .expect("run.statistics.parquet exists");
     let rows: usize = ParquetRecordBatchReaderBuilder::try_new(parquet)
@@ -350,5 +374,8 @@ fn ecoli_rescore_path_reports_fdr_levels() {
         .expect("parquet batches")
         .map(|b| b.expect("read batch").num_rows())
         .sum();
-    assert!(rows > 100, "run.statistics.parquet has {rows} rows; every parameter is a row");
+    assert!(
+        rows > 100,
+        "run.statistics.parquet has {rows} rows; every parameter is a row"
+    );
 }

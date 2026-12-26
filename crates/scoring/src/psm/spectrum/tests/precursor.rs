@@ -54,6 +54,7 @@ fn param_with_precursor_filter() -> Param {
 
 fn make_spec(precursor_mz: f64, peaks: &[(f64, f32)]) -> Spectrum {
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "test".into(),
         precursor_mz,
         precursor_intensity: None,

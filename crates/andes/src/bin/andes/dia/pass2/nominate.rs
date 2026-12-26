@@ -105,69 +105,75 @@ pub(crate) fn nominate(
     let fields = pin_fields(pin, &want)?;
     let own_k0 = predicted_k0(
         table,
-        want.iter().map(|&i| (table.rows[i].form, table.rows[i].charge)),
+        want.iter()
+            .map(|&i| (table.rows[i].form, table.rows[i].charge)),
         predictors,
     )?;
-    let build = |by: (&PredictedMs2, &PairK0), i: usize, charge: u8, sibling: bool, f: &PinFields| {
-        let (predicted, k0) = by;
-        let layout = &predicted.ions;
-        let (pred_rt, rt_missing, peptide, proteins, spec_id) = f;
-        let r = &table.rows[i];
-        let (form, mass) = &table.forms[r.form as usize];
-        let total: f64 = mass.res.iter().sum::<f64>() + mass.nterm;
-        let mut ions: Vec<(f64, f32)> = Vec::new();
-        if let Some(pred) = predicted.get(r.form, charge) {
-            let mut prefix = mass.nterm;
-            for site in 0..mass.res.len().saturating_sub(1) {
-                prefix += mass.res[site];
-                for (k, &(is_b, z)) in layout.iter().enumerate() {
-                    if z > charge {
-                        continue;
+    let build =
+        |by: (&PredictedMs2, &PairK0), i: usize, charge: u8, sibling: bool, f: &PinFields| {
+            let (predicted, k0) = by;
+            let layout = &predicted.ions;
+            let (pred_rt, rt_missing, peptide, proteins, spec_id) = f;
+            let r = &table.rows[i];
+            let (form, mass) = &table.forms[r.form as usize];
+            let total: f64 = mass.res.iter().sum::<f64>() + mass.nterm;
+            let mut ions: Vec<(f64, f32)> = Vec::new();
+            if let Some(pred) = predicted.get(r.form, charge) {
+                let mut prefix = mass.nterm;
+                for site in 0..mass.res.len().saturating_sub(1) {
+                    prefix += mass.res[site];
+                    for (k, &(is_b, z)) in layout.iter().enumerate() {
+                        if z > charge {
+                            continue;
+                        }
+                        let neutral = if is_b { prefix } else { total - prefix + H2O };
+                        let mz = (neutral + f64::from(z) * PROTON) / f64::from(z);
+                        let p = pred.get(site * layout.len() + k).copied().unwrap_or(0.0);
+                        ions.push((mz, if p > 0.0 { p } else { 0.0 }));
                     }
-                    let neutral = if is_b { prefix } else { total - prefix + H2O };
-                    let mz = (neutral + f64::from(z) * PROTON) / f64::from(z);
-                    let p = pred.get(site * layout.len() + k).copied().unwrap_or(0.0);
-                    ions.push((mz, if p > 0.0 { p } else { 0.0 }));
                 }
+                ions.sort_by(|a, b| b.1.total_cmp(&a.1));
+                ions.truncate(TOP_IONS);
+                ions.shrink_to_fit();
             }
-            ions.sort_by(|a, b| b.1.total_cmp(&a.1));
-            ions.truncate(TOP_IONS);
-            ions.shrink_to_fit();
-        }
-        let sp = &spectra[r.spec as usize];
-        Nominee {
-            run: run_of(r.spec as usize) as u32,
-            charge,
-            decoy: r.decoy,
-            prec_mz: (total + H2O) / f64::from(charge) + PROTON,
-            pred_rt: *pred_rt,
-            rt_missing: *rt_missing,
-            raw_rt: predicted
-                .rt_raw
-                .get(r.form as usize)
-                .map_or(f64::NAN, |&v| f64::from(v)),
-            apex_rt: if sibling {
-                f64::NAN
-            } else {
-                sp.rt_seconds.unwrap_or(0.0) / SECS_PER_MIN
-            },
-            dia_llr: if sibling { TRANSFER_DIA_LLR } else { llr[i] },
-            mobility: if sibling { f64::NAN } else { mobility_centre(sp.mobility_window) },
-            pred_k0: k0.get(r.form, charge),
-            ions,
-            seq: form.seq.as_str().into(),
-            peptide: peptide.as_str().into(),
-            proteins: proteins.as_str().into(),
-            spec_id: if sibling {
-                format!("zsib{charge}_{spec_id}").into()
-            } else {
-                spec_id.as_str().into()
-            },
-            xfer: sibling,
-            confident: false,
-            anchor_rt: f64::NAN,
-        }
-    };
+            let sp = &spectra[r.spec as usize];
+            Nominee {
+                run: run_of(r.spec as usize) as u32,
+                charge,
+                decoy: r.decoy,
+                prec_mz: (total + H2O) / f64::from(charge) + PROTON,
+                pred_rt: *pred_rt,
+                rt_missing: *rt_missing,
+                raw_rt: predicted
+                    .rt_raw
+                    .get(r.form as usize)
+                    .map_or(f64::NAN, |&v| f64::from(v)),
+                apex_rt: if sibling {
+                    f64::NAN
+                } else {
+                    sp.rt_seconds.unwrap_or(0.0) / SECS_PER_MIN
+                },
+                dia_llr: if sibling { TRANSFER_DIA_LLR } else { llr[i] },
+                mobility: if sibling {
+                    f64::NAN
+                } else {
+                    mobility_centre(sp.mobility_window)
+                },
+                pred_k0: k0.get(r.form, charge),
+                ions,
+                seq: form.seq.as_str().into(),
+                peptide: peptide.as_str().into(),
+                proteins: proteins.as_str().into(),
+                spec_id: if sibling {
+                    format!("zsib{charge}_{spec_id}").into()
+                } else {
+                    spec_id.as_str().into()
+                },
+                xfer: sibling,
+                confident: false,
+                anchor_rt: f64::NAN,
+            }
+        };
     let mut out: Vec<Nominee> = {
         let predicted = &*predicted;
         want.par_iter()
@@ -182,7 +188,9 @@ pub(crate) fn nominate(
     let support = supported_charges(&out);
     let siblings = charge_siblings(table, &want, &run_of, &isolation_ranges(spectra, run_ends));
     let siblings = at_supported_charges(table, &want, &run_of, &support, siblings);
-    let pairs = sibling_pairs(table, &want, &siblings, |f, z| predicted.get(f, z).is_some());
+    let pairs = sibling_pairs(table, &want, &siblings, |f, z| {
+        predicted.get(f, z).is_some()
+    });
     let values = predictors.predict_ms2(&table.forms, &pairs)?;
     predicted.extend(&pairs, values);
     log::info!(

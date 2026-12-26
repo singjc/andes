@@ -356,6 +356,7 @@ fn unlinked_psms_are_counted_and_called_out() {
 #[test]
 fn spectra_tally_splits_runs_and_charges() {
     let spec = |z: Option<i32>| Spectrum {
+        peak_mobility: Vec::new(),
         title: String::new(),
         precursor_mz: 500.0,
         precursor_intensity: None,
@@ -516,8 +517,7 @@ fn fixed_rows_count_declarations_against_their_eligible_psms_and_stay_within_100
         fixed: &fixed,
         ..ctx()
     };
-    let s =
-        IdentificationSummary::compute(&tally(vec![10], 10, 0), &names(1), &[a, b, c], 0, &ctx);
+    let s = IdentificationSummary::compute(&tally(vec![10], 10, 0), &names(1), &[a, b, c], 0, &ctx);
     assert_eq!(
         s.fixed_mods,
         vec![

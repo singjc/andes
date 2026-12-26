@@ -60,7 +60,10 @@ pub trait Predictor: Sync {
     /// Collision cross sections (Å²) of `items`, one per item, in order; every item shares one
     /// [`Self::batch_key`].
     fn ccs(&self, _s: &mut [OnnxSession], _items: &[(&Form, u8)]) -> Result<Vec<f32>> {
-        Err(Error::InvalidArg(format!("{} has no CCS model", self.prefix())))
+        Err(Error::InvalidArg(format!(
+            "{} has no CCS model",
+            self.prefix()
+        )))
     }
 }
 
@@ -699,8 +702,7 @@ mod tests {
         assert!(p.supports_rt(&cam) && p.supports_ms2(&cam, 2));
         assert!(!p.supports_rt(&ox) && !p.supports_ms2(&ox, 2));
         assert!(!p.supports_ms2(&cam, 0));
-        let rt_only =
-            PeptDeep::new(dir.path(), 30.0, "QE", engine(), true, false, false).unwrap();
+        let rt_only = PeptDeep::new(dir.path(), 30.0, "QE", engine(), true, false, false).unwrap();
         assert!(rt_only.ions().is_empty() && !rt_only.supports_ms2(&cam, 2));
         assert!(!p.has_ccs() && !p.supports_ccs(&cam, 2));
         std::fs::write(dir.path().join(PEPTDEEP_CCS_FILE), "{}").unwrap();

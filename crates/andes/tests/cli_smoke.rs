@@ -634,18 +634,30 @@ fn predict_im_needs_dia_and_peptdeep_needs_a_model_directory() {
         .args(["--predict", "rt,im"])
         .output()
         .expect("run andes");
-    assert!(!out.status.success(), "--predict im without --dia must fail");
+    assert!(
+        !out.status.success(),
+        "--predict im without --dia must fail"
+    );
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("--predict im scores DIA runs: add --dia"), "{err}");
+    assert!(
+        err.contains("--predict im scores DIA runs: add --dia"),
+        "{err}"
+    );
     assert!(!pin.exists());
 
     let out = base_cmd("test-fixtures/test.mgf.gz", "test-fixtures/BSA.fasta", &pin)
         .args(["--predict", "rt,im", "--predictor", "im=peptdeep"])
         .output()
         .expect("run andes");
-    assert!(!out.status.success(), "--predict im without --dia must fail");
+    assert!(
+        !out.status.success(),
+        "--predict im without --dia must fail"
+    );
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(err.contains("--predict im scores DIA runs: add --dia"), "{err}");
+    assert!(
+        err.contains("--predict im scores DIA runs: add --dia"),
+        "{err}"
+    );
     assert!(!pin.exists());
 
     let out = base_cmd(
@@ -653,10 +665,19 @@ fn predict_im_needs_dia_and_peptdeep_needs_a_model_directory() {
         "test-fixtures/BSA.fasta",
         &pin,
     )
-    .args(["--dia", "--predict", "rt,ms2,im", "--predictor", "im=peptdeep"])
+    .args([
+        "--dia",
+        "--predict",
+        "rt,ms2,im",
+        "--predictor",
+        "im=peptdeep",
+    ])
     .output()
     .expect("run andes --dia");
-    assert!(!out.status.success(), "--predict im without models must fail");
+    assert!(
+        !out.status.success(),
+        "--predict im without models must fail"
+    );
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("--predictor-models"), "{err}");
     assert!(err.contains("peptdeep_ccs_dynamic.json"), "{err}");

@@ -22,6 +22,7 @@ fn spectrum(precursor_mz: f64, charge: i32, peptides: &[&Peptide]) -> Spectrum {
         .collect();
     peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "split".into(),
         precursor_mz,
         precursor_intensity: None,
@@ -57,7 +58,15 @@ fn nothing_fits() -> Option<u64> {
     Some(0)
 }
 
-type Key = (usize, u8, u32, u32, i32, (String, bool), Vec<(String, bool)>);
+type Key = (
+    usize,
+    u8,
+    u32,
+    u32,
+    i32,
+    (String, bool),
+    Vec<(String, bool)>,
+);
 
 fn keys(s: &PreparedSearch, queues: Vec<TopNQueue>) -> Vec<Vec<Key>> {
     let candidate = |i: u32| (s.candidate_peptide(i).to_string(), s.candidate_is_decoy(i));

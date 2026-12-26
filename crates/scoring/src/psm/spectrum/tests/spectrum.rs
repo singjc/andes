@@ -150,6 +150,7 @@ use crate::testutil::tiny_param_with_ions;
 
 fn spec(peaks: &[(f64, f32)]) -> Spectrum {
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "test".into(),
         precursor_mz: 500.0,
         precursor_intensity: None,
@@ -288,6 +289,7 @@ fn ion_match_facts_emits_loss_facts_for_loss_peptide() {
     let theo = intact.mz(prefix_nominal as f64) - 162.0528;
 
     let s = Spectrum {
+        peak_mobility: Vec::new(),
         title: "loss".into(),
         precursor_mz: 600.0,
         precursor_intensity: None,
@@ -339,6 +341,7 @@ fn prob_peak_uses_raw_mme_value_not_da_converted() {
 
     let precursor_mz = 501.007_276_49_f64;
     let s = Spectrum {
+        peak_mobility: Vec::new(),
         title: "prob_peak_test".into(),
         precursor_mz,
         precursor_intensity: None,
@@ -450,6 +453,7 @@ fn deconv_param(apply: bool) -> Param {
 #[test]
 fn deconv_active_for_charge_2_produces_input_equivalent_peaks() {
     let s = Spectrum {
+        peak_mobility: Vec::new(),
         title: "deconv_test".into(),
         precursor_mz: 501.007_276_49_f64,
         precursor_intensity: None,
@@ -485,6 +489,7 @@ fn deconv_active_for_charge_3_uses_post_deconv_peak_count_for_prob_peak() {
     let p2 = p1 + ISOTOPE / 2.0;
     let p3 = 500.0;
     let s = Spectrum {
+        peak_mobility: Vec::new(),
         title: "deconv_charge3".into(),
         precursor_mz: 401.0,
         precursor_intensity: None,
@@ -522,6 +527,7 @@ fn deconv_active_for_charge_3_uses_post_deconv_peak_count_for_prob_peak() {
 #[test]
 fn deconv_off_uses_kept_count_for_prob_peak() {
     let s = Spectrum {
+        peak_mobility: Vec::new(),
         title: "no_deconv".into(),
         precursor_mz: 501.007_276_49_f64,
         precursor_intensity: None,
@@ -824,6 +830,7 @@ fn nearest_peak_rank_matches_linear_scan_on_many_peaks() {
         .collect();
     peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
     let s = Spectrum {
+        peak_mobility: Vec::new(),
         title: "many".into(),
         precursor_mz: 500.0,
         precursor_intensity: None,
@@ -889,6 +896,7 @@ fn gbdt_term_raises_node_score_for_signal_peak() {
 
     let peaks_vec = vec![(b1_mz, 1000.0_f32)];
     let spec_plain = Spectrum {
+        peak_mobility: Vec::new(),
         title: "gbdt_test".into(),
         precursor_mz,
         precursor_intensity: None,
@@ -914,6 +922,7 @@ fn gbdt_term_raises_node_score_for_signal_peak() {
     param_gbdt.gbdt_peak_model = Some(gbdt);
     let scorer_gbdt = RankScorer::new(&param_gbdt);
     let spec_gbdt = Spectrum {
+        peak_mobility: Vec::new(),
         title: "gbdt_test".into(),
         precursor_mz,
         precursor_intensity: None,

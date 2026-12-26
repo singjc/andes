@@ -116,6 +116,7 @@ mod tests {
 
     fn tiny_spectrum(peaks: Vec<(f64, f32)>, precursor_mz: f64, charge: i32) -> Spectrum {
         Spectrum {
+            peak_mobility: Vec::new(),
             title: "test".to_string(),
             precursor_mz,
             precursor_intensity: None,

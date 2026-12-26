@@ -157,6 +157,7 @@ fn tightened_tolerance_respects_user_floor_and_sigma() {
 fn build_spec_keys_skips_below_min_peaks_and_expands_missing_charge() {
     fn spec_with_peaks(precursor_mz: f64, charge: Option<i32>, n_peaks: usize) -> Spectrum {
         Spectrum {
+            peak_mobility: Vec::new(),
             title: "t".into(),
             precursor_mz,
             precursor_intensity: None,

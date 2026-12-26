@@ -293,6 +293,7 @@ fn secondary_search_finds_planted_peptide() {
     let primary = peptide(b"WVTFISLLR", b'K', b'K');
     let prim_mz = (primary.mass() + z as f64 * PROTON) / z as f64;
     let spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "chimeric-secondary".into(),
         precursor_mz: prim_mz,
         precursor_intensity: None,
@@ -370,6 +371,7 @@ fn planted_secondary_spectrum(planted: &Peptide, primary: &Peptide) -> (Spectrum
         .collect();
     peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
     let spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "chimeric-planted".into(),
         precursor_mz: (primary.mass() + z as f64 * PROTON) / z as f64,
         precursor_intensity: None,
@@ -564,6 +566,7 @@ fn secondary_search_applies_precursor_calibration_shift() {
     let primary = peptide(b"WVTFISLLR", b'K', b'K');
     let prim_mz = (primary.mass() + z as f64 * PROTON) / z as f64;
     let spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "chimeric-cal".into(),
         precursor_mz: prim_mz,
         precursor_intensity: None,
@@ -590,8 +593,7 @@ fn secondary_search_applies_precursor_calibration_shift() {
         &params,
         frag_tol,
     );
-    let (psm, _claimed) =
-        got.expect("secondary must be found at the calibration-adjusted mass");
+    let (psm, _claimed) = got.expect("secondary must be found at the calibration-adjusted mass");
     let found = &candidates[psm.primary_candidate_idx() as usize].peptide;
     assert_eq!(
         found.residues, planted.residues,
@@ -687,7 +689,11 @@ fn a_secondary_i_l_twin_tie_reports_the_lower_sequence_whatever_the_database_ord
             })
             .collect();
         accessions.sort_unstable();
-        assert_eq!(accessions, ["P2", "P3"], "the row names the proteins of both twins");
+        assert_eq!(
+            accessions,
+            ["P2", "P3"],
+            "the row names the proteins of both twins"
+        );
     }
 }
 

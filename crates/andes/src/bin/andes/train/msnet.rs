@@ -207,6 +207,7 @@ pub(crate) fn read_msnet_parquet(path: &Path) -> Result<Vec<MsnetPsm>, Box<dyn s
             peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
             let spectrum = Spectrum {
+                peak_mobility: Vec::new(),
                 title: format!("row{i}"),
                 precursor_mz: prec_mz.value(i),
                 precursor_intensity: None,

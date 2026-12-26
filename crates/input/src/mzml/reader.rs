@@ -266,6 +266,7 @@ impl<R: BufRead> MzMLReader<R> {
             rt_seconds: sb.rt_seconds,
             scan,
             peaks,
+            peak_mobility: Vec::new(),
             activation_method: sb.activation_method,
             isolation_lower_offset: sb.isolation_lower_offset,
             isolation_upper_offset: sb.isolation_upper_offset,

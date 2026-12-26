@@ -22,16 +22,12 @@ mod thermo {
     mod filter;
     mod scan;
 }
-#[cfg(feature = "timstof")]
-pub mod timstof;
 #[cfg(feature = "sciex")]
 pub mod sciex;
+#[cfg(feature = "timstof")]
+pub mod timstof;
 pub mod uniprot;
 
-pub use resolution::{
-    infer_fragment_resolution, infer_fragment_resolution_of, sample_mzml_ms2_meta, Ms2MetaSample,
-    ResolutionEvidence,
-};
 pub use annotations::entries::{
     add_site_knockoffs, build_entry, knockoff_annotations, KnockoffOptions, SiteKnockoffStats,
 };
@@ -45,14 +41,18 @@ pub use mzml::{
     detect_instrument_type, read_spectra_parallel, Ms1Link, MzMLParseError, MzMLReader,
 };
 pub use peff::{load_peff, PeffError, PeffLoadStats};
+pub use resolution::{
+    infer_fragment_resolution, infer_fragment_resolution_of, sample_mzml_ms2_meta, Ms2MetaSample,
+    ResolutionEvidence,
+};
+#[cfg(feature = "sciex")]
+pub use sciex::{SciexParseError, SciexReader};
 #[cfg(feature = "thermo")]
 pub use thermo::{ThermoParseError, ThermoRawReader};
 #[cfg(feature = "timstof")]
-pub use timstof::{TimsTofParseError, TimsTofReader};
-#[cfg(feature = "timstof")]
 pub use timstof::archive::{d_archive_kind, unpack_d_archive, DArchiveError, DArchiveKind};
-#[cfg(feature = "sciex")]
-pub use sciex::{SciexParseError, SciexReader};
+#[cfg(feature = "timstof")]
+pub use timstof::{TimsTofParseError, TimsTofReader};
 pub use uniprot::{
     load_uniprot_xml, EvidenceLevel, UniProtLoadStats, UniProtOptions, UniProtParseError,
     UniProtXmlReader,

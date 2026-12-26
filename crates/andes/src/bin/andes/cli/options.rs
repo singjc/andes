@@ -24,9 +24,9 @@ use super::{
     PROTEOFORM_FDR_FLOOR,
 };
 use crate::cli::parse::{
-    parse_charge_range, parse_isotope_error_range, parse_non_negative,
-    parse_non_negative_f32, parse_open_search_delta, parse_positive_tol, parse_precursor_tol,
-    parse_unit_fraction, parse_xl,
+    parse_charge_range, parse_isotope_error_range, parse_non_negative, parse_non_negative_f32,
+    parse_open_search_delta, parse_positive_tol, parse_precursor_tol, parse_unit_fraction,
+    parse_xl,
 };
 
 /// The protein database options shared by the search, `andes inference` and
@@ -398,6 +398,17 @@ pub(crate) struct SearchArgs {
     #[arg(long, value_name = "N", default_value = "1", hide_short_help = true,
           help_heading = H_MODES)]
     pub(crate) dia_mobility_slices: usize,
+
+    /// diaPASEF (.d) only: keep the 1/K0 of each fragment peak
+    ///
+    /// A DIA window is read as one spectrum, as usual, but each fragment peak also carries the
+    /// intensity-weighted mean 1/K0 of the TIMS scans that built it. Pass 2 then measures how far
+    /// a row's matched fragments sit from the measured 1/K0 of their precursor, as the
+    /// `p2_fim_err`, `p2_fim_missing` and `p2_fim_sd` rescoring columns. This aims at the same
+    /// co-isolation signal as --dia-mobility-slices without the N spectra per window. Ignored for
+    /// mzML, .raw and ddaPASEF.
+    #[arg(long, hide_short_help = true, help_heading = H_MODES)]
+    pub(crate) dia_fragment_mobility: bool,
 
     /// --dia MS1 gate: ppm tolerance for a candidate's monoisotopic peak in the survey scans
     ///

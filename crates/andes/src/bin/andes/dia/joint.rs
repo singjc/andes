@@ -255,7 +255,12 @@ fn traces(w: &Window, n: &Nominee, rt_cal: f64, shift: f64, scale: f32, g: &Geom
     let mut logr = [0f64; TOP_IONS];
     let mut mzb = [0usize; TOP_IONS];
     let mut wn = [0f64; TOP_IONS];
-    let wmax = n.ions.iter().map(|i| f64::from(i.1)).fold(0.0, f64::max).max(DIV_EPS);
+    let wmax = n
+        .ions
+        .iter()
+        .map(|i| f64::from(i.1))
+        .fold(0.0, f64::max)
+        .max(DIV_EPS);
     for (j, &(mz, p)) in n.ions.iter().enumerate().take(TOP_IONS) {
         valid_ion[j] = mz > 0.0;
         wn[j] = f64::from(p) / wmax;
@@ -678,7 +683,11 @@ fn model(st: Stats, log_shape: [Vec<f64>; SHAPES], edges: [f64; 2], g: &Geometry
         }
     }
     let floor = sd.iter().flatten().copied().fold(f64::INFINITY, f64::min);
-    let floor = if floor.is_finite() { floor } else { DEV_SD_FALLBACK_PPM };
+    let floor = if floor.is_finite() {
+        floor
+    } else {
+        DEV_SD_FALLBACK_PPM
+    };
     for (q, s) in sd.into_iter().enumerate() {
         m.sd_dev[q] = s.unwrap_or(floor);
     }
@@ -1155,7 +1164,12 @@ mod tests {
     /// Windows of 160 cycles with co-eluting targets of non-integer intensities and decoys
     /// without signal: (scans per window, RT per window, nominees, window of each nominee).
     #[allow(clippy::type_complexity)]
-    fn study() -> (Vec<Vec<Vec<(f64, f32)>>>, Vec<f64>, Vec<Nominee>, Vec<Vec<usize>>) {
+    fn study() -> (
+        Vec<Vec<Vec<(f64, f32)>>>,
+        Vec<f64>,
+        Vec<Nominee>,
+        Vec<Vec<usize>>,
+    ) {
         let n_win = 9;
         let n_cyc = 160;
         let rt: Vec<f64> = (0..n_cyc).map(|c| c as f64 * 0.021).collect();
@@ -1189,7 +1203,10 @@ mod tests {
             }
             for (c, sc) in scans[w].iter_mut().enumerate() {
                 for k in 0..40 {
-                    sc.push((150.0 + 23.71 * k as f64 + 0.011 * c as f64, 50.0 + 7.3 * k as f32));
+                    sc.push((
+                        150.0 + 23.71 * k as f64 + 0.011 * c as f64,
+                        50.0 + 7.3 * k as f32,
+                    ));
                 }
                 sc.sort_by(|a, b| a.0.total_cmp(&b.0));
             }
@@ -1229,7 +1246,10 @@ mod tests {
         };
         let one = bits(1);
         assert_eq!(one.len(), noms.len());
-        assert!(one.iter().any(|(_, v)| f32::from_bits(v[0]) > 0.0), "targets score");
+        assert!(
+            one.iter().any(|(_, v)| f32::from_bits(v[0]) > 0.0),
+            "targets score"
+        );
         for threads in [2, 5, 8] {
             assert_eq!(bits(threads), one, "{threads} threads");
         }

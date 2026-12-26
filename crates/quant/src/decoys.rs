@@ -228,14 +228,56 @@ mod random_rt_tests {
 
     #[test]
     fn random_rt_decoys_borrow_rts_of_nearby_masses_outside_the_window() {
-        let pool = RtPool::new(vec![(994.0, 300.0), (1003.0, 900.0), (1008.0, 1500.0), (1020.0, 2000.0), (1008.0, 1010.0)]);
-        let ps = random_rt_probes(7, 1, 501.0, 1000.0, 1000.0, 5.0, 5.0, (0.0, 3600.0), &pool, 4);
+        let pool = RtPool::new(vec![
+            (994.0, 300.0),
+            (1003.0, 900.0),
+            (1008.0, 1500.0),
+            (1020.0, 2000.0),
+            (1008.0, 1010.0),
+        ]);
+        let ps = random_rt_probes(
+            7,
+            1,
+            501.0,
+            1000.0,
+            1000.0,
+            5.0,
+            5.0,
+            (0.0, 3600.0),
+            &pool,
+            4,
+        );
         let mut ts: Vec<f64> = ps.iter().map(|p| p.t_hat).collect();
         ts.sort_by(f64::total_cmp);
         assert_eq!(ts, vec![300.0, 1500.0]);
-        assert!(ps.iter().all(|p| p.mz == 501.0 && matches!(p.kind, Hypothesis::RandomRtDecoy(_))));
-        let again = random_rt_probes(7, 1, 501.0, 1000.0, 1000.0, 5.0, 5.0, (0.0, 3600.0), &pool, 4);
+        assert!(ps
+            .iter()
+            .all(|p| p.mz == 501.0 && matches!(p.kind, Hypothesis::RandomRtDecoy(_))));
+        let again = random_rt_probes(
+            7,
+            1,
+            501.0,
+            1000.0,
+            1000.0,
+            5.0,
+            5.0,
+            (0.0, 3600.0),
+            &pool,
+            4,
+        );
         assert_eq!(again, ps);
-        assert!(random_rt_probes(7, 1, 501.0, 1000.0, 1000.0, 5.0, 5.0, (0.0, 3600.0), &RtPool::default(), 4).is_empty());
+        assert!(random_rt_probes(
+            7,
+            1,
+            501.0,
+            1000.0,
+            1000.0,
+            5.0,
+            5.0,
+            (0.0, 3600.0),
+            &RtPool::default(),
+            4
+        )
+        .is_empty());
     }
 }

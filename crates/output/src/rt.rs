@@ -137,6 +137,7 @@ mod tests {
 
     fn spec(scan: i32, rt_seconds: Option<f64>) -> Spectrum {
         Spectrum {
+            peak_mobility: Vec::new(),
             title: format!("scan={scan}"),
             precursor_mz: 500.0,
             precursor_intensity: None,
@@ -252,7 +253,10 @@ mod tests {
         candidates.extend(c2);
         for q in q2 {
             let p = q.iter_psms().next().unwrap().clone();
-            queues.push(queue_with(vec![psm(p.candidate_idxs[0] + shift, p.rank_score)]));
+            queues.push(queue_with(vec![psm(
+                p.candidate_idxs[0] + shift,
+                p.rank_score,
+            )]));
         }
         let worst = |queues: &[TopNQueue]| {
             queues

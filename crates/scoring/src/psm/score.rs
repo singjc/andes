@@ -490,6 +490,7 @@ mod tests {
 
     fn empty_spectrum(title: &str) -> Spectrum {
         Spectrum {
+            peak_mobility: Vec::new(),
             title: title.into(),
             precursor_mz: 0.0,
             precursor_intensity: None,
@@ -639,6 +640,7 @@ mod tests {
         );
 
         let s = Spectrum {
+            peak_mobility: Vec::new(),
             title: "loss".into(),
             precursor_mz: 800.0,
             precursor_intensity: None,
@@ -667,6 +669,7 @@ mod tests {
 
         let plain_pep = pep(b"AAA");
         let sp = Spectrum {
+            peak_mobility: Vec::new(),
             title: "plain".into(),
             precursor_mz: 800.0,
             precursor_intensity: None,
@@ -733,6 +736,7 @@ mod tests {
         peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
 
         let spec = Spectrum {
+            peak_mobility: Vec::new(),
             title: "match".into(),
             precursor_mz: 500.0,
             precursor_intensity: None,
@@ -777,6 +781,7 @@ mod tests {
         match_peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
 
         let match_spec = Spectrum {
+            peak_mobility: Vec::new(),
             title: "match".into(),
             precursor_mz: 500.0,
             precursor_intensity: None,

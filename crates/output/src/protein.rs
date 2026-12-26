@@ -3,5 +3,5 @@
 
 pub mod groups;
 pub mod inference;
-pub mod quantities;
 pub mod proteoforms;
+pub mod quantities;

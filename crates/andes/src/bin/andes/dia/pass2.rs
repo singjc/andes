@@ -49,12 +49,12 @@ mod quantity;
 mod rt;
 mod siblings;
 use geometry::Geometry;
-use place::{
-    isolation_range, isolation_target, rows_by_window, slice_k0, window_by,
-    window_of, window_range, Place,
-};
 pub(crate) use mobility::add_mobility;
 pub(crate) use nominate::nominate;
+use place::{
+    isolation_range, isolation_target, rows_by_window, slice_k0, window_by, window_of,
+    window_range, Place,
+};
 pub(crate) use quantity::ms1_quantity;
 use quantity::row_quantity;
 #[cfg(test)]
@@ -323,6 +323,13 @@ pub(crate) struct Pass2 {
     /// The [`mobility::COLUMNS`] (`p2_im_err`, `p2_im_missing`); `None` without a CCS source,
     /// and then the table has no such columns.
     pub(crate) mobility: Option<[Vec<f32>; 2]>,
+    /// Intensity-weighted mean 1/K0 (Vs/cm2) of each row's matched fragments at its apex, and
+    /// their spread. NaN without fragment mobility. [`mobility::add_mobility`] turns them into
+    /// the [`mobility::FRAG_COLUMNS`].
+    pub(crate) fim: Vec<f32>,
+    pub(crate) fim_sd: Vec<f32>,
+    /// The [`mobility::FRAG_COLUMNS`]; `None` when no run kept fragment mobility.
+    pub(crate) frag_mobility: Option<[Vec<f32>; 3]>,
 }
 
 /// Quantities of one row in its run (module doc).
@@ -370,6 +377,9 @@ pub(crate) struct Window<'a> {
     frag_ppm: f64,
     pub(crate) rt: Vec<f64>,
     pub(crate) scans: Vec<&'a [(f64, f32)]>,
+    /// 1/K0 of each peak of each scan, aligned with `scans`. Empty when the run has no fragment
+    /// mobility, and then a per-scan slice is empty too.
+    pub(crate) mob: Vec<&'a [f32]>,
 }
 
 impl Window<'_> {
@@ -385,6 +395,14 @@ impl Window<'_> {
             .max_by(|a, b| a.1 .1.total_cmp(&b.1 .1))
             .map(|(k, p)| (p.1, (lo + k) as u32))
     }
+
+    /// 1/K0 of peak `peak` of cycle `c`; NaN when the run has no fragment mobility.
+    pub(crate) fn peak_k0(&self, c: usize, peak: u32) -> f64 {
+        self.mob
+            .get(c)
+            .and_then(|m| m.get(peak as usize))
+            .map_or(f64::NAN, |&k| f64::from(k))
+    }
 }
 
 #[cfg(test)]
@@ -398,6 +416,7 @@ impl<'a> Window<'a> {
             frag_ppm: DEFAULT_PRESENT_PPM,
             rt,
             scans,
+            mob: Vec::new(),
         }
     }
 }
@@ -512,13 +531,11 @@ fn collect_rates(w: &Window, n: &Nominee, t: &Trace) -> Rates {
     let mut r = Rates::default();
     let nj = n.ions.len();
     if confident(n) {
-        let apex = (0..CYCLES)
-            .filter(|&k| t.valid[k])
-            .min_by(|&a, &b| {
-                (t.rt(w, a) - n.apex_rt)
-                    .abs()
-                    .total_cmp(&(t.rt(w, b) - n.apex_rt).abs())
-            });
+        let apex = (0..CYCLES).filter(|&k| t.valid[k]).min_by(|&a, &b| {
+            (t.rt(w, a) - n.apex_rt)
+                .abs()
+                .total_cmp(&(t.rt(w, b) - n.apex_rt).abs())
+        });
         if let Some(a) = apex {
             for j in 0..nj {
                 r.qn[j] += 1.0;
@@ -567,6 +584,12 @@ struct RowFeatures {
     /// Retention times (min) of the quantity window's first and last cycle, on the trace the
     /// quantity was taken from; `None` without a contained peak.
     quant_rt: Option<(f64, f64)>,
+    /// Intensity-weighted mean 1/K0 (Vs/cm2) of the matched fragments at the apex; NaN without
+    /// fragment mobility. Not a column: [`mobility::add_mobility`] turns it into `p2_fim_err`
+    /// once the run knows where the precursor sits in mobility.
+    fim: f64,
+    /// Intensity-weighted spread (Vs/cm2) of the same fragments' 1/K0; NaN with `fim`.
+    fim_sd: f64,
 }
 
 fn pearson(a: &[f64], b: &[f64]) -> f64 {
@@ -647,7 +670,13 @@ fn row_features(
         .unwrap_or(LLR_FLOOR);
     let lo1 = cs.saturating_sub(1);
     let hi1 = (cs + 1).min(CYCLES - 1);
-    let beside = |k: usize| if k != cs && t.valid[k] { lc[k] } else { LLR_FLOOR };
+    let beside = |k: usize| {
+        if k != cs && t.valid[k] {
+            lc[k]
+        } else {
+            LLR_FLOOR
+        }
+    };
     let n6 = nj.min(TOP_SUBSET);
     let n_top6 = (0..n6).filter(|&j| pres(cs, j)).count();
     let n_all = (0..nj).filter(|&j| pres(cs, j)).count();
@@ -733,6 +762,7 @@ fn row_features(
     );
     set(&mut vals, "p2_ok", 1.0);
     set(&mut vals, "p2_llr_max", llr_max);
+    let (fim, fim_sd) = mobility::fragment_mobility(w, n, t, cs);
     RowFeatures {
         vals,
         tr_full,
@@ -743,6 +773,8 @@ fn row_features(
         quant: RowQuant::default(),
         quant_window: None,
         quant_rt: None,
+        fim,
+        fim_sd,
     }
 }
 
@@ -801,6 +833,10 @@ fn run_windows<'a>(
                     scans: v
                         .iter()
                         .map(|&i| spectra[i as usize].peaks.as_slice())
+                        .collect(),
+                    mob: v
+                        .iter()
+                        .map(|&i| spectra[i as usize].peak_mobility.as_slice())
                         .collect(),
                 },
             )
@@ -898,7 +934,10 @@ fn mass_model(
     let (ms1_sd, ms1_src) = match raw_ms1_sd {
         Some(s) => (
             s,
-            format!("from {} confident ions, offset {ms1_offset:+.2} ppm", ms1_errs.len()),
+            format!(
+                "from {} confident ions, offset {ms1_offset:+.2} ppm",
+                ms1_errs.len()
+            ),
         ),
         None => (geo.ms1_ppm / PRESENT_PER_SPREAD, "fallback".to_string()),
     };
@@ -978,6 +1017,8 @@ pub(crate) fn extract(
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
+    let mut fim = vec![f32::NAN; n];
+    let mut fim_sd = vec![f32::NAN; n];
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1034,9 +1075,7 @@ pub(crate) fn extract(
         };
         let p = crate::dia::joint::pilot(&inp);
         let ms1_per_cycle = run_ms1.and_then(|m1| {
-            let ms1_rt: Vec<f64> = (0..m1.len())
-                .map(|i| m1.rt(i) / SECS_PER_MIN)
-                .collect();
+            let ms1_rt: Vec<f64> = (0..m1.len()).map(|i| m1.rt(i) / SECS_PER_MIN).collect();
             let window_rt: Vec<&[f64]> = wins.iter().map(|(_, w)| w.rt.as_slice()).collect();
             geometry::ms1_scans_per_cycle(&window_rt, &ms1_rt)
         });
@@ -1171,6 +1210,8 @@ pub(crate) fn extract(
                     c[row] = *v;
                 }
                 quant[row] = f.quant;
+                fim[row] = f.fim as f32;
+                fim_sd[row] = f.fim_sd as f32;
             }
         }
         drop(per_win);
@@ -1201,6 +1242,9 @@ pub(crate) fn extract(
         frag_ppm: run_frag_ppm,
         ms1_window,
         mobility: None,
+        fim,
+        fim_sd,
+        frag_mobility: None,
     }
 }
 
@@ -1290,8 +1334,8 @@ pub(crate) fn run(
         runs.scan_k0,
     );
     let ccs = predictors.has_ccs();
-    if ccs {
-        add_mobility(&noms, &mut p2, ms1);
+    if ccs || p2.fim.iter().any(|v| v.is_finite()) {
+        add_mobility(&noms, &mut p2, ms1, ccs);
     }
     if let Some(out) = nominees_out {
         let t = std::time::Instant::now();
@@ -1336,12 +1380,23 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             .iter()
             .zip(&p2.cols)
             .chain(crate::dia::joint::COLUMNS.iter().zip(&p2.joint))
-            .chain(p2.mobility.iter().flat_map(|c| mobility::COLUMNS.iter().zip(c.iter())))
+            .chain(
+                p2.mobility
+                    .iter()
+                    .flat_map(|c| mobility::COLUMNS.iter().zip(c.iter())),
+            )
+            .chain(
+                p2.frag_mobility
+                    .iter()
+                    .flat_map(|c| mobility::FRAG_COLUMNS.iter().zip(c.iter())),
+            )
             .map(|(n, v)| (n.to_string(), keep.iter().map(|&i| v[i]).collect()))
             .chain(noms.iter().any(|n| n.xfer).then(|| {
                 (
                     XFER_COLUMN.to_string(),
-                    keep.iter().map(|&i| f32::from(u8::from(noms[i].xfer))).collect(),
+                    keep.iter()
+                        .map(|&i| f32::from(u8::from(noms[i].xfer)))
+                        .collect(),
                 )
             }))
             .collect(),
@@ -1353,9 +1408,17 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             for &i in &keep {
                 match p2.quant[i].ions.filter(|_| !noms[i].decoy) {
                     Some(ions) => q.push_row((0..usize::from(ions.n)).map(|j| {
-                        let (mz, pred) = noms[i].ions.get(j).copied().unwrap_or((f64::NAN, f32::NAN));
+                        let (mz, pred) =
+                            noms[i].ions.get(j).copied().unwrap_or((f64::NAN, f32::NAN));
                         let own = p2.quant[i].ion_own.map_or(f32::NAN, |o| o[j]);
-                        (ions.area[j], ions.background[j], ions.corr[j], mz, pred, own)
+                        (
+                            ions.area[j],
+                            ions.background[j],
+                            ions.corr[j],
+                            mz,
+                            pred,
+                            own,
+                        )
                     })),
                     None => q.push_row(std::iter::empty()),
                 }

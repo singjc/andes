@@ -18,10 +18,10 @@ use crate::timstof::imcal::{
     log_tims_im_calibration, read_tims_im_models, TimsImModel, TimsImModels,
 };
 use crate::timstof::ms1::{
-    centroid_frame, centroid_profile, fit_beats_base, fit_calibration, match_precursors,
-    offset_curve, sum_over_mobility, CalibrationFit, FrameConditions, MobilityCentroid,
-    MzCalibration, OffsetCurve, MIN_REFINE_WINDOW_PPM, NARROW_WINDOW_PPM, REFINE_ROUNDS,
-    REFINE_SIGMAS, WIDE_WINDOW_PPM,
+    centroid_frame, centroid_profile, centroid_scan_range_mean_scan, fit_beats_base,
+    fit_calibration, match_precursors, offset_curve, sum_over_mobility, CalibrationFit,
+    FrameConditions, MobilityCentroid, MzCalibration, OffsetCurve, TofCentroid,
+    MIN_REFINE_WINDOW_PPM, NARROW_WINDOW_PPM, REFINE_ROUNDS, REFINE_SIGMAS, WIDE_WINDOW_PPM,
 };
 use crate::timstof::ms2::{
     has_table, ms2_peaks, push_scans, read_dia_windows, read_frame_rows, read_pasef_precursors,
@@ -345,7 +345,11 @@ impl Ms1Frames {
             .collect();
         let stride = (with_precursors.len() / CALIBRATION_FRAMES).max(1);
         let sample: Vec<usize> = with_precursors.into_iter().step_by(stride).collect();
-        type Decoded = (usize, FrameConditions, Vec<crate::timstof::ms1::TofCentroid>);
+        type Decoded = (
+            usize,
+            FrameConditions,
+            Vec<crate::timstof::ms1::TofCentroid>,
+        );
         let decoded: Vec<Decoded> = sample
             .par_iter()
             .filter_map(|&k| {
@@ -482,6 +486,8 @@ struct Ms2Source {
     models: TdfMzModels,
     precursors: Vec<PasefPrecursor>,
     im: TimsImModels,
+    /// Keep 1/K0 per fragment peak of a DIA window instead of summing the window over mobility.
+    resolve: bool,
 }
 
 /// The selections of one precursor that share an MzCalibration row.
@@ -489,6 +495,11 @@ struct Ms2Pool {
     model: Option<TdfMzModel>,
     tof: Vec<u32>,
     intensity: Vec<u32>,
+    /// Summed centroids of the DIA window with the intensity-weighted mean scan of each, used in
+    /// place of `tof`/`intensity` when the reader keeps fragment mobility. Scans are absolute in
+    /// `frame`.
+    mob: Vec<(TofCentroid, f64)>,
+    frame: Option<usize>,
     t: [f64; 2],
     rt: f64,
     n: usize,
@@ -500,6 +511,8 @@ impl Ms2Pool {
             model,
             tof: Vec::new(),
             intensity: Vec::new(),
+            mob: Vec::new(),
+            frame: None,
             t: [0.0; 2],
             rt: 0.0,
             n: 0,
@@ -550,6 +563,7 @@ impl Ms2Source {
             models,
             precursors,
             im,
+            resolve: false,
         })
     }
 
@@ -608,15 +622,29 @@ impl Ms2Source {
                         }
                     };
                     let g = &mut pools[k];
-                    push_scans(
-                        &frame.scan_offsets,
-                        &frame.tof_indices,
-                        &frame.intensities,
-                        s.scan_begin,
-                        s.scan_end,
-                        &mut g.tof,
-                        &mut g.intensity,
-                    );
+                    if self.resolve && p.dia {
+                        // One DIA window of one frame: the same peaks as the summed window, plus
+                        // where in mobility each peak sits.
+                        let (summed, mean) = centroid_scan_range_mean_scan(
+                            &frame.scan_offsets,
+                            &frame.tof_indices,
+                            &frame.intensities,
+                            s.scan_begin,
+                            s.scan_end,
+                        );
+                        g.mob.extend(summed.into_iter().zip(mean));
+                        g.frame.get_or_insert(s.frame_id);
+                    } else {
+                        push_scans(
+                            &frame.scan_offsets,
+                            &frame.tof_indices,
+                            &frame.intensities,
+                            s.scan_begin,
+                            s.scan_end,
+                            &mut g.tof,
+                            &mut g.intensity,
+                        );
+                    }
                     let ft = frame_temperatures(
                         self.rows.get(&s.frame_id).map_or([None; 2], |r| r.t),
                         model.as_ref(),
@@ -646,24 +674,47 @@ impl Ms2Source {
             .and_then(|id| self.rows.get(&id))
             .map(|r| r.time)
             .filter(|t| t.is_finite());
-        let peaks = if n_frames > 0 {
-            let pooled = pools.iter().flat_map(|g| {
+        let (peaks, peak_mobility) = if n_frames > 0 {
+            let mut rows: Vec<(f64, f32, f32)> = Vec::new();
+            for g in &pools {
                 let n = g.n as f64;
                 let cond = FrameConditions {
                     t: [g.t[0] / n, g.t[1] / n],
                     rt_s: g.rt / n,
                 };
-                ms2_peaks(
-                    &g.tof,
-                    &g.intensity,
-                    &calibration.for_frame(g.model),
-                    cond,
-                    g.n,
-                )
-            });
-            finite_sorted_peaks(pooled)
+                let calibration = calibration.for_frame(g.model);
+                if g.mob.is_empty() {
+                    rows.extend(
+                        ms2_peaks(&g.tof, &g.intensity, &calibration, cond, g.n)
+                            .into_iter()
+                            .map(|(mz, i)| (mz, i, f32::NAN)),
+                    );
+                } else {
+                    let im = self.im.for_frame(g.frame.unwrap_or_default());
+                    let per_frame = 1.0 / g.n.max(1) as f64;
+                    rows.extend(g.mob.iter().filter_map(|(c, scan)| {
+                        let point = crate::timstof::ms1::conditions(cond, c.intensity * per_frame);
+                        let mz = calibration.mz(c.tof, point);
+                        let i = c.intensity as f32;
+                        (mz.is_finite() && mz > 0.0 && i.is_finite() && i > 0.0)
+                            .then(|| (mz, i, im.convert(*scan) as f32))
+                    }));
+                }
+            }
+            if rows.windows(2).any(|w| w[0].0 > w[1].0) {
+                rows.sort_by(|a, b| a.0.total_cmp(&b.0));
+            }
+            let mobility: Vec<f32> = if rows.iter().all(|r| r.2.is_nan()) {
+                Vec::new()
+            } else {
+                rows.iter().map(|r| r.2).collect()
+            };
+            (
+                rows.into_iter().map(|r| (r.0, r.1)).collect::<Vec<_>>(),
+                mobility,
+            )
         } else {
-            Vec::new()
+            (Vec::new(), Vec::new())
         };
         let rt_seconds = parent_rt.or_else(|| {
             p.selections
@@ -671,7 +722,7 @@ impl Ms2Source {
                 .and_then(|s| self.rows.get(&s.frame_id))
                 .map(|r| r.time)
         });
-        let spec = to_spectrum(p, rt_seconds, peaks)?;
+        let spec = to_spectrum(p, rt_seconds, peaks, peak_mobility)?;
         let mobility_frame = p
             .parent
             .filter(|_| !p.dia)
@@ -689,6 +740,7 @@ fn to_spectrum(
     p: &PasefPrecursor,
     rt_seconds: Option<f64>,
     peaks: Vec<(f64, f32)>,
+    peak_mobility: Vec<f32>,
 ) -> Option<Spectrum> {
     if !(p.mz > 0.0) {
         return None;
@@ -713,6 +765,7 @@ fn to_spectrum(
         rt_seconds,
         scan: Some(scan_number),
         peaks,
+        peak_mobility,
         isolation_lower_offset,
         isolation_upper_offset,
         isolation_target_mz: p.dia.then_some(p.mz),
@@ -793,6 +846,13 @@ impl TimsTofReader {
 
     pub fn with_ms1_mobility(mut self, resolve: bool) -> Self {
         self.ms1_mobility = resolve;
+        self
+    }
+
+    /// Keeps the 1/K0 of every DIA fragment peak. Without this a window is summed over its scans,
+    /// so two fragments of one m/z at different 1/K0 merge into one peak.
+    pub fn with_ms2_mobility(mut self, resolve: bool) -> Self {
+        self.ms2.resolve = resolve;
         self
     }
 
@@ -1124,7 +1184,7 @@ mod tests {
     fn to_spectrum_maps_precursor_and_peaks() {
         let p = precursor(42, 654.32, Some(2), 2.0);
         let peaks = vec![(100.0, 10.0_f32), (200.5, 20.0_f32)];
-        let spec = to_spectrum(&p, Some(1800.0), peaks.clone()).expect("convertible");
+        let spec = to_spectrum(&p, Some(1800.0), peaks.clone(), Vec::new()).expect("convertible");
         assert_eq!(spec.scan, Some(42));
         assert_eq!(spec.title, "scan=42");
         assert_eq!(spec.precursor_mz, 654.32);
@@ -1137,7 +1197,7 @@ mod tests {
         assert_eq!(spec.isolation_target_mz, None);
         assert_eq!(spec.mobility_window, None);
         let dia = PasefPrecursor { dia: true, ..p };
-        let spec = to_spectrum(&dia, Some(1800.0), Vec::new()).unwrap();
+        let spec = to_spectrum(&dia, Some(1800.0), Vec::new(), Vec::new()).unwrap();
         assert_eq!(spec.isolation_target_mz, Some(654.32));
         assert_eq!(spec.mobility_window, Some((690, 715)));
     }
@@ -1170,17 +1230,41 @@ mod tests {
 
     #[test]
     fn to_spectrum_skips_a_nonpositive_precursor_mz() {
-        assert!(to_spectrum(&precursor(1, 0.0, Some(2), 2.0), None, Vec::new()).is_none());
-        assert!(to_spectrum(&precursor(1, f64::NAN, Some(2), 2.0), None, Vec::new()).is_none());
+        assert!(to_spectrum(
+            &precursor(1, 0.0, Some(2), 2.0),
+            None,
+            Vec::new(),
+            Vec::new()
+        )
+        .is_none());
+        assert!(to_spectrum(
+            &precursor(1, f64::NAN, Some(2), 2.0),
+            None,
+            Vec::new(),
+            Vec::new()
+        )
+        .is_none());
     }
 
     #[test]
     fn to_spectrum_treats_zero_or_missing_charge_as_unknown() {
-        let spec = to_spectrum(&precursor(1, 500.0, Some(0), 0.0), None, Vec::new()).unwrap();
+        let spec = to_spectrum(
+            &precursor(1, 500.0, Some(0), 0.0),
+            None,
+            Vec::new(),
+            Vec::new(),
+        )
+        .unwrap();
         assert_eq!(spec.precursor_charge, None);
         assert_eq!(spec.isolation_lower_offset, None);
         assert_eq!(spec.isolation_upper_offset, None);
-        let spec = to_spectrum(&precursor(1, 500.0, None, 2.0), None, Vec::new()).unwrap();
+        let spec = to_spectrum(
+            &precursor(1, 500.0, None, 2.0),
+            None,
+            Vec::new(),
+            Vec::new(),
+        )
+        .unwrap();
         assert_eq!(spec.precursor_charge, None);
     }
 }

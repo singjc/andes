@@ -4,7 +4,8 @@ use super::artifacts::quant_weight;
 use super::collect::{GateCounts, QuantCollector, RunCapture, RunScans};
 use super::hits::{select_hits, select_rank1_all, Hit};
 use super::scans::{
-    check_unique_stems, check_unique_xl_stems, covers_reporters, next_survey, peptide_ion_current, survey_scan,
+    check_unique_stems, check_unique_xl_stems, covers_reporters, next_survey, peptide_ion_current,
+    survey_scan,
 };
 use super::settings::QuantSettings;
 use crate::cli::Cli;
@@ -99,6 +100,7 @@ fn one_spectrum(psms: Vec<PsmMatch>) -> (QuantCollector, Vec<Spectrum>, Vec<TopN
         contexts: HashMap::new(),
     });
     let spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "Scan 1".into(),
         precursor_mz: 500.0,
         precursor_intensity: None,

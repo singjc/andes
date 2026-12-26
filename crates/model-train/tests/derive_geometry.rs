@@ -99,6 +99,7 @@ fn derived_geometry_trains_a_scorable_model_end_to_end() {
     peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
 
     let spectrum = Spectrum {
+        peak_mobility: Vec::new(),
         title: "synthetic".into(),
         precursor_mz,
         precursor_intensity: None,

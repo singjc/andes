@@ -142,21 +142,72 @@ pub(crate) fn centroid_frame(
     intensity: &[u32],
     resolve: bool,
 ) -> (Vec<TofCentroid>, Vec<MobilityCentroid>) {
-    let summed_profile = sum_over_mobility(tof, intensity);
-    if !resolve {
-        return (centroid_profile(&summed_profile), Vec::new());
-    }
-    let mut bounds = Vec::new();
-    let summed = centroid_profile_with_bounds(&summed_profile, Some(&mut bounds));
+    let last = scan_offsets.len().saturating_sub(1);
+    centroid_scan_range(scan_offsets, tof, intensity, 0, last, resolve)
+}
+
+/// Index of the first point of scan `k` in a frame's flat point arrays, clamped to `n`.
+fn scan_offset(scan_offsets: &[usize], k: usize, n: usize) -> usize {
+    scan_offsets
+        .get(k)
+        .or(scan_offsets.last())
+        .copied()
+        .unwrap_or(0)
+        .min(n)
+}
+
+/// Every point of the scans `begin..end` as (TOF index, scan, intensity), sorted by (TOF, scan).
+fn scan_range_points(
+    scan_offsets: &[usize],
+    tof: &[u32],
+    intensity: &[u32],
+    begin: usize,
+    end: usize,
+) -> Vec<(u32, u32, u32)> {
     let n = tof.len().min(intensity.len());
-    let mut points: Vec<(u32, u32, u32)> = Vec::with_capacity(n);
-    for s in 0..scan_offsets.len().saturating_sub(1) {
-        let (a, b) = (scan_offsets[s].min(n), scan_offsets[s + 1].min(n));
+    let last = scan_offsets.len().saturating_sub(1);
+    let mut points: Vec<(u32, u32, u32)> =
+        Vec::with_capacity(scan_offset(scan_offsets, end, n) - scan_offset(scan_offsets, begin, n));
+    for s in begin..end.min(last) {
+        let (a, b) = (
+            scan_offset(scan_offsets, s, n),
+            scan_offset(scan_offsets, s + 1, n),
+        );
         for i in a..b {
             points.push((tof[i], s as u32, intensity[i]));
         }
     }
     points.sort_unstable_by_key(|p| (p.0, p.1));
+    points
+}
+
+/// Centroids the scans `begin..end` of one frame. The summed centroids are the m/z profile of that
+/// scan range; with `resolve` each is also split into the mobility components that build it, which
+/// keeps co-eluting ions of one m/z apart. Scan numbers in the output are frame-absolute, so the
+/// frame mobility model converts them to 1/K0.
+pub(crate) fn centroid_scan_range(
+    scan_offsets: &[usize],
+    tof: &[u32],
+    intensity: &[u32],
+    begin: usize,
+    end: usize,
+    resolve: bool,
+) -> (Vec<TofCentroid>, Vec<MobilityCentroid>) {
+    let n = tof.len().min(intensity.len());
+    let (lo, hi) = (
+        scan_offset(scan_offsets, begin, n),
+        scan_offset(scan_offsets, end, n),
+    );
+    if lo >= hi {
+        return (Vec::new(), Vec::new());
+    }
+    let summed_profile = sum_over_mobility(&tof[lo..hi], &intensity[lo..hi]);
+    if !resolve {
+        return (centroid_profile(&summed_profile), Vec::new());
+    }
+    let mut bounds = Vec::new();
+    let summed = centroid_profile_with_bounds(&summed_profile, Some(&mut bounds));
+    let points = scan_range_points(scan_offsets, tof, intensity, begin, end);
     let mut out = Vec::with_capacity(summed.len());
     let mut at = 0;
     let mut buf = Vec::new();
@@ -173,6 +224,48 @@ pub(crate) fn centroid_frame(
         split_by_mobility(&mut buf, &mut out);
     }
     (summed, out)
+}
+
+/// Centroids the scans `begin..end` of one frame over mobility, as [`centroid_scan_range`] without
+/// `resolve`, and the intensity-weighted mean scan of each centroid. The peaks are the same as the
+/// summed ones, so this only adds where in mobility each peak sits: a fragment of a precursor sits
+/// at the precursor's 1/K0, while a co-isolated interference pulls the mean away from it. The mean
+/// is NaN for a centroid with no intensity in the range.
+pub(crate) fn centroid_scan_range_mean_scan(
+    scan_offsets: &[usize],
+    tof: &[u32],
+    intensity: &[u32],
+    begin: usize,
+    end: usize,
+) -> (Vec<TofCentroid>, Vec<f64>) {
+    let n = tof.len().min(intensity.len());
+    let (lo, hi) = (
+        scan_offset(scan_offsets, begin, n),
+        scan_offset(scan_offsets, end, n),
+    );
+    if lo >= hi {
+        return (Vec::new(), Vec::new());
+    }
+    let summed_profile = sum_over_mobility(&tof[lo..hi], &intensity[lo..hi]);
+    let mut bounds = Vec::new();
+    let summed = centroid_profile_with_bounds(&summed_profile, Some(&mut bounds));
+    let points = scan_range_points(scan_offsets, tof, intensity, begin, end);
+    let mut mean = Vec::with_capacity(summed.len());
+    let mut at = 0;
+    for &(lo, hi) in &bounds {
+        while at < points.len() && points[at].0 < lo {
+            at += 1;
+        }
+        let (mut w, mut ws) = (0.0f64, 0.0f64);
+        while at < points.len() && points[at].0 <= hi {
+            let (_, s, i) = points[at];
+            w += f64::from(i);
+            ws += f64::from(i) * f64::from(s);
+            at += 1;
+        }
+        mean.push(if w > 0.0 { ws / w } else { f64::NAN });
+    }
+    (summed, mean)
 }
 
 #[derive(Debug, Clone)]
@@ -857,6 +950,46 @@ mod tests {
         let total: f64 = resolved.iter().map(|c| c.intensity).sum();
         assert!(total <= summed[0].intensity && total > 0.99 * summed[0].intensity);
         assert!(resolved[1].intensity > 3.0 * resolved[0].intensity);
+    }
+
+    #[test]
+    fn the_mean_scan_follows_the_mobility_of_the_peak() {
+        let pts = merge(&[ion(1000.0, 300.0, 50.0), ion(2000.0, 420.0, 50.0)]);
+        let (off, tof, inten) = frame(600, pts);
+        let (summed, mean) = centroid_scan_range_mean_scan(&off, &tof, &inten, 0, 600);
+        assert_eq!(summed, centroid_profile(&sum_over_mobility(&tof, &inten)));
+        assert_eq!(summed.len(), 2, "{summed:?}");
+        assert_eq!(mean.len(), 2, "{mean:?}");
+        assert!((mean[0] - 300.0).abs() < 1.0, "{mean:?}");
+        assert!((mean[1] - 420.0).abs() < 1.0, "{mean:?}");
+    }
+
+    #[test]
+    fn two_ions_at_one_tof_share_a_mean_scan_between_them() {
+        let pts = merge(&[ion(1000.0, 300.0, 25.0), ion(1000.0, 340.0, 75.0)]);
+        let (off, tof, inten) = frame(600, pts);
+        let (summed, mean) = centroid_scan_range_mean_scan(&off, &tof, &inten, 0, 600);
+        assert_eq!(summed.len(), 1, "{summed:?}");
+        // The weighted mean sits between the two, towards the more intense one.
+        assert!(mean[0] > 320.0 && mean[0] < 340.0, "{mean:?}");
+    }
+
+    #[test]
+    fn the_mean_scan_only_counts_the_scans_of_the_range() {
+        let pts = merge(&[ion(1000.0, 300.0, 50.0), ion(1000.0, 500.0, 50.0)]);
+        let (off, tof, inten) = frame(600, pts);
+        let (summed, mean) = centroid_scan_range_mean_scan(&off, &tof, &inten, 250, 350);
+        assert_eq!(summed.len(), 1, "{summed:?}");
+        assert!((mean[0] - 300.0).abs() < 1.0, "{mean:?}");
+        let whole = centroid_scan_range_mean_scan(&off, &tof, &inten, 0, 600).1;
+        assert!(whole[0] > 350.0, "{whole:?}");
+    }
+
+    #[test]
+    fn an_empty_scan_range_has_no_centroids() {
+        let (off, tof, inten) = frame(600, merge(&[ion(1000.0, 300.0, 50.0)]));
+        let (summed, mean) = centroid_scan_range_mean_scan(&off, &tof, &inten, 10, 10);
+        assert!(summed.is_empty() && mean.is_empty());
     }
 
     #[test]

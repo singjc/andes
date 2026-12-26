@@ -419,7 +419,9 @@ mod misplaced_rescore_option_tests {
             "x.pin",
         ])
         .unwrap();
-        assert!(matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb.is_none()));
+        assert!(
+            matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb.is_none())
+        );
         let err = misplaced_rescore_option(top.search.rescore_memory_gb).unwrap_err();
         assert!(err.contains("andes rescore --rescore-memory-gb 8"), "{err}");
         let top = TopCli::try_parse_from([
@@ -433,7 +435,9 @@ mod misplaced_rescore_option_tests {
         ])
         .unwrap();
         assert!(misplaced_rescore_option(top.search.rescore_memory_gb).is_ok());
-        assert!(matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb == Some(8)));
+        assert!(
+            matches!(top.command, Some(Command::Rescore(ref a)) if a.rescore_memory_gb == Some(8))
+        );
     }
 }
 

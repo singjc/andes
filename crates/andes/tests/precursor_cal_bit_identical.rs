@@ -151,6 +151,13 @@ fn precursor_cal_is_learned_per_spectrum_file() {
         .expect("run andes");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "andes failed:\n{stderr}");
-    assert!(stderr.contains("calibration: spectrum file 2/2"), "{stderr}");
-    assert_eq!(calibration_outcomes(&stderr), 2, "one pre-pass per file:\n{stderr}");
+    assert!(
+        stderr.contains("calibration: spectrum file 2/2"),
+        "{stderr}"
+    );
+    assert_eq!(
+        calibration_outcomes(&stderr),
+        2,
+        "one pre-pass per file:\n{stderr}"
+    );
 }

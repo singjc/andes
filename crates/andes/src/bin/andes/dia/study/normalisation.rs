@@ -21,9 +21,17 @@ type Cells = Vec<(usize, f64, f64)>;
 /// Sets `quantity_normalized` of every row (module doc); `rt_min[i]` is the apex retention time
 /// of `rows[i]` in its run (minutes, NaN when unknown). Returns each run's median-level factor
 /// (`None` for a run left unscaled), runs by `stems` order.
-pub(crate) fn normalise(rows: &mut [DiaQuantRow], rt_min: &[f32], stems: &[String]) -> Vec<Option<f64>> {
+pub(crate) fn normalise(
+    rows: &mut [DiaQuantRow],
+    rt_min: &[f32],
+    stems: &[String],
+) -> Vec<Option<f64>> {
     use std::collections::BTreeMap;
-    let run_of: BTreeMap<&str, usize> = stems.iter().enumerate().map(|(i, s)| (s.as_str(), i)).collect();
+    let run_of: BTreeMap<&str, usize> = stems
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.as_str(), i))
+        .collect();
     let mut by_key: BTreeMap<(String, u8), Cells> = BTreeMap::new();
     for (i, r) in rows.iter().enumerate() {
         if let (Some(&run), Some(v)) = (run_of.get(r.filename.as_str()), r.quantity) {
@@ -70,7 +78,8 @@ pub(crate) fn normalise(rows: &mut [DiaQuantRow], rt_min: &[f32], stems: &[Strin
         let precursors: Vec<Precursor> = shared
             .iter()
             .map(|((peptide, charge), v)| {
-                let cells: Vec<&(usize, f64, f64)> = v.iter().filter(|c| active.contains(&c.0)).collect();
+                let cells: Vec<&(usize, f64, f64)> =
+                    v.iter().filter(|c| active.contains(&c.0)).collect();
                 let mean = cells.iter().map(|c| c.1).sum::<f64>() / cells.len() as f64;
                 Precursor {
                     half: precursor_key(peptide, *charge, false) & 1 == 1,
@@ -140,7 +149,10 @@ pub(crate) fn normalise(rows: &mut [DiaQuantRow], rt_min: &[f32], stems: &[Strin
             (_, l) => l,
         });
         let f = d.map_or(1.0, f64::exp2);
-        r.quantity_normalized = r.quantity.filter(|v| *v > 0.0 && v.is_finite()).map(|v| v / f);
+        r.quantity_normalized = r
+            .quantity
+            .filter(|v| *v > 0.0 && v.is_finite())
+            .map(|v| v / f);
     }
     level.into_iter().map(|l| l.map(f64::exp2)).collect()
 }
@@ -186,10 +198,18 @@ fn fit_runs(precursors: &[&Precursor], active: &BTreeSet<usize>, n_runs: usize) 
     }
     let bins = rt_bins(&dev, active);
     for &r in active {
-        let timed: Vec<(f64, f64)> = dev[r].iter().filter(|p| p.0.is_finite()).map(|p| (p.0, p.1)).collect();
+        let timed: Vec<(f64, f64)> = dev[r]
+            .iter()
+            .filter(|p| p.0.is_finite())
+            .map(|p| (p.0, p.1))
+            .collect();
         curves[r] = rt_curve(timed, bins.chosen);
     }
-    RunFit { level, curves, bins }
+    RunFit {
+        level,
+        curves,
+        bins,
+    }
 }
 
 /// The more stable half of `precursors`: within each of the `fit.bins.chosen` equal-count
@@ -200,12 +220,21 @@ fn fit_runs(precursors: &[&Precursor], active: &BTreeSet<usize>, n_runs: usize) 
 /// keeps them out, and the strata keep every retention time represented.
 fn stable_half<'p>(precursors: &'p [Precursor], fit: &RunFit) -> Vec<&'p Precursor> {
     let variance = |p: &Precursor| {
-        let res: Vec<f64> = p.cells.iter().map(|&(r, rt, d)| d - fit.at(r, rt).unwrap_or(0.0)).collect();
+        let res: Vec<f64> = p
+            .cells
+            .iter()
+            .map(|&(r, rt, d)| d - fit.at(r, rt).unwrap_or(0.0))
+            .collect();
         let mean = res.iter().sum::<f64>() / res.len() as f64;
         res.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / res.len() as f64
     };
     let mean_rt = |p: &Precursor| {
-        let t: Vec<f64> = p.cells.iter().map(|c| c.1).filter(|t| t.is_finite()).collect();
+        let t: Vec<f64> = p
+            .cells
+            .iter()
+            .map(|c| c.1)
+            .filter(|t| t.is_finite())
+            .collect();
         t.iter().sum::<f64>() / t.len() as f64
     };
     let mut timed: Vec<(f64, usize)> = Vec::new();
@@ -230,8 +259,15 @@ fn stable_half<'p>(precursors: &'p [Precursor], fit: &RunFit) -> Vec<&'p Precurs
     let mut keep = Vec::new();
     for s in strata.iter().filter(|s| !s.is_empty()) {
         let var: Vec<f64> = s.iter().map(|&i| variance(&precursors[i])).collect();
-        let Some(cut) = model::stats::median_mut(&mut var.clone(), model::stats::Even::Mean) else { continue };
-        keep.extend(s.iter().zip(&var).filter(|(_, v)| **v <= cut).map(|(&i, _)| i));
+        let Some(cut) = model::stats::median_mut(&mut var.clone(), model::stats::Even::Mean) else {
+            continue;
+        };
+        keep.extend(
+            s.iter()
+                .zip(&var)
+                .filter(|(_, v)| **v <= cut)
+                .map(|(&i, _)| i),
+        );
     }
     keep.sort_unstable();
     keep.into_iter().map(|i| &precursors[i]).collect()
@@ -303,7 +339,11 @@ struct RtBins {
 /// `r`'s (retention time, deviation, half) of the shared precursors.
 fn rt_bins(dev: &[Vec<(f64, f64, bool)>], active: &BTreeSet<usize>) -> RtBins {
     let timed = |r: usize, h: bool| -> Vec<(f64, f64)> {
-        dev[r].iter().filter(|p| p.0.is_finite() && p.2 == h).map(|p| (p.0, p.1)).collect()
+        dev[r]
+            .iter()
+            .filter(|p| p.0.is_finite() && p.2 == h)
+            .map(|p| (p.0, p.1))
+            .collect()
     };
     let smallest_half = active
         .iter()
@@ -323,11 +363,16 @@ fn rt_bins(dev: &[Vec<(f64, f64, bool)>], active: &BTreeSet<usize>) -> RtBins {
         }
         candidates.push(next);
     }
-    for b in candidates.into_iter().filter(|&b| b * MIN_SHARED_PRECURSORS <= smallest_half) {
+    for b in candidates
+        .into_iter()
+        .filter(|&b| b * MIN_SHARED_PRECURSORS <= smallest_half)
+    {
         let mut residuals = Vec::new();
         for h in [false, true] {
             for &r in active {
-                let Some(c) = rt_curve(timed(r, h), b) else { continue };
+                let Some(c) = rt_curve(timed(r, h), b) else {
+                    continue;
+                };
                 residuals.extend(timed(r, !h).iter().map(|p| (p.1 - c.at(p.0)).abs()));
             }
         }
@@ -385,16 +430,28 @@ mod tests {
             .iter()
             .filter(|r| r.peptide.starts_with('X'))
             .all(|r| r.quantity_normalized == Some(5e8)));
-        assert_eq!(rows.last().unwrap().quantity_normalized, None, "missing stays missing");
-        assert!(rows.iter().flat_map(|r| r.quantity_normalized).all(|v| v > 0.0 && v.is_finite()));
+        assert_eq!(
+            rows.last().unwrap().quantity_normalized,
+            None,
+            "missing stays missing"
+        );
+        assert!(rows
+            .iter()
+            .flat_map(|r| r.quantity_normalized)
+            .all(|v| v > 0.0 && v.is_finite()));
     }
 
     #[test]
     fn regulated_precursors_do_not_pull_the_normalisation() {
-        let stems: Vec<String> = ["A1", "A2", "B1", "B2"].iter().map(|s| s.to_string()).collect();
+        let stems: Vec<String> = ["A1", "A2", "B1", "B2"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
         let mut state = 7u64;
         let mut noise = || {
-            state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             ((state >> 33) as f64 / f64::from(1u32 << 31) - 0.5) * 0.4
         };
         let mut rows = Vec::new();
@@ -407,7 +464,10 @@ mod tests {
         }
         let n = rows.len();
         let f = normalise(&mut rows, &vec![f32::NAN; n], &stems);
-        let worst = f.iter().map(|l| l.unwrap().log2().abs()).fold(0.0, f64::max);
+        let worst = f
+            .iter()
+            .map(|l| l.unwrap().log2().abs())
+            .fold(0.0, f64::max);
         assert!(worst < 0.06, "{f:?}");
     }
 
@@ -450,20 +510,30 @@ mod tests {
         }
         let spread = |rows: &[DiaQuantRow]| {
             let lr: Vec<f64> = (n / 10..n - n / 10)
-                .map(|p| (rows[2 * p + 1].quantity_normalized.unwrap() / rows[2 * p].quantity_normalized.unwrap()).log2())
+                .map(|p| {
+                    (rows[2 * p + 1].quantity_normalized.unwrap()
+                        / rows[2 * p].quantity_normalized.unwrap())
+                    .log2()
+                })
                 .collect();
             lr.iter().fold(0f64, |m, v| m.max(v.abs()))
         };
         let mut flat = rows.clone();
         normalise(&mut flat, &vec![f32::NAN; rt.len()], &stems);
-        assert!(spread(&flat) > 0.7, "median-level leaves the drift: {}", spread(&flat));
+        assert!(
+            spread(&flat) > 0.7,
+            "median-level leaves the drift: {}",
+            spread(&flat)
+        );
         normalise(&mut rows, &rt, &stems);
         assert!(spread(&rows) < 0.1, "drift left: {}", spread(&rows));
     }
 
     #[test]
     fn rt_curve_interpolates_between_bin_centres() {
-        let pts: Vec<(f64, f64)> = (0..40).map(|i| (f64::from(i), if i < 20 { 0.0 } else { 1.0 })).collect();
+        let pts: Vec<(f64, f64)> = (0..40)
+            .map(|i| (f64::from(i), if i < 20 { 0.0 } else { 1.0 }))
+            .collect();
         let c = rt_curve(pts, 2).unwrap();
         assert_eq!(c.centre_min, vec![9.5, 29.5]);
         assert_eq!(c.at(-5.0), 0.0);

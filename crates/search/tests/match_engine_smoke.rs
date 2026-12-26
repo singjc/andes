@@ -29,6 +29,7 @@ fn search_enumerated(
 
 fn make_spectrum(precursor_mz: f64, charge: Option<i32>) -> Spectrum {
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "smoke".into(),
         precursor_mz,
         precursor_intensity: None,

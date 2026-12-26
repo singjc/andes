@@ -133,12 +133,18 @@ pub fn from_command_line(m: &clap::ArgMatches) -> ParamSources {
             let delimiter = arg.get_value_delimiter();
             let Some(raw) = utf8_values(m, p.id) else {
                 out.record_without_value(p.id, Source::CommandLine);
-                out.unwritable
-                    .push(format!("`{}`: the command-line value is not UTF-8 text", p.id));
+                out.unwritable.push(format!(
+                    "`{}`: the command-line value is not UTF-8 text",
+                    p.id
+                ));
                 continue;
             };
             let raw: Vec<String> = match delimiter {
-                Some(d) => raw.iter().flat_map(|r| r.split(d)).map(str::to_string).collect(),
+                Some(d) => raw
+                    .iter()
+                    .flat_map(|r| r.split(d))
+                    .map(str::to_string)
+                    .collect(),
                 None => raw,
             };
             let typed = |t: &String| typed_text(p.unit, t);
@@ -200,7 +206,10 @@ pub(crate) fn typed_text(unit: Unit, text: &str) -> Value {
         if let Ok(i) = text.parse::<i64>() {
             return Some(Value::from(i));
         }
-        text.parse::<f64>().ok().filter(|f| f.is_finite()).map(Value::from)
+        text.parse::<f64>()
+            .ok()
+            .filter(|f| f.is_finite())
+            .map(Value::from)
     };
     if numeric {
         number().unwrap_or_else(|| Value::from(text))

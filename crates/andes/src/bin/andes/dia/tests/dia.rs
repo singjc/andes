@@ -17,7 +17,11 @@ fn classwise_q_competes_within_each_class() {
     assert_eq!(q[3], 1.0);
     let pooled = classwise_q_values(5, &rows, &[false; 5]);
     for i in [0, 2, 3] {
-        assert!((pooled[i] - 2.0 / 3.0).abs() < 1e-12, "pooled q[{i}] = {}", pooled[i]);
+        assert!(
+            (pooled[i] - 2.0 / 3.0).abs() < 1e-12,
+            "pooled q[{i}] = {}",
+            pooled[i]
+        );
     }
 }
 
@@ -273,7 +277,12 @@ fn windows_keep_isolation_widths_with_one_centre_apart() {
         isolation_upper_offset: Some(half),
         ..Default::default()
     };
-    let spectra = [spec(1.0, 12.5), spec(2.0, 4.0), spec(3.0, 12.5), spec(4.0, 4.0)];
+    let spectra = [
+        spec(1.0, 12.5),
+        spec(2.0, 4.0),
+        spec(3.0, 12.5),
+        spec(4.0, 4.0),
+    ];
     let (slot, windows) = windows(&spectra, &[spectra.len()]);
     assert_eq!(windows.len(), 2);
     assert_eq!(&windows[slot[0].0 as usize], &vec![0, 2]);
@@ -298,6 +307,7 @@ fn refine_rt_learns_a_run_offset() {
         let obs = pred + if w { 2.0 } else { 0.0 };
         let scan = i as i32 + 1;
         spectra.push(Spectrum {
+            peak_mobility: Vec::new(),
             title: format!("t.{scan}"),
             precursor_mz: 500.0,
             precursor_intensity: None,

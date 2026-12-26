@@ -200,6 +200,7 @@ mod tests {
 
     fn spec_with(peaks: Vec<(f64, f32)>) -> Spectrum {
         Spectrum {
+            peak_mobility: Vec::new(),
             title: "t".into(),
             precursor_mz: 600.0,
             precursor_intensity: None,

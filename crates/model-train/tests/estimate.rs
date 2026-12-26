@@ -182,6 +182,7 @@ fn build_synthetic_spectrum(
     peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
 
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "synthetic".into(),
         precursor_mz,
         precursor_intensity: None,

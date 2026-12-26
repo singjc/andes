@@ -11,18 +11,27 @@ fn mods(fixed: &str, variable: &str) -> ProjectMods {
 }
 
 fn class(variable: &str) -> Result<FractionClass, String> {
-    class_of(&mods("Carbamidomethyl (C), TMTpro (N-term)", variable), None)
+    class_of(
+        &mods("Carbamidomethyl (C), TMTpro (N-term)", variable),
+        None,
+    )
 }
 
 #[test]
 fn class_from_variable_mods() {
     assert_eq!(class("Oxidation (M)"), Ok(FractionClass::Global));
-    assert_eq!(class("Oxidation (M), Phospho (STY)"), Ok(FractionClass::Phospho));
+    assert_eq!(
+        class("Oxidation (M), Phospho (STY)"),
+        Ok(FractionClass::Phospho)
+    );
     assert_eq!(
         class("Oxidation (M), TMTpro (K), Acetyl (K)"),
         Ok(FractionClass::Acetyl)
     );
-    assert_eq!(class("Oxidation (M), TMTpro (K), GG (K)"), Ok(FractionClass::Ubiquityl));
+    assert_eq!(
+        class("Oxidation (M), TMTpro (K), GG (K)"),
+        Ok(FractionClass::Ubiquityl)
+    );
     assert_eq!(class("GlyGly (K)"), Ok(FractionClass::Ubiquityl));
     assert_eq!(class("UNIMOD:121 (K)"), Ok(FractionClass::Ubiquityl));
     assert_eq!(
@@ -35,7 +44,9 @@ fn class_from_variable_mods() {
 #[test]
 fn two_classes_need_an_override() {
     let m = mods("Carbamidomethyl (C)", "Phospho (STY), GG (K)");
-    assert!(class_of(&m, None).unwrap_err().contains("two fraction classes"));
+    assert!(class_of(&m, None)
+        .unwrap_err()
+        .contains("two fraction classes"));
     assert_eq!(
         class_of(&m, Some(FractionClass::Ubiquityl)),
         Ok(FractionClass::Ubiquityl)
@@ -81,7 +92,9 @@ fn two_classes_in_one_project_are_a_plan_error_naming_it() {
     let c = cfg("cohort:\n  fdr: dataset\n  sdrfs:\n    - {project: A, sdrf: a.sdrf.tsv}\n  overrides:\n    - {project: A, search: {variable_mods: \"Phospho (STY), GG (K)\"}}\n");
     let e = crate::cohort::plan(&c, d).unwrap_err();
     assert!(
-        e.errors.iter().any(|m| m.starts_with("A:") && m.contains("two fraction classes")),
+        e.errors
+            .iter()
+            .any(|m| m.starts_with("A:") && m.contains("two fraction classes")),
         "{:?}",
         e.errors
     );
@@ -139,10 +152,14 @@ fn a_project_name_with_a_path_separator_is_a_plan_error() {
     let d = &std::fs::canonicalize(t.path()).unwrap();
     write(d, "a.sdrf.tsv", &sdrf(&[("r1.raw", "10 ppm", "")]));
     write(d, "r1.raw", "spectra");
-    let c = cfg("cohort:\n  run_name: \"{stem}\"\n  sdrfs:\n    - {project: lab/A, sdrf: a.sdrf.tsv}\n");
+    let c = cfg(
+        "cohort:\n  run_name: \"{stem}\"\n  sdrfs:\n    - {project: lab/A, sdrf: a.sdrf.tsv}\n",
+    );
     let e = crate::cohort::plan(&c, d).unwrap_err();
     assert!(
-        e.errors.iter().any(|m| m.contains("project `lab/A` is not a single file name")),
+        e.errors
+            .iter()
+            .any(|m| m.contains("project `lab/A` is not a single file name")),
         "{:?}",
         e.errors
     );

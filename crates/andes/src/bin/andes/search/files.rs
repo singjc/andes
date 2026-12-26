@@ -388,6 +388,8 @@ struct LinkedRead {
     file_is_wiff: bool,
     #[cfg(feature = "timstof")]
     dia_mobility_slices: usize,
+    #[cfg(feature = "timstof")]
+    dia_fragment_mobility: bool,
 }
 
 /// Parses an MS1-linked file (mzML in parallel or streamed, Bruker .d, Thermo .raw) and sends its
@@ -411,6 +413,8 @@ fn parse_linked(
         file_is_wiff,
         #[cfg(feature = "timstof")]
         dia_mobility_slices,
+        #[cfg(feature = "timstof")]
+        dia_fragment_mobility,
     } = read;
     let linked = if parallel_read {
         input::mzml::read_ms1_linked_parallel(
@@ -465,6 +469,7 @@ fn parse_linked(
             let mut reader = input::TimsTofReader::open(&spectrum_path)
                 .map_err(|e| format!("open Bruker .d: {e}"))?
                 .with_dia_mobility_slices(dia_mobility_slices)
+                .with_ms2_mobility(dia_fragment_mobility)
                 .with_run_ms1_capture(capture_ms1)
                 .with_ms1_mobility(true)
                 .with_scan_context_capture(capture_context);
@@ -600,6 +605,8 @@ fn search_linked<'a>(
     let capture_product = xl_ms3_capture;
     #[cfg(feature = "timstof")]
     let dia_mobility_slices = cli.dia_mobility_slices;
+    #[cfg(feature = "timstof")]
+    let dia_fragment_mobility = cli.dia_fragment_mobility;
     let read = LinkedRead {
         spectrum_path,
         cap,
@@ -615,6 +622,8 @@ fn search_linked<'a>(
         file_is_wiff,
         #[cfg(feature = "timstof")]
         dia_mobility_slices,
+        #[cfg(feature = "timstof")]
+        dia_fragment_mobility,
     };
     let parser_handle = thread::spawn(move || parse_linked(read, tx));
 
@@ -921,7 +930,11 @@ fn search_indexed_ms1<'a>(
         prefix_spectrum_titles(&mut spectra, prefix);
     }
     *run_scans = RunScans {
-        ms1: if capture_ms1 { read.run_ms1 } else { Vec::new() },
+        ms1: if capture_ms1 {
+            read.run_ms1
+        } else {
+            Vec::new()
+        },
         ms3: read.product_scans,
         contexts: read.contexts,
         scan_mobility: input::DiaScanMobility::default(),

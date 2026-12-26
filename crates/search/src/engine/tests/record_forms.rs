@@ -63,6 +63,7 @@ fn spectrum_of(peptide: &[u8], charge: i32) -> (Spectrum, Peptide) {
     peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
     let z = f64::from(charge);
     let spectrum = Spectrum {
+        peak_mobility: Vec::new(),
         title: String::from_utf8_lossy(peptide).into_owned(),
         precursor_mz: (p.mass() + z * PROTON) / z,
         precursor_intensity: None,

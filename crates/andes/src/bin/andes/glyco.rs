@@ -139,8 +139,7 @@ pub(crate) fn run_glyco(
         hcd_pair: cli.glyco_hcd_pair && spectrum_paths.len() == 1,
     };
     let t_table = std::time::Instant::now();
-    let table =
-        search::glycopeptides::GlycoCandidates::from_index(prepared, cli.glyco_core.into());
+    let table = search::glycopeptides::GlycoCandidates::from_index(prepared, cli.glyco_core.into());
     log::info!(
         target: "glyco",
         "candidate table: {} {}-bearing candidates from the out-of-core index \

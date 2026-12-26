@@ -31,8 +31,15 @@ fn interference_removes_the_lower_coeluting_sharer_only() {
     // 1 is beaten by 0 (1 s apart, slices overlap); 2 is 9 s from 1 and 10 s from 0; 3 only
     // touches 0's slice edge but overlaps 1; 4 shares no fragment with any.
     assert_eq!(by_key, [false, true, false, true, false]);
-    let mut touching = vec![p(0, 5.0, 100.0, (10, 30), &f), p(1, 4.0, 100.0, (30, 50), &f)];
-    assert_eq!(interfered(&mut touching, (0.5, 4.0)), [false, false], "touching slices");
+    let mut touching = vec![
+        p(0, 5.0, 100.0, (10, 30), &f),
+        p(1, 4.0, 100.0, (30, 50), &f),
+    ];
+    assert_eq!(
+        interfered(&mut touching, (0.5, 4.0)),
+        [false, false],
+        "touching slices"
+    );
 }
 
 #[test]
@@ -215,11 +222,18 @@ fn a_spurious_tiny_cycle_turns_the_neighbour_estimate_off_before_binning() {
     let pairs = neighbour_pairs(&refs);
     let e = estimate_neighbours(&refs, &pairs, Some(1e-6));
     assert!(e.drt.is_none());
-    assert!(e.off.as_deref().is_some_and(|o| o.contains("acquisition cycle")), "{e}");
+    assert!(
+        e.off
+            .as_deref()
+            .is_some_and(|o| o.contains("acquisition cycle")),
+        "{e}"
+    );
     let in_budget = 1.01 * DRT_SPAN / MAX_NEIGHBOUR_DRT_BINS as f64;
     let e = estimate_neighbours(&refs, &pairs, Some(in_budget));
     assert!(
-        e.off.as_deref().is_none_or(|o| !o.contains("acquisition cycle")),
+        e.off
+            .as_deref()
+            .is_none_or(|o| !o.contains("acquisition cycle")),
         "a cycle within the bin budget is binned: {e}"
     );
 }
@@ -246,8 +260,8 @@ fn pair_counts_keep_only_pairs_in_overlapping_mobility_slices() {
                 continue;
             }
             let (t, u) = (a.rt.min(b.rt), a.rt.max(b.rt));
-            if let Some(k) = (0..nb)
-                .find(|&k| u >= t + k as f64 * cycle && u < t + (k + 1) as f64 * cycle)
+            if let Some(k) =
+                (0..nb).find(|&k| u >= t + k as f64 * cycle && u < t + (k + 1) as f64 * cycle)
             {
                 all[k] += 1;
             }
@@ -258,7 +272,10 @@ fn pair_counts_keep_only_pairs_in_overlapping_mobility_slices() {
     assert_eq!(overlapping_pair_counts(&refs, cycle, nb), (all, null));
     let one: Vec<Coeluting> = pool
         .iter()
-        .map(|p| Coeluting { mob: (0, u32::MAX), ..pool_entry(p.key, 1.0, p.rt, "K.PEPTIDEK.L") })
+        .map(|p| Coeluting {
+            mob: (0, u32::MAX),
+            ..pool_entry(p.key, 1.0, p.rt, "K.PEPTIDEK.L")
+        })
         .collect();
     let mut one: Vec<&Coeluting> = one.iter().collect();
     one.sort_by(|a, b| a.rt.total_cmp(&b.rt));
@@ -309,7 +326,10 @@ fn neighbours_in_disjoint_mobility_slices_give_no_evidence() {
         if competes {
             assert_eq!(e.drt, Some(2.0), "{e}");
         } else {
-            assert!(e.drt.is_none(), "variants in another mobility slice cannot compete: {e}");
+            assert!(
+                e.drt.is_none(),
+                "variants in another mobility slice cannot compete: {e}"
+            );
             assert!(neighbour_removed(&pool, &pairs, 2.0, &[]).is_empty());
         }
     }
@@ -346,7 +366,10 @@ fn neighbour_removal_is_greedy_label_blind_and_needs_coelution_and_mobility() {
     );
     let low_real = pool_entry(9, 1.0, 100.0, "K.QEYDESGPSIVHR.K");
     let pool = [&low_real, &variant];
-    assert_eq!(neighbour_removed(&pool, &neighbour_pairs(&pool), 4.0, &[]), [9]);
+    assert_eq!(
+        neighbour_removed(&pool, &neighbour_pairs(&pool), 4.0, &[]),
+        [9]
+    );
 }
 
 #[test]

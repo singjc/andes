@@ -159,10 +159,7 @@ mod tests {
     fn model_id_is_non_null() {
         for schema in [models_schema(), tables_schema()] {
             let f = schema.field_with_name("model_id").unwrap();
-            assert!(
-                !f.is_nullable(),
-                "model_id must be non-null in {schema:?}",
-            );
+            assert!(!f.is_nullable(), "model_id must be non-null in {schema:?}",);
         }
     }
 

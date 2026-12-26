@@ -161,7 +161,9 @@ fn push_float(out: &mut String, v: f64) {
         .count()
         .max(1);
     let scientific = format!("{v:.prec$e}", prec = significant - 1);
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((scientific.as_str(), "0"));
+    let (mantissa, exponent) = scientific
+        .split_once('e')
+        .unwrap_or((scientific.as_str(), "0"));
     let exponent: i32 = exponent.parse().unwrap_or(0);
     let (sign, mantissa) = match mantissa.strip_prefix('-') {
         Some(m) => ("-", m),
@@ -337,7 +339,10 @@ mod tests {
     #[test]
     fn the_specification_test_vectors_derive_their_ids() {
         let mut psm = Composite::new();
-        psm.string("run_1").int_list(&[1234]).string("PEPTIDEK").int(2);
+        psm.string("run_1")
+            .int_list(&[1234])
+            .string("PEPTIDEK")
+            .int(2);
         assert_eq!(psm.json(), r#"["run_1",[1234],"PEPTIDEK",2]"#);
         assert_eq!(psm.id(), -5127882623363935776);
 

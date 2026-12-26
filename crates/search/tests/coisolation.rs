@@ -183,6 +183,7 @@ fn chimeric_scan(
     }
     peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
     let spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: title.into(),
         precursor_mz: (primary.mass() + 2.0 * PROTON) / 2.0,
         precursor_intensity: None,

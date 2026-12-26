@@ -103,6 +103,7 @@ fn build_synthetic_spectrum(
     let (_, expected_partition, expected_ion, _) = all_ions[0];
 
     let spectrum = Spectrum {
+        peak_mobility: Vec::new(),
         title: "synthetic_test".into(),
         precursor_mz,
         precursor_intensity: None,
@@ -192,6 +193,7 @@ fn accumulator_records_ion_existence_both_absent_on_empty_spectrum() {
     const PROTON: f64 = 1.007_276_49;
     let precursor_mz = (peptide.mass() + charge as f64 * PROTON) / charge as f64;
     let empty_spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "empty".into(),
         precursor_mz,
         precursor_intensity: None,
@@ -237,6 +239,7 @@ fn accumulator_records_missing_ions_on_empty_spectrum() {
     let precursor_mz = (peptide.mass() + charge as f64 * PROTON) / charge as f64;
 
     let empty_spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "empty".into(),
         precursor_mz,
         precursor_intensity: None,

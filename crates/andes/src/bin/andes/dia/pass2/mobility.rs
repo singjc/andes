@@ -9,10 +9,15 @@ use model::stats::{median_mad, median_mut, Even, MAD_TO_SD};
 use quant::Ms1RunIndex;
 use rayon::prelude::*;
 
-use super::{confident, ms1, window_by, Nominee, Pass2, Place};
+use super::{
+    confident, ms1, window_by, Nominee, Pass2, Place, Trace, Window, CYCLES, NO_PEAK, TOP_IONS,
+};
 
 /// The mobility columns of the pass-2 table, after the joint-model columns.
 pub(crate) const COLUMNS: [&str; 2] = ["p2_im_err", "p2_im_missing"];
+/// The fragment-mobility columns, after [`COLUMNS`]. They exist only when the reader kept the
+/// 1/K0 of each fragment peak.
+pub(crate) const FRAG_COLUMNS: [&str; 3] = ["p2_fim_err", "p2_fim_missing", "p2_fim_sd"];
 /// Calibration pairs (confident targets with a predicted and a measured 1/K0) a run needs for
 /// a linear fit, slope and offset.
 const MIN_FIT_PAIRS: usize = 200;
@@ -139,7 +144,10 @@ pub(super) fn run_columns(
     let mut present: Vec<f64> = vals.iter().flatten().copied().collect();
     let fill = median_mut(&mut present, Even::Mean).unwrap_or(0.0);
     let err = vals.iter().map(|v| v.unwrap_or(fill) as f32).collect();
-    let missing = vals.iter().map(|v| f32::from(u8::from(v.is_none()))).collect();
+    let missing = vals
+        .iter()
+        .map(|v| f32::from(u8::from(v.is_none())))
+        .collect();
     (err, missing)
 }
 
@@ -147,12 +155,21 @@ pub(super) fn run_columns(
 /// 1/K0 of every row inside a window at its `p2_rtstar` ([`ms1::apex_mobility`], with the run's
 /// MS1 tolerance and scan half-window), the run's calibration from its confident own targets
 /// ([`calibrate`]), then [`run_columns`]. A run without MS1 ion mobility has no calibration.
+/// With `ccs` false only the [`FRAG_COLUMNS`] are added, which need no predicted 1/K0.
 /// Logs one calibration line per run.
-pub(crate) fn add_mobility(noms: &[Nominee], p2: &mut Pass2, ms1: &[Option<Ms1RunIndex>]) {
+pub(crate) fn add_mobility(
+    noms: &[Nominee],
+    p2: &mut Pass2,
+    ms1: &[Option<Ms1RunIndex>],
+    ccs: bool,
+) {
     let n = noms.len();
     let (ok, rt_star) = (p2.col("p2_ok"), p2.col("p2_rtstar"));
     let mut err = vec![0f32; n];
     let mut missing = vec![0f32; n];
+    let frag = p2.fim.iter().any(|v| v.is_finite());
+    let mut f_err = vec![0f32; n];
+    let mut f_missing = vec![0f32; n];
     let mut by_run: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
     for (i, nom) in noms.iter().enumerate() {
         by_run.entry(nom.run).or_default().push(i);
@@ -207,13 +224,82 @@ pub(crate) fn add_mobility(noms: &[Nominee], p2: &mut Pass2, ms1: &[Option<Ms1Ru
             ),
         }
         let pred: Vec<f64> = idx.iter().map(|&i| noms[i].pred_k0).collect();
-        let (e, m) = run_columns(&pred, &meas, cal.as_ref());
-        for (k, &i) in idx.iter().enumerate() {
-            err[i] = e[k];
-            missing[i] = m[k];
+        if ccs {
+            let (e, m) = run_columns(&pred, &meas, cal.as_ref());
+            for (k, &i) in idx.iter().enumerate() {
+                err[i] = e[k];
+                missing[i] = m[k];
+            }
+        }
+        if frag {
+            let fim: Vec<f64> = idx.iter().map(|&i| f64::from(p2.fim[i])).collect();
+            let own: Vec<bool> = idx
+                .iter()
+                .map(|&i| confident(&noms[i]) && !noms[i].decoy && !noms[i].xfer)
+                .collect();
+            let (e, m, scale) = fragment_columns(&fim, &meas, &own);
+            for (k, &i) in idx.iter().enumerate() {
+                f_err[i] = e[k];
+                f_missing[i] = m[k];
+            }
+            match scale {
+                Some((offset, sigma, pairs)) => log::info!(
+                    target: "dia",
+                    "run {run}: fragment mobility offset {offset:+.4} Vs/cm2, sigma {sigma:.4} \
+                     Vs/cm2 (pairs {pairs})"
+                ),
+                None => log::info!(
+                    target: "dia",
+                    "run {run}: no fragment mobility calibration (too few confident pairs)"
+                ),
+            }
         }
     }
-    p2.mobility = Some([err, missing]);
+    if ccs {
+        p2.mobility = Some([err, missing]);
+    }
+    if frag {
+        p2.frag_mobility = Some([f_err, f_missing, std::mem::take(&mut p2.fim_sd)]);
+    }
+}
+
+/// `p2_fim_err` and `p2_fim_missing` of one run's rows: how far the intensity-weighted mean 1/K0
+/// of a row's matched fragments sits from the measured apex 1/K0 of its precursor, in robust
+/// standard deviations of that difference over the run's own confident targets (`own`). A row
+/// without both values is missing and gets the median of the run's other rows. Returns the
+/// columns and, when it could be fitted, the (offset, sigma, pairs) of the calibration.
+pub(super) fn fragment_columns(
+    fim: &[f64],
+    meas: &[Option<f64>],
+    own: &[bool],
+) -> (Vec<f32>, Vec<f32>, Option<(f64, f64, usize)>) {
+    let diff = |k: usize| {
+        let m = meas.get(k).copied().flatten().filter(|v| v.is_finite())?;
+        fim.get(k).filter(|v| v.is_finite()).map(|f| f - m)
+    };
+    let pairs: Vec<f64> = (0..fim.len())
+        .filter(|&k| own.get(k).copied().unwrap_or(false))
+        .filter_map(diff)
+        .collect();
+    let scale = (pairs.len() >= MIN_OFFSET_PAIRS)
+        .then(|| median_mad(&pairs, Even::Mean))
+        .flatten()
+        .map(|(median, mad)| (median, (MAD_TO_SD * mad).max(MIN_SIGMA_K0), pairs.len()));
+    let vals: Vec<Option<f64>> = (0..fim.len())
+        .map(|k| {
+            let (offset, sigma, _) = scale?;
+            diff(k).map(|d| ((d - offset).abs() / sigma).min(IM_ERR_CAP_SIGMAS))
+        })
+        .collect();
+    let mut present: Vec<f64> = vals.iter().flatten().copied().collect();
+    let fill = median_mut(&mut present, Even::Mean).unwrap_or(0.0);
+    (
+        vals.iter().map(|v| v.unwrap_or(fill) as f32).collect(),
+        vals.iter()
+            .map(|v| f32::from(u8::from(v.is_none())))
+            .collect(),
+        scale,
+    )
 }
 
 /// A charge sibling: added for another charge of a nominated peptidoform, so it has no
@@ -261,7 +347,9 @@ pub(super) fn place_siblings(
     let ms1 = ms1.filter(|(m, _, _)| m.has_mobility());
     let mut nominated: HashMap<&str, (f64, f64)> = HashMap::new();
     for n in noms.iter().filter(|n| !n.xfer && n.apex_rt.is_finite()) {
-        let e = nominated.entry(&*n.peptide).or_insert((f64::NEG_INFINITY, n.apex_rt));
+        let e = nominated
+            .entry(&*n.peptide)
+            .or_insert((f64::NEG_INFINITY, n.apex_rt));
         if n.dia_llr > e.0 {
             *e = (n.dia_llr, n.apex_rt);
         }
@@ -314,4 +402,44 @@ pub(super) fn place_siblings(
         siblings - predicted - measured
     );
     moved > 0
+}
+
+/// Intensity-weighted mean 1/K0 (Vs/cm2) of the matched fragments of `n` at the traced cycle `cs`,
+/// and their intensity-weighted spread. The fragments of one precursor leave the ion mobility cell
+/// together, so a clean peak group has one mean and a small spread, while a fragment taken from a
+/// co-isolated ion of another mobility pulls both. Both are NaN when the run has no fragment
+/// mobility or no fragment matched.
+pub(super) fn fragment_mobility(w: &Window, n: &Nominee, t: &Trace, cs: usize) -> (f64, f64) {
+    let nan = (f64::NAN, f64::NAN);
+    if w.mob.is_empty() || cs >= CYCLES || !t.valid[cs] || cs >= t.x.len() || cs >= t.peak.len() {
+        return nan;
+    }
+    let c = match usize::try_from(t.c0 + cs as isize) {
+        Ok(c) => c,
+        Err(_) => return nan,
+    };
+    let nj = n.ions.len().min(TOP_IONS);
+    let mut pairs: Vec<(f64, f64)> = Vec::with_capacity(nj);
+    for j in 0..nj {
+        let inten = f64::from(t.x[cs][j]);
+        let pk = t.peak[cs][j];
+        if !(inten > 0.0) || pk == NO_PEAK {
+            continue;
+        }
+        let k0 = w.peak_k0(c, pk);
+        if k0.is_finite() && k0 > 0.0 {
+            pairs.push((k0, inten));
+        }
+    }
+    let wsum: f64 = pairs.iter().map(|p| p.1).sum();
+    if pairs.is_empty() || !(wsum > 0.0) {
+        return nan;
+    }
+    let mean = pairs.iter().map(|&(k, i)| k * i).sum::<f64>() / wsum;
+    let var = pairs
+        .iter()
+        .map(|&(k, i)| i * (k - mean).powi(2))
+        .sum::<f64>()
+        / wsum;
+    (mean, var.max(0.0).sqrt())
 }

@@ -75,8 +75,7 @@ pub(crate) fn feature_tolerance(cli: &Cli, high_res: bool) -> FragmentTolerance 
 
 /// The bundled andes-rt model as the per-form RT predictor of the DIA vote cut: the raw
 /// prediction of a peptidoform's own sequence, NaN when the model cannot encode it.
-pub(crate) fn andes_rt_form_model(
-) -> Result<std::sync::Arc<search::dia::FormRtModel>, String> {
+pub(crate) fn andes_rt_form_model() -> Result<std::sync::Arc<search::dia::FormRtModel>, String> {
     use onnx_infer::rt::{RtModel, RtPeptide, Scratch};
     thread_local! {
         static RT_SCRATCH: std::cell::RefCell<Scratch> = std::cell::RefCell::new(Scratch::default());
@@ -375,7 +374,8 @@ impl Predictors {
             let mut cols: Vec<Vec<f64>> = Vec::new();
             if src.ms2 {
                 let keep = (keep_ms2 && kept.is_none()).then_some(&mut kept);
-                let (ms2_cols, msg) = self.ms2_block(src, &table, spectra, runs, &mut miss, keep)?;
+                let (ms2_cols, msg) =
+                    self.ms2_block(src, &table, spectra, runs, &mut miss, keep)?;
                 cols.extend(ms2_cols);
                 report.push(msg);
             }
@@ -399,8 +399,7 @@ impl Predictors {
                         })
                         .filter(|(_, p, o)| p.is_finite() && o.is_finite())
                         .collect();
-                    let pts: Vec<(f64, f64)> =
-                        anchor_pts.iter().map(|&(_, p, o)| (p, o)).collect();
+                    let pts: Vec<(f64, f64)> = anchor_pts.iter().map(|&(_, p, o)| (p, o)).collect();
                     let cal = RtCalibration::fit(&pts);
                     let held_out = cross_fit_calibrations(&table.rows, &anchor_pts);
                     let resid = cal.as_ref().map(|c| {
@@ -646,8 +645,9 @@ impl Predictors {
             }
         };
         let out = Mutex::new(vec![vec![f64::NAN; table.rows.len()]; width]);
-        let kept_pred: Option<Mutex<Vec<Vec<f32>>>> =
-            keep.is_some().then(|| Mutex::new(vec![Vec::new(); fz.len()]));
+        let kept_pred: Option<Mutex<Vec<Vec<f32>>>> = keep
+            .is_some()
+            .then(|| Mutex::new(vec![Vec::new(); fz.len()]));
         let t = Instant::now();
         run_parallel(&src.sessions, self.threads, &jobs, |s, job| {
             let items: Vec<(&Form, u8)> = job

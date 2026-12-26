@@ -146,6 +146,7 @@ mod tests {
         let mut peaks = peaks;
         peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
         Spectrum {
+            peak_mobility: Vec::new(),
             title: "test".to_string(),
             precursor_mz: mz,
             precursor_intensity: None,

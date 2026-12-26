@@ -1,10 +1,10 @@
 use rayon::prelude::*;
 
+use crate::candidates::records::IndexRecord;
 use crate::candidates::{
     expand_base_record_bounded, for_each_record_form_masses_bounded, record_may_have_forms_in,
     Candidate, FormWalkTables,
 };
-use crate::candidates::records::IndexRecord;
 use crate::index::SearchIndex;
 use crate::params::SearchParams;
 use crate::precursor::calibration::observed_neutral_mass;
@@ -1101,7 +1101,13 @@ mod select_top_k_tests {
         for round in 0..200 {
             let n = (next() % 300) as usize;
             let base: Vec<(u32, u16, f32)> = (0..n)
-                .map(|i| (i as u32 * 7 % 1009, (next() % 12) as u16 + 3, (next() % 50) as f32))
+                .map(|i| {
+                    (
+                        i as u32 * 7 % 1009,
+                        (next() % 12) as u16 + 3,
+                        (next() % 50) as f32,
+                    )
+                })
                 .collect();
             let pen = |id: u32| -((id % 13) as f64) * 0.75;
             let keep = |id: u32| !id.is_multiple_of(5);

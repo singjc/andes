@@ -555,13 +555,20 @@ fn lfq_features_that_fail_their_filters_add_nothing_to_protein_quantities() {
             assert!(n_accepted > 0, "the fixture accepts features by default");
         }
         let weights = pg_quant::quant_weights(&qpx);
-        assert_eq!(weights.len(), rows.len(), "rejected features are still written");
+        assert_eq!(
+            weights.len(),
+            rows.len(),
+            "rejected features are still written"
+        );
         assert!(
             weights.iter().all(|w| *w == Some(0.0) || *w == Some(1.0)),
             "{weights:?}"
         );
         let weighted = weights.iter().filter(|w| **w == Some(1.0)).count();
-        assert_eq!(weighted, n_accepted, "only accepted features reach the roll-up");
+        assert_eq!(
+            weighted, n_accepted,
+            "only accepted features reach the roll-up"
+        );
     }
 }
 

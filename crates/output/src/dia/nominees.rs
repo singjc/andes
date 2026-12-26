@@ -161,20 +161,42 @@ pub fn write_nominees<'a>(
             int.append(true);
         }
         let cols: Vec<ArrayRef> = vec![
-            Arc::new(StringArray::from_iter_values(rows.iter().map(|x| x.spec_id))),
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|x| x.spec_id),
+            )),
             Arc::new(BooleanArray::from_iter(rows.iter().map(|x| Some(x.decoy)))),
             Arc::new(UInt8Array::from_iter_values(rows.iter().map(|x| x.charge))),
-            Arc::new(StringArray::from_iter_values(rows.iter().map(|x| x.peptide))),
-            Arc::new(StringArray::from_iter_values(rows.iter().map(|x| x.proteins))),
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|x| x.peptide),
+            )),
+            Arc::new(StringArray::from_iter_values(
+                rows.iter().map(|x| x.proteins),
+            )),
             Arc::new(StringArray::from_iter_values(rows.iter().map(|x| x.seq))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.prec_mz))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.pred_rt))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.raw_pred_rt))),
-            Arc::new(BooleanArray::from_iter(rows.iter().map(|x| Some(x.rt_missing)))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.apex_rt))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.dia_llr))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.mobility))),
-            Arc::new(Float64Array::from_iter_values(rows.iter().map(|x| x.pred_k0))),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.prec_mz),
+            )),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.pred_rt),
+            )),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.raw_pred_rt),
+            )),
+            Arc::new(BooleanArray::from_iter(
+                rows.iter().map(|x| Some(x.rt_missing)),
+            )),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.apex_rt),
+            )),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.dia_llr),
+            )),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.mobility),
+            )),
+            Arc::new(Float64Array::from_iter_values(
+                rows.iter().map(|x| x.pred_k0),
+            )),
             Arc::new(BooleanArray::from_iter(rows.iter().map(|x| Some(x.xfer)))),
             Arc::new(mz.finish()),
             Arc::new(int.finish()),
@@ -253,7 +275,12 @@ fn projected(
 fn column<'b, A: 'static>(b: &'b RecordBatch, n: &str, path: &Path) -> Result<&'b A, String> {
     b.column_by_name(n)
         .and_then(|c| c.as_any().downcast_ref::<A>())
-        .ok_or_else(|| format!("{}: column {n} is missing or has the wrong type", path.display()))
+        .ok_or_else(|| {
+            format!(
+                "{}: column {n} is missing or has the wrong type",
+                path.display()
+            )
+        })
 }
 
 /// Reads only `decoy`, `charge`, `peptide` and `dia_llr` of a nominee table.
@@ -297,7 +324,12 @@ pub fn read_nominees(path: &Path, keep: Option<&[u32]>) -> Result<NomineeTable, 
         let prot = column::<StringArray>(&b, "proteins", path)?;
         let seq = column::<StringArray>(&b, "seq", path)?;
         let f64col = |c: &str| column::<Float64Array>(&b, c, path);
-        let (mz, pred, apex, llr) = (f64col("prec_mz")?, f64col("pred_rt")?, f64col("apex_rt")?, f64col("dia_llr")?);
+        let (mz, pred, apex, llr) = (
+            f64col("prec_mz")?,
+            f64col("pred_rt")?,
+            f64col("apex_rt")?,
+            f64col("dia_llr")?,
+        );
         let mobility = f64col("mobility")?;
         let pred_k0 = f64col("pred_k0")?;
         let xfer = column::<BooleanArray>(&b, "xfer", path)?;
@@ -332,7 +364,11 @@ pub fn read_nominees(path: &Path, keep: Option<&[u32]>) -> Result<NomineeTable, 
                 .downcast_ref::<Float32Array>()
                 .ok_or_else(|| format!("{}: ion_int items are not f32", path.display()))?;
             if m.len() != p.len() || m.null_count() + p.null_count() > 0 {
-                return Err(format!("{}: row {} has unpaired ions", path.display(), row0 + i));
+                return Err(format!(
+                    "{}: row {} has unpaired ions",
+                    path.display(),
+                    row0 + i
+                ));
             }
             t.ion_mz.extend(m.values().iter().copied());
             t.ion_int.extend(p.values().iter().copied());
@@ -398,7 +434,11 @@ mod tests {
                 apex_rt: 11.0 + i as f64,
                 dia_llr: 20.0 - 10.0 * i as f64,
                 mobility: if i == 0 { 702.5 } else { f64::NAN },
-                pred_k0: if i == 1 { f64::NAN } else { 0.9 + 0.1 * i as f64 },
+                pred_k0: if i == 1 {
+                    f64::NAN
+                } else {
+                    0.9 + 0.1 * i as f64
+                },
                 xfer: i == 2,
                 ions: &ions[i],
             },

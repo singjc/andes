@@ -162,6 +162,7 @@ fn by_ions_and_peak_removal() {
         .any(|&m| (m - (k + model::mass::H2O + PROTON)).abs() < 1e-9));
     assert_eq!(ions.len(), 4);
     let spec = Spectrum {
+        peak_mobility: Vec::new(),
         title: "t".into(),
         precursor_mz: 0.0,
         precursor_intensity: None,

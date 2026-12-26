@@ -17,6 +17,10 @@ pub struct Spectrum {
     pub rt_seconds: Option<f64>,
     pub scan: Option<i32>,
     pub peaks: Vec<(f64, f32)>,
+    /// 1/K0 of each peak, aligned with `peaks`. Empty when the run carries no ion mobility or the
+    /// reader did not resolve it. A trapped ion mobility fragment spectrum can hold two ions of one
+    /// m/z at different 1/K0, so this is per peak and not per spectrum.
+    pub peak_mobility: Vec<f32>,
     pub activation_method: Option<ActivationMethod>,
     pub isolation_lower_offset: Option<f64>,
     pub isolation_upper_offset: Option<f64>,
@@ -43,6 +47,7 @@ impl Default for Spectrum {
             rt_seconds: None,
             scan: None,
             peaks: Vec::new(),
+            peak_mobility: Vec::new(),
             activation_method: None,
             isolation_lower_offset: None,
             isolation_upper_offset: None,
@@ -76,6 +81,7 @@ mod tests {
             rt_seconds: Some(123.45),
             scan: Some(100),
             peaks: vec![(100.0, 1.0), (200.0, 2.0), (300.0, 3.0)],
+            peak_mobility: Vec::new(),
             activation_method: None,
             isolation_lower_offset: None,
             isolation_upper_offset: None,
@@ -115,6 +121,7 @@ mod tests {
             rt_seconds: None,
             scan: None,
             peaks: vec![],
+            peak_mobility: Vec::new(),
             activation_method: None,
             isolation_lower_offset: None,
             isolation_upper_offset: None,

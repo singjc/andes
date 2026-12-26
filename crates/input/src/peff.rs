@@ -3,9 +3,7 @@ use std::io::BufRead;
 use model::{PriorTier, Protein, ProteinDb, SiteAnchor};
 
 use crate::annotations::entries::{change_label, KnockoffOptions};
-use crate::annotations::{
-    add_claims, sequence_md5, AnnotationLoadStats, AnnotationsError, Row,
-};
+use crate::annotations::{add_claims, sequence_md5, AnnotationLoadStats, AnnotationsError, Row};
 use crate::uniprot::ptm::{clean_description, ptm_mass};
 
 #[derive(Debug, Clone, Default, PartialEq)]

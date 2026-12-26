@@ -41,6 +41,7 @@ fn make_empty_search_index() -> SearchIndex {
 
 fn make_spectrum(title: &str, scan: i32, precursor_mz: f64) -> Spectrum {
     Spectrum {
+        peak_mobility: Vec::new(),
         title: title.to_string(),
         precursor_mz,
         precursor_intensity: None,

@@ -1,8 +1,8 @@
 //! Tests of flag spelling: names, aliases and value lists.
 
 use super::flags::{parse_enum, Fragmentation, PredictorBackend, ScoreFlag};
-use super::predict::PredictProperty;
 use super::options::SearchArgs;
+use super::predict::PredictProperty;
 use search::decoy::DecoyStrategy;
 use search::PrecursorCalMode;
 
@@ -189,7 +189,14 @@ fn exact_enum_flags_are_unchanged() {
     accepts("--predict", &["rt", "ms2", "im", "none", "rt,ms2,im"]);
     rejects(
         "--predict",
-        &["RT", "ms3", "peptdeep-ms2", "peptdeep-rt", "peptdeep-im", "deeplc-rt"],
+        &[
+            "RT",
+            "ms3",
+            "peptdeep-ms2",
+            "peptdeep-rt",
+            "peptdeep-im",
+            "deeplc-rt",
+        ],
     );
     accepts("--predictor-backend", &["tract", "ort"]);
     rejects("--predictor-backend", &["ORT"]);

@@ -68,7 +68,11 @@ fn project(root: &Path, plan: &Plan, p: &str, rows: &[output::TmtRow], targets: 
     )
     .unwrap();
     let prefix = root.join(project_prefix(g, p));
-    std::fs::copy(root.join(format!("{p}.sdrf.tsv")), tmt::with_suffix(&prefix, ".sdrf.tsv")).unwrap();
+    std::fs::copy(
+        root.join(format!("{p}.sdrf.tsv")),
+        tmt::with_suffix(&prefix, ".sdrf.tsv"),
+    )
+    .unwrap();
     let [t, d] = cohort_files(root, g, p);
     std::fs::write(t, format!("{HEADER}{targets}")).unwrap();
     std::fs::write(d, HEADER).unwrap();
@@ -94,23 +98,43 @@ fn args(root: &Path, plan: &Plan) -> CohortFinalizeArgs {
 /// The rows of a parquet file as column name to displayed value.
 fn rows_of(path: &Path) -> Vec<BTreeMap<String, String>> {
     let file = std::fs::File::open(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let reader = ParquetRecordBatchReaderBuilder::try_new(file).unwrap().build().unwrap();
+    let reader = ParquetRecordBatchReaderBuilder::try_new(file)
+        .unwrap()
+        .build()
+        .unwrap();
     let opts = FormatOptions::default().with_null("");
     let mut out = Vec::new();
     for b in reader {
         let b = b.unwrap();
-        let names: Vec<String> = b.schema().fields().iter().map(|f| f.name().clone()).collect();
-        let fmts: Vec<ArrayFormatter> =
-            b.columns().iter().map(|c| ArrayFormatter::try_new(c.as_ref(), &opts).unwrap()).collect();
+        let names: Vec<String> = b
+            .schema()
+            .fields()
+            .iter()
+            .map(|f| f.name().clone())
+            .collect();
+        let fmts: Vec<ArrayFormatter> = b
+            .columns()
+            .iter()
+            .map(|c| ArrayFormatter::try_new(c.as_ref(), &opts).unwrap())
+            .collect();
         for i in 0..b.num_rows() {
-            out.push(names.iter().zip(&fmts).map(|(n, f)| (n.clone(), f.value(i).to_string())).collect());
+            out.push(
+                names
+                    .iter()
+                    .zip(&fmts)
+                    .map(|(n, f)| (n.clone(), f.value(i).to_string()))
+                    .collect(),
+            );
         }
     }
     out
 }
 
 fn qpx(root: &Path, plan: &Plan, p: &str, view: &str) -> PathBuf {
-    root.join(&plan.groups[0].dir).join(p).join("qpx").join(view)
+    root.join(&plan.groups[0].dir)
+        .join(p)
+        .join("qpx")
+        .join(view)
 }
 
 /// A dataset plan with a global project G (run g1) and a phospho project P (run p1).
@@ -133,7 +157,13 @@ fn root_of(t: &tempfile::TempDir) -> PathBuf {
 fn one_inference_for_every_project() {
     let (t, plan) = two_projects();
     let root = root_of(&t);
-    project(&root, &plan, "G", &[row("g1", 1, "DEPTIDEK", "DEPTIDEK", "sp|P1|A")], &psm("g1", 1, "K.DEPTIDEK.S", "sp|P1|A"));
+    project(
+        &root,
+        &plan,
+        "G",
+        &[row("g1", 1, "DEPTIDEK", "DEPTIDEK", "sp|P1|A")],
+        &psm("g1", 1, "K.DEPTIDEK.S", "sp|P1|A"),
+    );
     project(
         &root,
         &plan,
@@ -158,36 +188,74 @@ fn one_inference_for_every_project() {
 fn enriched_project_rows_are_kept() {
     let (t, plan) = two_projects();
     let root = root_of(&t);
-    project(&root, &plan, "G", &[row("g1", 1, "DEPTIDEK", "DEPTIDEK", "sp|P1|A")], &psm("g1", 1, "K.DEPTIDEK.S", "sp|P1|A"));
-    let targets = psm("p1", 1, "K.S+79.96633AMPLEK.R", "sp|P1|A") + &psm("p1", 2, "-.GLNWLYK.A", "sp|P3|C");
+    project(
+        &root,
+        &plan,
+        "G",
+        &[row("g1", 1, "DEPTIDEK", "DEPTIDEK", "sp|P1|A")],
+        &psm("g1", 1, "K.DEPTIDEK.S", "sp|P1|A"),
+    );
+    let targets =
+        psm("p1", 1, "K.S+79.96633AMPLEK.R", "sp|P1|A") + &psm("p1", 2, "-.GLNWLYK.A", "sp|P3|C");
     project(
         &root,
         &plan,
         "P",
-        &[row("p1", 1, "S[UNIMOD:21]AMPLEK", "SAMPLEK", "sp|P1|A"), row("p1", 2, "GLNWLYK", "GLNWLYK", "sp|P3|C")],
+        &[
+            row("p1", 1, "S[UNIMOD:21]AMPLEK", "SAMPLEK", "sp|P1|A"),
+            row("p1", 2, "GLNWLYK", "GLNWLYK", "sp|P3|C"),
+        ],
         &targets,
     );
     finalize(&plan, &root, &args(&root, &plan)).unwrap();
     let features = rows_of(&qpx(&root, &plan, "P", "quantms.feature.parquet"));
-    let by_seq: BTreeMap<&str, &BTreeMap<String, String>> =
-        features.iter().map(|r| (r["sequence"].as_str(), r)).collect();
+    let by_seq: BTreeMap<&str, &BTreeMap<String, String>> = features
+        .iter()
+        .map(|r| (r["sequence"].as_str(), r))
+        .collect();
     let s = by_seq.get("SAMPLEK").expect("the phospho row is a feature");
-    assert_eq!((s["anchor_protein"].as_str(), s["unique"].as_str()), ("sp|P1|A", "false"));
-    assert!(!s["pg_global_qvalue"].is_empty(), "grouped through its protein");
-    let l = by_seq.get("GLNWLYK").expect("a row of a protein G never saw is kept");
-    assert!(l["pg_global_qvalue"].is_empty(), "kept without a group: {l:?}");
+    assert_eq!(
+        (s["anchor_protein"].as_str(), s["unique"].as_str()),
+        ("sp|P1|A", "false")
+    );
+    assert!(
+        !s["pg_global_qvalue"].is_empty(),
+        "grouped through its protein"
+    );
+    let l = by_seq
+        .get("GLNWLYK")
+        .expect("a row of a protein G never saw is kept");
+    assert!(
+        l["pg_global_qvalue"].is_empty(),
+        "kept without a group: {l:?}"
+    );
 }
 
 #[test]
 fn empty_project_writes_empty_views() {
     let (t, plan) = two_projects();
     let root = root_of(&t);
-    project(&root, &plan, "G", &[row("g1", 1, "DEPTIDEK", "DEPTIDEK", "sp|P1|A")], &psm("g1", 1, "K.DEPTIDEK.S", "sp|P1|A"));
-    project(&root, &plan, "P", &[row("p1", 1, "S[UNIMOD:21]AMPLEK", "SAMPLEK", "sp|P1|A")], "");
+    project(
+        &root,
+        &plan,
+        "G",
+        &[row("g1", 1, "DEPTIDEK", "DEPTIDEK", "sp|P1|A")],
+        &psm("g1", 1, "K.DEPTIDEK.S", "sp|P1|A"),
+    );
+    project(
+        &root,
+        &plan,
+        "P",
+        &[row("p1", 1, "S[UNIMOD:21]AMPLEK", "SAMPLEK", "sp|P1|A")],
+        "",
+    );
     finalize(&plan, &root, &args(&root, &plan)).unwrap();
     assert!(rows_of(&qpx(&root, &plan, "P", "quantms.feature.parquet")).is_empty());
     let pg = rows_of(&qpx(&root, &plan, "P", "quantms.pg.parquet"));
-    assert!(!pg.is_empty(), "the pg view lists the group's protein groups");
+    assert!(
+        !pg.is_empty(),
+        "the pg view lists the group's protein groups"
+    );
     let featureless = |r: &BTreeMap<String, String>| {
         r["feature_counts"].is_empty() || r["feature_counts"].contains("total_features: 0")
     };
@@ -207,8 +275,15 @@ fn the_finalize_config_sets_the_decoy_prefix_below_the_flags() {
     std::fs::write(&config, "decoys:\n  prefix: REV_\n").unwrap();
     let prefix = |extra: &[&str]| {
         let mut argv: Vec<String> = [
-            "andes", "finalize", "--plan", "plan.json", "--group", "tmt", "--database",
-            "db.fasta", "--config",
+            "andes",
+            "finalize",
+            "--plan",
+            "plan.json",
+            "--group",
+            "tmt",
+            "--database",
+            "db.fasta",
+            "--config",
         ]
         .iter()
         .map(|s| s.to_string())

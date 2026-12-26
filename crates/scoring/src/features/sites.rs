@@ -236,6 +236,7 @@ mod tests {
         let mut peaks = peaks;
         peaks.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
         Spectrum {
+            peak_mobility: Vec::new(),
             title: "test".to_string(),
             precursor_mz: mz,
             precursor_intensity: None,
@@ -324,9 +325,7 @@ mod tests {
         let n = p.length() as u32;
         let unshifted_b: Vec<(f64, f32)> = predict_by_ions(&p, 1..=1)
             .into_iter()
-            .filter(|i| {
-                matches!(i.kind, IonKind::B) && !ion_is_shifted(i.kind, i.position, 4, n)
-            })
+            .filter(|i| matches!(i.kind, IonKind::B) && !ion_is_shifted(i.kind, i.position, 4, n))
             .map(|i| (i.mz, 1000.0))
             .collect();
         assert!(

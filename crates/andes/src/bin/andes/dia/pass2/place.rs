@@ -120,10 +120,7 @@ pub(super) fn rows_by_window(at: &[Option<usize>], n: usize) -> Vec<Vec<usize>> 
 }
 
 /// The 1/K0 range (Vs/cm2) of spectrum `s`'s mobility window in the run's scan tables `table`.
-pub(super) fn slice_k0(
-    table: Option<&input::DiaScanMobility>,
-    s: &Spectrum,
-) -> Option<(f64, f64)> {
+pub(super) fn slice_k0(table: Option<&input::DiaScanMobility>, s: &Spectrum) -> Option<(f64, f64)> {
     let (lo, hi) = table?.k0_range(usize::try_from(s.scan?).ok()?, s.mobility_window?)?;
     Some((f64::from(lo), f64::from(hi)))
 }

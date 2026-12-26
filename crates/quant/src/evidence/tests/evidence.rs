@@ -850,8 +850,8 @@ fn timing_fit_many_50k_probes_on_3000_scan_run() {
             .ok()
             .and_then(|stat| {
                 let fields: Vec<&str> = stat.rsplit(')').next()?.split_whitespace().collect();
-                let ticks = fields.get(11)?.parse::<f64>().ok()?
-                    + fields.get(12)?.parse::<f64>().ok()?;
+                let ticks =
+                    fields.get(11)?.parse::<f64>().ok()? + fields.get(12)?.parse::<f64>().ok()?;
                 Some(ticks / 100.0)
             })
             .unwrap_or(f64::NAN)

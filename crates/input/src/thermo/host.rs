@@ -136,8 +136,12 @@ fn usable(dir: &Path, owner: Option<u32>) -> bool {
 /// that is checked is the one written to and loaded from.
 #[cfg(unix)]
 fn resolved(temp: &Path) -> Result<PathBuf, String> {
-    std::fs::canonicalize(temp)
-        .map_err(|e| format!("cannot resolve the temporary directory {}: {e}", temp.display()))
+    std::fs::canonicalize(temp).map_err(|e| {
+        format!(
+            "cannot resolve the temporary directory {}: {e}",
+            temp.display()
+        )
+    })
 }
 
 #[cfg(not(unix))]
@@ -472,7 +476,9 @@ mod tests {
     fn a_folder_with_a_changed_file_is_not_reused_or_touched() {
         let temp = tempfile::tempdir().expect("temp dir");
         let owner = owner(temp.path()).expect("owner");
-        let dir = resolved(temp.path()).expect("resolve").join(stable_name(owner));
+        let dir = resolved(temp.path())
+            .expect("resolve")
+            .join(stable_name(owner));
         std::fs::create_dir(&dir).expect("create");
         #[cfg(unix)]
         {
@@ -513,7 +519,10 @@ mod tests {
         std::os::unix::fs::symlink(&inner, &link).expect("symlink");
         mode(0o700).expect("mode");
         let used = files_dir(&link).expect("folder through a link");
-        assert!(used.starts_with(resolved(&inner).expect("resolve")), "{used:?}");
+        assert!(
+            used.starts_with(resolved(&inner).expect("resolve")),
+            "{used:?}"
+        );
         mode(0o1777).expect("mode");
         assert!(files_dir(temp.path()).is_ok());
     }

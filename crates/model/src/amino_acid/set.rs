@@ -194,8 +194,15 @@ impl AminoAcidSet {
 
     pub fn fixed_terminal_deltas(&self) -> Vec<(ModLocation, f64)> {
         let mut out: Vec<(ModLocation, f64)> = Vec::new();
-        for m in self.declared.iter().filter(|m| m.fixed && m.location != ModLocation::Anywhere) {
-            if !out.iter().any(|(l, d)| *l == m.location && d.to_bits() == m.mass_delta.to_bits()) {
+        for m in self
+            .declared
+            .iter()
+            .filter(|m| m.fixed && m.location != ModLocation::Anywhere)
+        {
+            if !out
+                .iter()
+                .any(|(l, d)| *l == m.location && d.to_bits() == m.mass_delta.to_bits())
+            {
                 out.push((m.location, m.mass_delta));
             }
         }
@@ -204,9 +211,17 @@ impl AminoAcidSet {
 
     pub fn fixed_anywhere_deltas(&self) -> Vec<(u8, f64)> {
         let mut out: Vec<(u8, f64)> = Vec::new();
-        for m in self.declared.iter().filter(|m| m.fixed && m.location == ModLocation::Anywhere) {
+        for m in self
+            .declared
+            .iter()
+            .filter(|m| m.fixed && m.location == ModLocation::Anywhere)
+        {
             for &r in STANDARD_RESIDUES {
-                if m.applies_to(r, m.location) && !out.iter().any(|(x, d)| *x == r && d.to_bits() == m.mass_delta.to_bits()) {
+                if m.applies_to(r, m.location)
+                    && !out
+                        .iter()
+                        .any(|(x, d)| *x == r && d.to_bits() == m.mass_delta.to_bits())
+                {
                     out.push((r, m.mass_delta));
                 }
             }
@@ -1060,12 +1075,19 @@ mod tests {
             diagnostic_ions: Vec::new(),
         };
         let set = AminoAcidSetBuilder::new_standard()
-            .add_fixed_mod(mk(ResidueSpec::Specific(b'K'), ModLocation::Anywhere, 229.0))
+            .add_fixed_mod(mk(
+                ResidueSpec::Specific(b'K'),
+                ModLocation::Anywhere,
+                229.0,
+            ))
             .add_fixed_mod(mk(ResidueSpec::Wildcard, ModLocation::NTerm, 229.0))
             .build()
             .unwrap();
         assert_eq!(set.fixed_anywhere_deltas(), vec![(b'K', 229.0)]);
-        assert_eq!(set.fixed_terminal_deltas(), vec![(ModLocation::NTerm, 229.0)]);
+        assert_eq!(
+            set.fixed_terminal_deltas(),
+            vec![(ModLocation::NTerm, 229.0)]
+        );
         let stacked = set
             .variants_for(b'K', ModLocation::NTerm)
             .iter()

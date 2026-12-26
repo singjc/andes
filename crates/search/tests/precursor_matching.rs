@@ -11,6 +11,7 @@ fn make_peptide(seq: &[u8]) -> Peptide {
 
 fn make_spectrum(precursor_mz: f64, charge: Option<i32>) -> Spectrum {
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "test".into(),
         precursor_mz,
         precursor_intensity: None,

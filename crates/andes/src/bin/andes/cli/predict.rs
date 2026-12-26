@@ -132,7 +132,9 @@ pub(crate) fn parse_predictor(s: &str) -> Result<PredictorChoice, String> {
         ("ms2", "peptdeep") => Ok(PredictorChoice::Ms2(Ms2Model::PeptDeep)),
         ("im", "andes") => Ok(PredictorChoice::Im(ImModel::Andes)),
         ("im", "peptdeep") => Ok(PredictorChoice::Im(ImModel::PeptDeep)),
-        _ => Err(format!("invalid predictor entry `{s}`: the {prop} models are {models}")),
+        _ => Err(format!(
+            "invalid predictor entry `{s}`: the {prop} models are {models}"
+        )),
     }
 }
 
@@ -204,10 +206,23 @@ impl PredictPlan {
 
     /// The entries that load a third-party model from --predictor-models, as written.
     pub(crate) fn third_party(&self) -> Vec<&'static str> {
-        let rt = self.rt.filter(|&m| m != RtModel::Andes).map(PredictorChoice::Rt);
-        let ms2 = self.ms2.filter(|&m| m != Ms2Model::Andes).map(PredictorChoice::Ms2);
-        let im = self.im.filter(|&m| m != ImModel::Andes).map(PredictorChoice::Im);
-        [rt, ms2, im].into_iter().flatten().map(PredictorChoice::text).collect()
+        let rt = self
+            .rt
+            .filter(|&m| m != RtModel::Andes)
+            .map(PredictorChoice::Rt);
+        let ms2 = self
+            .ms2
+            .filter(|&m| m != Ms2Model::Andes)
+            .map(PredictorChoice::Ms2);
+        let im = self
+            .im
+            .filter(|&m| m != ImModel::Andes)
+            .map(PredictorChoice::Im);
+        [rt, ms2, im]
+            .into_iter()
+            .flatten()
+            .map(PredictorChoice::text)
+            .collect()
     }
 
     /// The files of --predictor-models that the chosen third-party models read.

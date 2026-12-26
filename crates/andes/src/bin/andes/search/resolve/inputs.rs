@@ -341,7 +341,10 @@ fn read_probes(
             want_label || (want_peak_evidence && first_meta.for_activation(requested).1.is_none());
         return ReadProbes {
             first: first_meta,
-            others: others.iter().map(|p| detect_acquisition_metadata(p)).collect(),
+            others: others
+                .iter()
+                .map(|p| detect_acquisition_metadata(p))
+                .collect(),
             ms2_meta: sample_ms2_meta(first, is_mzml, is_raw, is_d),
             sample: want_sample
                 .then(|| sample_spectra(first, is_mzml, is_mgf, is_raw, ms_level))

@@ -593,14 +593,9 @@ impl<'a> PreparedSearch<'a> {
                                 );
                             }
                         },
-                        None => ChunkFragmentIndex::build(
-                            recs,
-                            self.idx,
-                            params,
-                            tolerance,
-                            lo,
-                            hi,
-                        ),
+                        None => {
+                            ChunkFragmentIndex::build(recs, self.idx, params, tolerance, lo, hi)
+                        }
                     };
                     if let Some(src) = &rt_source {
                         index.enable_rt(src.prior);
@@ -1041,6 +1036,7 @@ impl<'a> PreparedSearch<'a> {
                 .filter(|_| params.dia)
                 .map(|(w, k)| Spectrum {
                     peaks: windowed_top_k(&spec.peaks, w, k),
+                    peak_mobility: Vec::new(),
                     title: String::new(),
                     ..*spec
                 });

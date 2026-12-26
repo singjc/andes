@@ -91,6 +91,7 @@ fn ala_peptide(len: usize) -> Peptide {
 
 fn make_spectrum(peaks: Vec<(f64, f32)>) -> Spectrum {
     Spectrum {
+        peak_mobility: Vec::new(),
         title: "test".into(),
         precursor_mz: 500.0,
         precursor_intensity: None,

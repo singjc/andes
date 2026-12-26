@@ -118,6 +118,7 @@ fn peaks_for(pep: &Peptide) -> Vec<(f64, f32)> {
 fn spectrum_for(pep: &Peptide, charge: u8, title: &str) -> Spectrum {
     let mz = (pep.mass() + charge as f64 * PROTON) / charge as f64;
     Spectrum {
+        peak_mobility: Vec::new(),
         title: title.into(),
         precursor_mz: mz,
         precursor_intensity: None,
@@ -861,8 +862,7 @@ fn glyco_table_from_the_index_is_the_enumeration_sequon_subset_in_order() {
     let tmp = tempfile::NamedTempFile::new().unwrap();
     let mmap = PreparedSearch::prepare_mmap(&idx, &params, &scorer, 0.05, "XXX", tmp.path())
         .expect("prepare_mmap");
-    let table =
-        GlycoCandidates::from_index(&mmap, glyco::glycan::first::GlycanCore::NGlycan);
+    let table = GlycoCandidates::from_index(&mmap, glyco::glycan::first::GlycanCore::NGlycan);
 
     type Sig = (usize, usize, Vec<(u8, i64)>, u8, u8, bool, bool, bool);
     let sig = |c: &Candidate| -> Sig {
