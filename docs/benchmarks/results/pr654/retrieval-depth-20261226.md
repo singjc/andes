@@ -166,8 +166,21 @@ That is a strict loss, and it matches what the two sets show: a crowded window p
 it, a sliced sparse window only pays.
 
 Commit `428aae69` makes the pool follow the most the rule can return (the depth times
-`CROWDED_DEPTH_CAP`), with a unit test that pins all four cases. The r50 numbers above measure the
-bug, not the rule, so they are being re-measured as slot `retr3`.
+`CROWDED_DEPTH_CAP`), with a unit test that pins all four cases. Re-measured as slot `retr3`
+(binary `e6375c288cb8d9ca`), D8a at one slice now puts the adaptive rule ahead of the fixed depth:
+
+| D8a, 1 slice | Prec/run at FDP <= 1 % | Measured FDP | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|
+| depth 100 | 36,547 | 0.95 % | 34.0 | 51.1 |
+| fixed 300 | 46,425 | 0.95 % | 52.9 | 64.4 |
+| adaptive r50, truncated pool | 44,426 | 0.95 % | 42.0 | 55.7 |
+| adaptive r50, pool fixed | **47,680** | 1.05 % | 59.6 | 85.6 |
+
+That is 30.5 % over the baseline and 2.7 % over the fixed depth, so the earlier r50 number did
+measure the bug. The cost moved the other way: the pool now has to hold up to 800 PSMs per spectrum,
+which is dearer than retrieving a fixed 300 of them (59.6 min and 85.6 GB against 52.9 and 64.4).
+The measured FDP also rose to 1.05 %, so the matched-FDP count above is below the raw 49,935 at a
+nominal 1 % q.
 
 ## Still open
 
