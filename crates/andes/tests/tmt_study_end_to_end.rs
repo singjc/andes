@@ -316,7 +316,10 @@ fn tmt_study_joins_pooled_scores_gates_groups_and_maps_channels() {
     }
     assert!(qpx.join("quantms.pg.parquet").is_file());
     let (pg_total, feature_total, quantified, labels) = pg_quant::totals(&qpx, true);
-    assert!(quantified > 0, "the study pg view carries protein quantities");
+    assert!(
+        quantified > 0,
+        "the study pg view carries protein quantities"
+    );
     assert!(labels.iter().all(|l| l.starts_with("TMT")), "{labels:?}");
     assert!(
         (pg_total - feature_total).abs() <= 1e-4 * feature_total.max(1.0),

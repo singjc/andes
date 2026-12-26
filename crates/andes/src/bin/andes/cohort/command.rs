@@ -44,7 +44,9 @@ pub(crate) fn run(cmd: CohortCommand) -> Result<(), Box<dyn Error>> {
         }
         CohortCommand::Finalize(args) => {
             if let Some(n) = args.threads {
-                let _ = rayon::ThreadPoolBuilder::new().num_threads(n).build_global();
+                let _ = rayon::ThreadPoolBuilder::new()
+                    .num_threads(n)
+                    .build_global();
             }
             let plan = read_plan(&args.plan)?;
             let root = args.root.clone().unwrap_or_else(|| plan.output_dir.clone());

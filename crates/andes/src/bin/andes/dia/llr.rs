@@ -911,11 +911,7 @@ mod tests {
         let tol = FragmentTolerance::Ppm(20.0);
         let ends = [1usize];
         let seeds = [seed_ppm];
-        let first = first_calibrations(
-            Runs::new(&ends, &seeds),
-            1,
-            tol,
-        );
+        let first = first_calibrations(Runs::new(&ends, &seeds), 1, tol);
         let ions = row_ions(&mass, 2, &pred, &layout, &here, None, None, first[0]);
         let mut errs = Vec::new();
         for _ in 0..100 {

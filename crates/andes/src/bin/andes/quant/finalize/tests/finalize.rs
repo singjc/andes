@@ -537,7 +537,11 @@ fn transfer_fixture_q(
         let mut s = FoldScores::with_strata(11, 4);
         for &i in piece {
             let score = scores[i].filter(|_| i % 97 != 0);
-            s.add(rows[i].precursor, pack_family(rows[i].family, strata[i]), score);
+            s.add(
+                rows[i].precursor,
+                pack_family(rows[i].family, strata[i]),
+                score,
+            );
         }
         store.add(s).unwrap();
     }
@@ -562,7 +566,10 @@ fn transfer_fixture_bytes(
         let fam = pack_family(r.family, strata[i]);
         let s = scores[i].filter(|_| i % 97 != 0);
         opt(&mut out, s.map(|v| u64::from(v.to_bits())));
-        opt(&mut out, q.q(Estimate::Pooled, r.precursor, fam, s).map(f64::to_bits));
+        opt(
+            &mut out,
+            q.q(Estimate::Pooled, r.precursor, fam, s).map(f64::to_bits),
+        );
         for e in [
             Estimate::Pooled,
             Estimate::WrongPeak,
@@ -577,7 +584,13 @@ fn transfer_fixture_bytes(
         opt(&mut out, q.pep(r.precursor, fam, s).map(f64::to_bits));
     }
     let c = &q.counts;
-    for v in [c.failed_folds.len(), c.unscored, c.no_q, q.steps(), q.pooled_steps()] {
+    for v in [
+        c.failed_folds.len(),
+        c.unscored,
+        c.no_q,
+        q.steps(),
+        q.pooled_steps(),
+    ] {
         out.extend_from_slice(&(v as u64).to_le_bytes());
     }
     out
@@ -595,8 +608,7 @@ fn the_transfer_q_fixture_matches_its_golden_with_strata_spills_and_thresholds()
     let xs: Vec<&[f32]> = rows.iter().map(|r| r.x.as_slice()).collect();
     let mut scores = Vec::new();
     models.score(&precursors, &xs, &mut scores);
-    let (spilled, spills) =
-        transfer_fixture_q(&rows, &strata, &scores, &models.failed_folds, 1000);
+    let (spilled, spills) = transfer_fixture_q(&rows, &strata, &scores, &models.failed_folds, 1000);
     assert!(spills >= 3, "{spills} spills");
     let (held, none) =
         transfer_fixture_q(&rows, &strata, &scores, &models.failed_folds, usize::MAX);
@@ -618,7 +630,12 @@ fn the_transfer_q_fixture_matches_its_golden_with_strata_spills_and_thresholds()
                 bits(held.pseudo_q(r.precursor, fam, s)),
                 "row {i}: pseudo q"
             );
-            for e in [Estimate::Pooled, Estimate::WrongPeak, Estimate::MassOnly, Estimate::RtOnly] {
+            for e in [
+                Estimate::Pooled,
+                Estimate::WrongPeak,
+                Estimate::MassOnly,
+                Estimate::RtOnly,
+            ] {
                 for t in [0.01, 0.05] {
                     assert_eq!(
                         spilled.accepts(e, r.precursor, fam, s, t),
@@ -627,7 +644,10 @@ fn the_transfer_q_fixture_matches_its_golden_with_strata_spills_and_thresholds()
                     );
                 }
             }
-            match (spilled.pep(r.precursor, fam, s), held.pep(r.precursor, fam, s)) {
+            match (
+                spilled.pep(r.precursor, fam, s),
+                held.pep(r.precursor, fam, s),
+            ) {
                 (Some(a), Some(b)) => assert!(
                     (a - b).abs() <= PEP_ORDER_TOLERANCE * a.abs().max(b.abs()),
                     "row {i}: PEP {a} spilled vs {b} held"

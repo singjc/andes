@@ -119,7 +119,8 @@ pub fn search_id(run: &str) -> String {
 /// part of the id is a folder level (`search:A.r1` is `.done/search/A.r1`), as `:` cannot be
 /// part of a file name on Windows.
 pub fn marker(id: &str) -> PathBuf {
-    id.split(':').fold(PathBuf::from(DONE_DIR), |path, part| path.join(part))
+    id.split(':')
+        .fold(PathBuf::from(DONE_DIR), |path, part| path.join(part))
 }
 
 /// The units of a plan: each run's search, then each group's stages in order. A unit needs
@@ -259,7 +260,10 @@ fn dataset_units(plan: &Plan, g: &PlannedGroup, out: &mut Vec<Unit>) -> Result<(
     let mut cohort_outputs: Vec<PathBuf> = Vec::new();
     for p in &g.projects {
         for s in COHORT_PSM_SUFFIXES {
-            cohort_outputs.push(PathBuf::from(format!("{}{s}", project_prefix(g, p).display())));
+            cohort_outputs.push(PathBuf::from(format!(
+                "{}{s}",
+                project_prefix(g, p).display()
+            )));
         }
     }
     cohort_outputs.push(g.dir.join(format!("{}{COHORT_FDR_SUFFIX}", g.name)));

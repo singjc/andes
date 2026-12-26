@@ -53,7 +53,10 @@ fn tolerance_text(t: &Tolerance) -> String {
 fn precursor_text(params: &search::SearchParams) -> String {
     let PrecursorTolerance { left, right } = params.precursor_tolerance;
     match &params.open_search {
-        Some(o) => format!("an open-search window of {:+} to {:+} Da", o.delta_min, o.delta_max),
+        Some(o) => format!(
+            "an open-search window of {:+} to {:+} Da",
+            o.delta_min, o.delta_max
+        ),
         None if left == right => tolerance_text(&left),
         None => format!("-{} / +{}", tolerance_text(&left), tolerance_text(&right)),
     }
@@ -81,8 +84,16 @@ pub(crate) fn decoys_text(strategy: search::decoy::DecoyStrategy, seed: u64) -> 
 /// run was rescored.
 fn counts(r: &Results) -> Vec<CountRow> {
     let mut rows = vec![
-        CountRow { what: "spectra".into(), fdr: None, n: r.spectra },
-        CountRow { what: "rank-1 target PSMs".into(), fdr: None, n: r.rank1_target_psms },
+        CountRow {
+            what: "spectra".into(),
+            fdr: None,
+            n: r.spectra,
+        },
+        CountRow {
+            what: "rank-1 target PSMs".into(),
+            fdr: None,
+            n: r.rank1_target_psms,
+        },
     ];
     let Some(map) = r.rescored else {
         return rows;
@@ -97,11 +108,23 @@ fn counts(r: &Results) -> Vec<CountRow> {
         let passing: Vec<&output::PercolatorPsm> =
             map.values().filter(|p| p.q_value <= q).collect();
         let peptides: HashSet<&str> = passing.iter().map(|p| p.peptide.as_str()).collect();
-        rows.push(CountRow { what: "PSMs".into(), fdr: Some(q), n: passing.len() });
-        rows.push(CountRow { what: "peptides".into(), fdr: Some(q), n: peptides.len() });
+        rows.push(CountRow {
+            what: "PSMs".into(),
+            fdr: Some(q),
+            n: passing.len(),
+        });
+        rows.push(CountRow {
+            what: "peptides".into(),
+            fdr: Some(q),
+            n: peptides.len(),
+        });
         if let Some(inf) = r.protein_groups {
             let n = inf.groups.iter().filter(|g| g.q_value <= q).count();
-            rows.push(CountRow { what: "protein groups".into(), fdr: Some(q), n });
+            rows.push(CountRow {
+                what: "protein groups".into(),
+                fdr: Some(q),
+                n,
+            });
         }
     }
     rows
@@ -129,7 +152,10 @@ pub(crate) fn run_report(mut trace: Trace, r: &Results, parquet_name: &str) -> R
         .database
         .as_deref()
         .and_then(|p| p.file_name())
-        .map_or_else(|| "the protein database".to_string(), |n| n.to_string_lossy().into_owned());
+        .map_or_else(
+            || "the protein database".to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
     let decoys = decoys_text(trace.decoy_strategy, cli.decoy_seed);
     let enzymes = std::iter::once(&r.params.enzyme)
         .chain(&r.params.extra_enzymes)
@@ -161,7 +187,9 @@ pub(crate) fn run_report(mut trace: Trace, r: &Results, parquet_name: &str) -> R
         counts: counts(r),
         models: trace.models,
         decoys: format!("{decoys}, prefix {}", cli.db.decoy_prefix),
-        decoy_key: trace.decoy_key.unwrap_or_else(|| "none (no decoys)".to_string()),
+        decoy_key: trace
+            .decoy_key
+            .unwrap_or_else(|| "none (no decoys)".to_string()),
         methods,
         references: references(&keys),
         parquet_name: parquet_name.to_string(),

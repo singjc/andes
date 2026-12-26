@@ -4,7 +4,7 @@ use std::cell::Cell;
 
 use model::mass::PROTON;
 
-use super::{DIA_MS1_GATE_SCANS, PreparedSearch};
+use super::{PreparedSearch, DIA_MS1_GATE_SCANS};
 
 /// Mean number of peaks per bin of [`Ms1MzBins`]: a lookup then searches about two cache
 /// lines of peaks. It sets only speed and the index size (4 bytes per bin).

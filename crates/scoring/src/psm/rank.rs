@@ -220,10 +220,7 @@ impl RankScorer {
             Some(m) if self.fragment_tol_override.is_none() && self.acquisition_is_high_res() => {
                 (0.0, m.gaussian_sigma_ppm())
             }
-            _ => (
-                0.0,
-                crate::psm::error::DEFAULT_GAUSSIAN_SIGMA_PPM,
-            ),
+            _ => (0.0, crate::psm::error::DEFAULT_GAUSSIAN_SIGMA_PPM),
         }
     }
 
@@ -341,7 +338,10 @@ mod tests {
         assert_eq!(hi_model.feature_match_tolerance(), Tolerance::Ppm(20.0));
         lo_model.set_fragment_tol_override(Some(Tolerance::Ppm(7.0)));
         assert_eq!(lo_model.feature_match_tolerance(), Tolerance::Ppm(7.0));
-        assert!(!lo_model.recentres_fragments(), "a fixed tolerance does not recentre");
+        assert!(
+            !lo_model.recentres_fragments(),
+            "a fixed tolerance does not recentre"
+        );
     }
 
     #[test]

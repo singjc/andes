@@ -90,9 +90,12 @@ pub(crate) fn parse_open_search_delta(s: &str) -> Result<(f64, f64), String> {
         format!("invalid --open-search-delta `{s}`: expected MIN..MAX in Da, e.g. -100..300")
     })?;
     let parse = |v: &str| -> Result<f64, String> {
-        v.trim()
-            .parse::<f64>()
-            .map_err(|_| format!("invalid --open-search-delta `{s}`: bad number `{}`", v.trim()))
+        v.trim().parse::<f64>().map_err(|_| {
+            format!(
+                "invalid --open-search-delta `{s}`: bad number `{}`",
+                v.trim()
+            )
+        })
     };
     let (lo, hi) = (parse(min_s)?, parse(max_s)?);
     if !lo.is_finite() || !hi.is_finite() || lo >= hi {
@@ -163,7 +166,10 @@ pub(crate) fn parse_positive_tol(s: &str) -> Result<f64, String> {
 
 /// The crosslinker items of an `--xl` value: split at `;`, trimmed, empty items dropped.
 pub(crate) fn split_xl(s: &str) -> Vec<&str> {
-    s.split(';').map(str::trim).filter(|x| !x.is_empty()).collect()
+    s.split(';')
+        .map(str::trim)
+        .filter(|x| !x.is_empty())
+        .collect()
 }
 
 pub(crate) fn parse_xl_one(s: &str) -> Result<xl::crosslinker::Crosslinker, String> {

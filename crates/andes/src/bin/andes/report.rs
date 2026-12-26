@@ -111,7 +111,10 @@ pub(crate) fn command_line() -> String {
 
 pub(crate) fn command_line_of(args: impl Iterator<Item = String>) -> String {
     args.map(|a| {
-        if a.is_empty() || a.chars().any(|c| c.is_whitespace() || c == '\'' || c == '"') {
+        if a.is_empty()
+            || a.chars()
+                .any(|c| c.is_whitespace() || c == '\'' || c == '"')
+        {
             format!("'{}'", a.replace('\'', "'\\''"))
         } else {
             a

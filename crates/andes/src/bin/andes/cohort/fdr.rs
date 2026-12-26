@@ -152,9 +152,13 @@ impl<'a> Line<'a> {
     }
 
     fn num(&self, i: usize, path: &Path, n: usize) -> Result<f64, String> {
-        self.fields[i]
-            .parse()
-            .map_err(|_| format!("{}:{n}: `{}` is not a number", path.display(), self.fields[i]))
+        self.fields[i].parse().map_err(|_| {
+            format!(
+                "{}:{n}: `{}` is not a number",
+                path.display(),
+                self.fields[i]
+            )
+        })
     }
 }
 
@@ -189,7 +193,11 @@ fn projects(plan: &Plan, g: &PlannedGroup, root: &Path) -> Result<Vec<Project>, 
         let mut mods = Vec::new();
         let mut run_mods = HashMap::new();
         let mut class = FractionClass::Global;
-        for r in plan.runs.iter().filter(|r| r.group == g.name && r.project == *p) {
+        for r in plan
+            .runs
+            .iter()
+            .filter(|r| r.group == g.name && r.project == *p)
+        {
             class = r.class;
             let i = match seen.iter().position(|m| *m == r.mods) {
                 Some(i) => i,
@@ -220,7 +228,8 @@ fn with_suffix(prefix: &Path, suffix: &str) -> PathBuf {
 }
 
 fn open_lines(path: &Path) -> Result<std::io::Lines<BufReader<std::fs::File>>, String> {
-    let f = std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let f =
+        std::fs::File::open(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     Ok(BufReader::new(f).lines())
 }
 
@@ -246,7 +255,8 @@ fn form_of(
     path: &Path,
 ) -> Result<(u8, u32, bool), String> {
     let mods = project.mods_of(line.fields[c.psm_id], path)?;
-    let form = decompose(line.fields[c.peptide], mods).map_err(|e| format!("{}: {e}", path.display()))?;
+    let form =
+        decompose(line.fields[c.peptide], mods).map_err(|e| format!("{}: {e}", path.display()))?;
     let sub = Subgroup {
         class: project.class,
         modified: project.class.carries(&form),
@@ -304,15 +314,25 @@ pub(crate) fn cohort_fdr(
         let mut ambiguous = 0usize;
         for (decoy, suffix) in [(false, ".target.psms.txt"), (true, ".decoy.psms.txt")] {
             let path = with_suffix(&p.prefix, suffix);
-            each_candidate(&path, plan.candidate_fdr, |_| Ok(()), |l, c, n| {
-                let line = Line::parse(l, c, &path, n)?;
-                let pep = line.num(c.pep, &path, n)?;
-                let (subgroup, key, amb) = form_of(p, &line, c, &mut keys, &path)?;
-                ambiguous += usize::from(amb);
-                seen_in.entry(subgroup).or_default().insert(pi);
-                cands.push(Candidate { subgroup, key, decoy, pep });
-                Ok(())
-            })?;
+            each_candidate(
+                &path,
+                plan.candidate_fdr,
+                |_| Ok(()),
+                |l, c, n| {
+                    let line = Line::parse(l, c, &path, n)?;
+                    let pep = line.num(c.pep, &path, n)?;
+                    let (subgroup, key, amb) = form_of(p, &line, c, &mut keys, &path)?;
+                    ambiguous += usize::from(amb);
+                    seen_in.entry(subgroup).or_default().insert(pi);
+                    cands.push(Candidate {
+                        subgroup,
+                        key,
+                        decoy,
+                        pep,
+                    });
+                    Ok(())
+                },
+            )?;
         }
         if ambiguous > 0 {
             log::warn!(
@@ -345,10 +365,21 @@ pub(crate) fn cohort_fdr(
             .zip(COHORT_PSM_SUFFIXES)
         {
             let path = with_suffix(&p.prefix, suffix);
-            rewrite(p, &path, &with_suffix(&p.prefix, out), decoy, plan.candidate_fdr, &q, &mut keys)?;
+            rewrite(
+                p,
+                &path,
+                &with_suffix(&p.prefix, out),
+                decoy,
+                plan.candidate_fdr,
+                &q,
+                &mut keys,
+            )?;
         }
     }
-    write_summary(&root.join(g.dir.join(format!("{}{COHORT_FDR_SUFFIX}", g.name))), &summary)?;
+    write_summary(
+        &root.join(g.dir.join(format!("{}{COHORT_FDR_SUFFIX}", g.name))),
+        &summary,
+    )?;
     for s in &summary {
         log::info!(
             target: "cohort",

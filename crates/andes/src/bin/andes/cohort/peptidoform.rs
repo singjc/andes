@@ -111,7 +111,11 @@ pub fn strip_flanks(peptide: &str) -> &str {
     let b = peptide.as_bytes();
     let n = b.len();
     let flank = |c: u8| c.is_ascii_uppercase() || c == b'-' || c == b'_';
-    let start = if n >= 2 && b[1] == b'.' && flank(b[0]) { 2 } else { 0 };
+    let start = if n >= 2 && b[1] == b'.' && flank(b[0]) {
+        2
+    } else {
+        0
+    };
     let end = if n >= start + 2 && b[n - 2] == b'.' && flank(b[n - 1]) {
         n - 2
     } else {
@@ -165,7 +169,10 @@ pub fn decompose(peptide: &str, mods: &ProjectMods) -> Result<Form, String> {
             continue;
         }
         if c != b'+' && c != b'-' {
-            return Err(format!("{peptide}: unexpected `{}` in the peptide", c as char));
+            return Err(format!(
+                "{peptide}: unexpected `{}` in the peptide",
+                c as char
+            ));
         }
         let start = i;
         i += 1;
@@ -225,7 +232,11 @@ pub fn decompose(peptide: &str, mods: &ProjectMods) -> Result<Form, String> {
         let residue_first = |c: &Explanation<'_>| c[0].iter().any(|m| !is_label(m));
         let found = explained
             .into_iter()
-            .min_by(|(ka, a), (kb, b)| residue_first(b).cmp(&residue_first(a)).then_with(|| ka.cmp(kb)))
+            .min_by(|(ka, a), (kb, b)| {
+                residue_first(b)
+                    .cmp(&residue_first(a))
+                    .then_with(|| ka.cmp(kb))
+            })
             .map(|(_, c)| c);
         let Some([r, n, t]) = found else {
             return Err(format!(

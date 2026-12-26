@@ -7,9 +7,9 @@ use model::protein::{EntryKind, EntryOrigin};
 use model::spectrum::Spectrum;
 use model::tolerance::Tolerance;
 use search::candidates::Candidate;
-use search::psm::{PsmMatch, TopNQueue};
 use search::index::SearchIndex;
 use search::params::SearchParams;
+use search::psm::{PsmMatch, TopNQueue};
 
 pub(crate) fn modifications_field(peptide: &Peptide) -> String {
     let mut parts: Vec<String> = peptide
@@ -237,7 +237,8 @@ fn write_psm_row<W: Write>(
         None => (protein.as_str(), EntryKind::Reference.name(), ""),
     };
     let open_search_tail = if row_ctx.open_search {
-        let exp_mass = precursor_mz * f64::from(charge) - f64::from(charge) * PROTON
+        let exp_mass = precursor_mz * f64::from(charge)
+            - f64::from(charge) * PROTON
             - f64::from(psm.isotope_offset) * ISOTOPE;
         let f = &psm.features;
         let delta = if f.open_delta != 0.0 {

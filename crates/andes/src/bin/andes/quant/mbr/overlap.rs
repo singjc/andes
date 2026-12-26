@@ -67,7 +67,10 @@ pub(super) fn assign_overlaps(
             ))
         })
         .unzip();
-    for (i, o) in at.into_iter().zip(overlap::overlaps(&known, &queries, tol_ppm)) {
+    for (i, o) in at
+        .into_iter()
+        .zip(overlap::overlaps(&known, &queries, tol_ppm))
+    {
         rows[i].claim.overlap_n = o.n;
         rows[i].claim.overlap_share = o.share;
     }

@@ -57,7 +57,15 @@ fn nothing_fits() -> Option<u64> {
     Some(0)
 }
 
-type Key = (usize, u8, u32, u32, i32, (String, bool), Vec<(String, bool)>);
+type Key = (
+    usize,
+    u8,
+    u32,
+    u32,
+    i32,
+    (String, bool),
+    Vec<(String, bool)>,
+);
 
 fn keys(s: &PreparedSearch, queues: Vec<TopNQueue>) -> Vec<Vec<Key>> {
     let candidate = |i: u32| (s.candidate_peptide(i).to_string(), s.candidate_is_decoy(i));

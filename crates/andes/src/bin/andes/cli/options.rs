@@ -24,9 +24,9 @@ use super::{
     PROTEOFORM_FDR_FLOOR,
 };
 use crate::cli::parse::{
-    parse_charge_range, parse_isotope_error_range, parse_non_negative,
-    parse_non_negative_f32, parse_open_search_delta, parse_positive_tol, parse_precursor_tol,
-    parse_unit_fraction, parse_xl,
+    parse_charge_range, parse_isotope_error_range, parse_non_negative, parse_non_negative_f32,
+    parse_open_search_delta, parse_positive_tol, parse_precursor_tol, parse_unit_fraction,
+    parse_xl,
 };
 
 /// The protein database options shared by the search, `andes inference` and

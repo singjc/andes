@@ -108,7 +108,14 @@ fn recorded_values_parse_as_config() {
         &["--spectrum", "a.mzML"],
         &["--spectrum", "a.mzML", "--spectrum", "b.mzML"],
         &["--fixed-mods", "Carbamidomethyl (C)", "--lfq"],
-        &["--min-peaks", "10", "--tmt-min-purity", "0.5", "--precursor-tol", "20ppm"],
+        &[
+            "--min-peaks",
+            "10",
+            "--tmt-min-purity",
+            "0.5",
+            "--precursor-tol",
+            "20ppm",
+        ],
     ];
     for args in cases {
         let all: Vec<&str> = ["andes", "--database", "y", "--output-pin", "o"]
@@ -137,7 +144,10 @@ fn recorded_values_parse_as_config() {
                     assert_eq!(cfg.io.spectrum, Some(want));
                 }
                 "fixed_mods" => {
-                    assert_eq!(cfg.search.fixed_mods, Some(vec![text("Carbamidomethyl (C)")]));
+                    assert_eq!(
+                        cfg.search.fixed_mods,
+                        Some(vec![text("Carbamidomethyl (C)")])
+                    );
                 }
                 "lfq" => assert_eq!(cfg.quant.lfq, Some(true)),
                 "min_peaks" => assert_eq!(value, &Value::from(10)),

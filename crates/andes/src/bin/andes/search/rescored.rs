@@ -314,7 +314,12 @@ fn write_ipf(
                 height: None,
             }))
         };
-        format!("at co-elution 0/0.5/0.9 {}/{}/{}", at(0.0), at(0.5), at(0.9))
+        format!(
+            "at co-elution 0/0.5/0.9 {}/{}/{}",
+            at(0.0),
+            at(0.5),
+            at(0.9)
+        )
     };
     log::info!(
         target: "output",
@@ -351,10 +356,7 @@ fn apply_offset_group_fdr(
                 .map(|c| format!("{} {}/{} {}", c.class, c.targets, c.decoys, c.method.name()))
                 .collect();
             if counts.len() > LOGGED_OFFSET_GROUPS {
-                line.push(format!(
-                    "and {} more",
-                    counts.len() - LOGGED_OFFSET_GROUPS
-                ));
+                line.push(format!("and {} more", counts.len() - LOGGED_OFFSET_GROUPS));
             }
             log::info!(
                 target: "rescore",

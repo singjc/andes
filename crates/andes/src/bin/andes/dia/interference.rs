@@ -114,7 +114,9 @@ pub(super) fn removed_keys(
         let mut pool: Vec<&Coeluting> = windows.values().flatten().collect();
         pool.sort_by(|a, b| a.rt.total_cmp(&b.rt));
         let pairs = neighbour_pairs(&pool);
-        let own = spans.get(&run).map_or(&spectra[..0], |r| &spectra[r.clone()]);
+        let own = spans
+            .get(&run)
+            .map_or(&spectra[..0], |r| &spectra[r.clone()]);
         let e = estimate_neighbours(&pool, &pairs, cycle_seconds(own));
         log::info!(target: "dia", "sequence-neighbour competition, run {name}: {e}");
         if let Some(drt) = e.drt {
@@ -152,7 +154,9 @@ fn run_spectra(
             .or_insert((spec as usize, spec as usize));
         (e.0, e.1) = (e.0.min(spec as usize), e.1.max(spec as usize));
     }
-    span.into_iter().map(|(k, (lo, hi))| (k, lo..hi + 1)).collect()
+    span.into_iter()
+        .map(|(k, (lo, hi))| (k, lo..hi + 1))
+        .collect()
 }
 
 /// The run's acquisition cycle (s): the median RT gap between consecutive spectra of one

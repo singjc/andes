@@ -34,7 +34,13 @@ fn fails(argv: &[&str], fragment: &str) {
 
 #[test]
 fn a_predictor_list_names_one_model_per_property() {
-    let a = parse(&["--predict", "rt,ms2", "--predictor", "rt=deeplc,ms2=peptdeep"]).unwrap();
+    let a = parse(&[
+        "--predict",
+        "rt,ms2",
+        "--predictor",
+        "rt=deeplc,ms2=peptdeep",
+    ])
+    .unwrap();
     assert_eq!(
         a.predictor,
         vec![

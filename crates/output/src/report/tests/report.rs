@@ -66,7 +66,10 @@ fn sample() -> RunReport {
 #[test]
 fn render_lists_only_non_default_parameters() {
     let text = sample().render();
-    assert!(text.contains("precursor_tol  20ppm  (command line)"), "{text}");
+    assert!(
+        text.contains("precursor_tol  20ppm  (command line)"),
+        "{text}"
+    );
     assert!(!text.contains("max_missed_cleavages"), "{text}");
     assert!(
         text.contains("(1 parameters at their default; all are in run.statistics.parquet)"),
@@ -77,8 +80,14 @@ fn render_lists_only_non_default_parameters() {
 #[test]
 fn render_shows_a_failed_checksum() {
     let text = sample().render();
-    assert!(text.contains("checksum unavailable: No such file"), "{text}");
-    assert!(text.contains(&format!("sha256 {}", "ab".repeat(32))), "{text}");
+    assert!(
+        text.contains("checksum unavailable: No such file"),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!("sha256 {}", "ab".repeat(32))),
+        "{text}"
+    );
 }
 
 #[test]
@@ -107,7 +116,10 @@ fn render_wraps_long_lines() {
     let mut r = sample();
     r.methods = "word ".repeat(60);
     let text = r.render();
-    assert!(text.lines().all(|l| l.chars().count() <= LINE_WIDTH_CHARS), "{text}");
+    assert!(
+        text.lines().all(|l| l.chars().count() <= LINE_WIDTH_CHARS),
+        "{text}"
+    );
 }
 
 #[test]
@@ -123,7 +135,11 @@ fn parquet_round_trips_every_row() {
         .metadata()
         .file_metadata()
         .key_value_metadata()
-        .and_then(|kv| kv.iter().find(|k| k.key == "andes.run_report.schema").cloned())
+        .and_then(|kv| {
+            kv.iter()
+                .find(|k| k.key == "andes.run_report.schema")
+                .cloned()
+        })
         .and_then(|k| k.value);
     assert_eq!(version.as_deref(), Some("1.0"));
     let batches: Vec<RecordBatch> = builder.build().unwrap().map(|b| b.unwrap()).collect();

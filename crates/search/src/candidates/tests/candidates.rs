@@ -344,8 +344,7 @@ fn memoized_offsets_equal_the_plain_walk() {
             .iter()
             .map(|&(n, _, _, c)| (n.to_string(), c))
             .collect();
-        let mut p =
-            SearchParams::default_tryptic(b.with_label_channels(channels).build().unwrap());
+        let mut p = SearchParams::default_tryptic(b.with_label_channels(channels).build().unwrap());
         p.max_variable_mods_per_peptide = mods;
         p.max_label_sites = sites;
         p
@@ -955,11 +954,7 @@ fn stacked_terminal_forms_enumerate_and_match_lazy() {
     use model::modification::spec::parse_mod_list;
     let aa_set = AminoAcidSetBuilder::new_standard()
         .add_mods(
-            parse_mod_list(
-                "TMT6plex (K), TMT6plex (N-term), Carbamidomethyl (C)",
-                true,
-            )
-            .unwrap(),
+            parse_mod_list("TMT6plex (K), TMT6plex (N-term), Carbamidomethyl (C)", true).unwrap(),
         )
         .add_mods(parse_mod_list("Oxidation (M), Acetyl (Protein N-term)", false).unwrap())
         .build()
@@ -1039,8 +1034,7 @@ fn ram_window_keys(
     spec: &model::Spectrum,
     z: u8,
 ) -> std::collections::HashSet<(bool, usize, usize, String, u64)> {
-    let (min_nominal, max_nominal) =
-        crate::engine::candidate_nominal_bounds(spec, z, params, 0.0);
+    let (min_nominal, max_nominal) = crate::engine::candidate_nominal_bounds(spec, z, params, 0.0);
     enumerate_candidates(db, params, "XXX")
         .filter(|c| {
             let k = c.peptide.nominal_residue_mass();
@@ -1112,17 +1106,11 @@ fn mmap_nominal_window_equals_ram_bucket_window_on_boundary() {
             let neutral_obs = precursor;
             let tol_left = params.precursor_tolerance.left.as_da(neutral_obs);
             let tol_right = params.precursor_tolerance.right.as_da(neutral_obs);
-            let old_f64: HashSet<_> = lazy_candidates_for_precursor(
-                &mi,
-                &db,
-                &params,
-                neutral_obs,
-                tol_left,
-                tol_right,
-            )
-            .iter()
-            .map(canonical_key)
-            .collect();
+            let old_f64: HashSet<_> =
+                lazy_candidates_for_precursor(&mi, &db, &params, neutral_obs, tol_left, tol_right)
+                    .iter()
+                    .map(canonical_key)
+                    .collect();
             if old_f64 != ram {
                 boundary_seen = true;
             }

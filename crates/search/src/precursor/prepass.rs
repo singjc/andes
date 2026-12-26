@@ -8,11 +8,11 @@ use model::tolerance::{PrecursorTolerance, Tolerance};
 use model::Spectrum;
 
 use crate::engine::PreparedSearch;
+use crate::params::SearchParams;
 use crate::precursor::calibration::{
     constants, median, residual_ppm, robust_sigma_ppm, sample_every_nth, tightened_tolerance_ppm,
     PrecursorCalMode,
 };
-use crate::params::SearchParams;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpecKey {

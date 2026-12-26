@@ -43,7 +43,13 @@ fn low_resolution_ms2_keeps_ten_psms_per_spectrum() {
 fn an_explicit_top_n_wins_at_either_resolution() {
     for high_res in [true, false] {
         let top_n = resolve_top_n(&args(&["--top-n", "5"]), high_res, false);
-        assert_eq!(top_n, TopN { kept: 5, reason: None });
+        assert_eq!(
+            top_n,
+            TopN {
+                kept: 5,
+                reason: None
+            }
+        );
     }
     assert_eq!(kept(&["--top-n", "10"], true), 10);
     assert_eq!(kept(&["--top-n", "2"], false), 2);
@@ -73,7 +79,10 @@ fn modes_that_keep_the_lower_ranks_keep_ten_on_high_resolution_ms2() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("chemistry.yaml");
     std::fs::write(&path, "strategy:\n  stages: [main, chemistry]\n").unwrap();
-    assert_eq!(kept(&["--strategy", path.to_str().unwrap()], true), TOP_N_LOW_RES);
+    assert_eq!(
+        kept(&["--strategy", path.to_str().unwrap()], true),
+        TOP_N_LOW_RES
+    );
     assert_eq!(kept(&["--strategy", "advanced"], true), TOP_N_HIGH_RES);
 }
 
@@ -89,4 +98,50 @@ fn dia_without_top_n_keeps_ten_and_widens_to_the_rerank_pool() {
     assert_eq!(retained_top_n(&predicted, top_n), crate::dia::RERANK_POOL);
     let dda = args(&["--predict", "rt,ms2"]);
     assert_eq!(retained_top_n(&dda, TOP_N_HIGH_RES), TOP_N_HIGH_RES);
+}
+
+#[test]
+fn the_retained_pool_follows_the_retrieval_depth() {
+    let top_n = TOP_N_LOW_RES;
+    let fixed = args(&[
+        "--dia",
+        "--predict",
+        "rt,ms2",
+        "--fragment-index-top-k",
+        "300",
+    ]);
+    assert_eq!(
+        retained_top_n(&fixed, top_n),
+        300,
+        "a fixed deeper pool is kept"
+    );
+    let cap = u32::try_from(search::fragments::index::CROWDED_DEPTH_CAP).unwrap();
+    let adaptive = args(&[
+        "--dia",
+        "--predict",
+        "rt,ms2",
+        "--fragment-index-vote-ratio",
+        "0.5",
+    ]);
+    assert_eq!(
+        retained_top_n(&adaptive, top_n),
+        search::params::FRAGMENT_INDEX_TOP_K * cap,
+        "the adaptive rule may return up to the cap, so the pool has to hold it"
+    );
+    let both = args(&[
+        "--dia",
+        "--predict",
+        "rt,ms2",
+        "--fragment-index-top-k",
+        "300",
+        "--fragment-index-vote-ratio",
+        "0.5",
+    ]);
+    assert_eq!(retained_top_n(&both, top_n), 300 * cap);
+    let dda_adaptive = args(&["--predict", "rt,ms2", "--fragment-index-vote-ratio", "0.5"]);
+    assert_eq!(
+        retained_top_n(&dda_adaptive, TOP_N_HIGH_RES),
+        TOP_N_HIGH_RES,
+        "DDA keeps its own top_n"
+    );
 }

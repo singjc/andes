@@ -67,8 +67,8 @@ fn predicted_linear_intensity(g: &GbdtPeakModel, feats: &[f32]) -> f64 {
 }
 
 use crate::features::fragment::{extract_frag_features_with, FragPeptideContext};
-use crate::gbdt::GbdtPeakModel;
 use crate::features::ion::extract_ion_features;
+use crate::gbdt::GbdtPeakModel;
 use crate::psm::ions::{predict_by_ions, IonKind, PredictedIon};
 use crate::psm::ScoredSpectrum;
 

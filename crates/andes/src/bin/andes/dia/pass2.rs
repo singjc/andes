@@ -49,12 +49,12 @@ mod quantity;
 mod rt;
 mod siblings;
 use geometry::Geometry;
-use place::{
-    isolation_range, isolation_target, rows_by_window, slice_k0, window_by,
-    window_of, window_range, Place,
-};
 pub(crate) use mobility::add_mobility;
 pub(crate) use nominate::nominate;
+use place::{
+    isolation_range, isolation_target, rows_by_window, slice_k0, window_by, window_of,
+    window_range, Place,
+};
 pub(crate) use quantity::ms1_quantity;
 use quantity::row_quantity;
 #[cfg(test)]
@@ -512,13 +512,11 @@ fn collect_rates(w: &Window, n: &Nominee, t: &Trace) -> Rates {
     let mut r = Rates::default();
     let nj = n.ions.len();
     if confident(n) {
-        let apex = (0..CYCLES)
-            .filter(|&k| t.valid[k])
-            .min_by(|&a, &b| {
-                (t.rt(w, a) - n.apex_rt)
-                    .abs()
-                    .total_cmp(&(t.rt(w, b) - n.apex_rt).abs())
-            });
+        let apex = (0..CYCLES).filter(|&k| t.valid[k]).min_by(|&a, &b| {
+            (t.rt(w, a) - n.apex_rt)
+                .abs()
+                .total_cmp(&(t.rt(w, b) - n.apex_rt).abs())
+        });
         if let Some(a) = apex {
             for j in 0..nj {
                 r.qn[j] += 1.0;
@@ -647,7 +645,13 @@ fn row_features(
         .unwrap_or(LLR_FLOOR);
     let lo1 = cs.saturating_sub(1);
     let hi1 = (cs + 1).min(CYCLES - 1);
-    let beside = |k: usize| if k != cs && t.valid[k] { lc[k] } else { LLR_FLOOR };
+    let beside = |k: usize| {
+        if k != cs && t.valid[k] {
+            lc[k]
+        } else {
+            LLR_FLOOR
+        }
+    };
     let n6 = nj.min(TOP_SUBSET);
     let n_top6 = (0..n6).filter(|&j| pres(cs, j)).count();
     let n_all = (0..nj).filter(|&j| pres(cs, j)).count();
@@ -898,7 +902,10 @@ fn mass_model(
     let (ms1_sd, ms1_src) = match raw_ms1_sd {
         Some(s) => (
             s,
-            format!("from {} confident ions, offset {ms1_offset:+.2} ppm", ms1_errs.len()),
+            format!(
+                "from {} confident ions, offset {ms1_offset:+.2} ppm",
+                ms1_errs.len()
+            ),
         ),
         None => (geo.ms1_ppm / PRESENT_PER_SPREAD, "fallback".to_string()),
     };
@@ -1034,9 +1041,7 @@ pub(crate) fn extract(
         };
         let p = crate::dia::joint::pilot(&inp);
         let ms1_per_cycle = run_ms1.and_then(|m1| {
-            let ms1_rt: Vec<f64> = (0..m1.len())
-                .map(|i| m1.rt(i) / SECS_PER_MIN)
-                .collect();
+            let ms1_rt: Vec<f64> = (0..m1.len()).map(|i| m1.rt(i) / SECS_PER_MIN).collect();
             let window_rt: Vec<&[f64]> = wins.iter().map(|(_, w)| w.rt.as_slice()).collect();
             geometry::ms1_scans_per_cycle(&window_rt, &ms1_rt)
         });
@@ -1336,12 +1341,18 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             .iter()
             .zip(&p2.cols)
             .chain(crate::dia::joint::COLUMNS.iter().zip(&p2.joint))
-            .chain(p2.mobility.iter().flat_map(|c| mobility::COLUMNS.iter().zip(c.iter())))
+            .chain(
+                p2.mobility
+                    .iter()
+                    .flat_map(|c| mobility::COLUMNS.iter().zip(c.iter())),
+            )
             .map(|(n, v)| (n.to_string(), keep.iter().map(|&i| v[i]).collect()))
             .chain(noms.iter().any(|n| n.xfer).then(|| {
                 (
                     XFER_COLUMN.to_string(),
-                    keep.iter().map(|&i| f32::from(u8::from(noms[i].xfer))).collect(),
+                    keep.iter()
+                        .map(|&i| f32::from(u8::from(noms[i].xfer)))
+                        .collect(),
                 )
             }))
             .collect(),
@@ -1353,9 +1364,17 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
             for &i in &keep {
                 match p2.quant[i].ions.filter(|_| !noms[i].decoy) {
                     Some(ions) => q.push_row((0..usize::from(ions.n)).map(|j| {
-                        let (mz, pred) = noms[i].ions.get(j).copied().unwrap_or((f64::NAN, f32::NAN));
+                        let (mz, pred) =
+                            noms[i].ions.get(j).copied().unwrap_or((f64::NAN, f32::NAN));
                         let own = p2.quant[i].ion_own.map_or(f32::NAN, |o| o[j]);
-                        (ions.area[j], ions.background[j], ions.corr[j], mz, pred, own)
+                        (
+                            ions.area[j],
+                            ions.background[j],
+                            ions.corr[j],
+                            mz,
+                            pred,
+                            own,
+                        )
                     })),
                     None => q.push_row(std::iter::empty()),
                 }

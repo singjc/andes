@@ -98,8 +98,7 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                     tops.push((idx, rt));
                     excess.push(learn_margin.and_then(|tol_ppm| {
                         let z = f64::from(p.charge_used);
-                        let mz = prepared.candidate_peptide(idx).mass() / z
-                            + model::mass::PROTON;
+                        let mz = prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
                         prepared.dia_ms1_mobility_excess(s, mz, tol_ppm)
                     }));
                     labels.push(search::tdc::ScoredLabel {
@@ -367,7 +366,10 @@ impl FragmentErrorMeasurer {
         let mut result = search::fragments::error::measure_on_queues(prepared, &sample, &queues);
         if prepared.params.dia
             && prepared.scorer.recentres_fragments()
-            && matches!(result, Err(search::fragments::error::NotMeasured::TooFewPsms { .. }))
+            && matches!(
+                result,
+                Err(search::fragments::error::NotMeasured::TooFewPsms { .. })
+            )
         {
             let wide = mid_mass_sample(&refs, DIA_OFFSET_SCAN_SPECTRA);
             if let Some(m) = measure_dia_offset_scan(prepared, &wide, index_span_da) {
@@ -457,7 +459,10 @@ fn trial_fragment_model(offset_ppm: f64) -> scoring_crate::psm::FragmentErrorMod
 pub(super) fn trial_fragment_offsets(window_ppm: f64) -> (f64, Vec<f64>) {
     let step = trial_fragment_model(0.0).feature_tolerance_ppm();
     let steps = (window_ppm / step).floor() as i32;
-    (step, (-steps..=steps).map(|k| f64::from(k) * step).collect())
+    (
+        step,
+        (-steps..=steps).map(|k| f64::from(k) * step).collect(),
+    )
 }
 
 /// The fragment error of a DIA run whose masses sit too far off for the plain measurement: the

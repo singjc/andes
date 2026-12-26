@@ -1,4 +1,6 @@
-use scoring_crate::features::fragment::{extract_frag_features, FRAG_FEATURE_NAMES, N_FRAG_FEATURES};
+use scoring_crate::features::fragment::{
+    extract_frag_features, FRAG_FEATURE_NAMES, N_FRAG_FEATURES,
+};
 use scoring_crate::psm::ions::predict_by_ions;
 use scoring_crate::psm::spectrum::ScoredSpectrum;
 use scoring_crate::RankScorer;
@@ -126,7 +128,10 @@ mod tests {
             charge: 2,
         };
         let ds = build_frag_dataset(&[row], &scorer);
-        assert_eq!(ds.n_features, scoring_crate::features::fragment::N_FRAG_FEATURES);
+        assert_eq!(
+            ds.n_features,
+            scoring_crate::features::fragment::N_FRAG_FEATURES
+        );
         assert!(
             ds.y.len() >= 2,
             "at least the 2 placed ions matched, got {}",

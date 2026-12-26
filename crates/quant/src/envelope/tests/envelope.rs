@@ -226,8 +226,7 @@ fn the_apex_of_a_noisy_peak_is_found_from_an_anchor_on_its_flank() {
         gaussian_width_s: Some(8.0 * 0.5 * SIGMA_S),
         ..params()
     };
-    let f =
-        quantify_envelope(&index, &target(94.0), MONO, &smoothed, SEARCH).expect("feature");
+    let f = quantify_envelope(&index, &target(94.0), MONO, &smoothed, SEARCH).expect("feature");
     assert!((f.apex_rt - 100.0).abs() <= 2.0, "{f:?}");
     assert!(f.rt_start <= 93.0 && f.rt_stop >= 107.0, "{f:?}");
     let expected = gaussian_area(HEIGHT);
@@ -325,7 +324,12 @@ fn a_peak_of_one_scan_gives_no_feature() {
     let mut spike: Vec<(f64, f32)> = ENVELOPE
         .iter()
         .enumerate()
-        .map(|(k, e)| (MONO + k as f64 * ISOTOPE / f64::from(CHARGE), (HEIGHT * e) as f32))
+        .map(|(k, e)| {
+            (
+                MONO + k as f64 * ISOTOPE / f64::from(CHARGE),
+                (HEIGHT * e) as f32,
+            )
+        })
         .collect();
     spike.extend([(400.0, 50.0), (1500.0, 50.0)]);
     spike.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -347,13 +351,24 @@ fn a_weak_feature_is_integrated_as_widely_as_a_strong_one() {
     let a = quantify_envelope(&strong, &t, MONO, &params(), SEARCH).expect("feature");
     let b = quantify_envelope(&weak, &t, MONO, &params(), SEARCH).expect("feature");
     assert_eq!((a.rt_start, a.rt_stop), (b.rt_start, b.rt_stop));
-    assert!((a.rt_stop - a.apex_rt - BOUND_PEAK_SDS * SIGMA_S).abs() <= 1.0, "{a:?}");
-    assert!((a.area / b.area - 1000.0).abs() / 1000.0 < 0.05, "{} vs {}", a.area, b.area);
+    assert!(
+        (a.rt_stop - a.apex_rt - BOUND_PEAK_SDS * SIGMA_S).abs() <= 1.0,
+        "{a:?}"
+    );
+    assert!(
+        (a.area / b.area - 1000.0).abs() / 1000.0 < 0.05,
+        "{} vs {}",
+        a.area,
+        b.area
+    );
 }
 
 #[test]
 fn a_neighbouring_peak_ends_the_integration_at_the_valley() {
-    let index = run(&[pattern(100.0, HEIGHT), pattern(100.0 + 4.0 * SIGMA_S, HEIGHT)]);
+    let index = run(&[
+        pattern(100.0, HEIGHT),
+        pattern(100.0 + 4.0 * SIGMA_S, HEIGHT),
+    ]);
     let wide = PeakSearch {
         peak_sd_s: 2.0 * SIGMA_S,
         ..SEARCH
@@ -466,7 +481,10 @@ fn the_detection_curve_is_recovered_from_its_counts() {
     );
     assert!((d.dropout - 0.03).abs() < 0.01, "{d:?}");
     let strong = d.log_missed(1e6);
-    assert!(strong.is_finite() && (strong - d.dropout.ln()).abs() < 0.01, "{strong}");
+    assert!(
+        strong.is_finite() && (strong - d.dropout.ln()).abs() < 0.01,
+        "{strong}"
+    );
     let mut twice = counts.clone();
     twice.merge(&counts);
     assert_eq!(twice.recorded[30], 2 * counts.recorded[30]);
@@ -600,10 +618,21 @@ fn the_pattern_is_checked_on_the_recorded_areas_and_the_quantity_restores_the_fl
     let f = quantify_envelope(&index, &target(100.0), MONO, &params(), exact).expect("feature");
     let recorded: f64 = f.isotope_areas.iter().sum();
     let truth = gaussian_area(height) * 0.98;
-    assert!(recorded < 0.8 * truth, "the recorded areas lose the flanks: {recorded} vs {truth}");
-    assert!((f.area - truth).abs() / truth < 0.1, "{} vs {truth}", f.area);
+    assert!(
+        recorded < 0.8 * truth,
+        "the recorded areas lose the flanks: {recorded} vs {truth}"
+    );
+    assert!(
+        (f.area - truth).abs() / truth < 0.1,
+        "{} vs {truth}",
+        f.area
+    );
     let of_recorded = cosine(&f.isotope_areas, &ENVELOPE);
-    assert!((f64::from(f.cosine) - of_recorded).abs() < 1e-6, "{} vs {of_recorded}", f.cosine);
+    assert!(
+        (f64::from(f.cosine) - of_recorded).abs() < 1e-6,
+        "{} vs {of_recorded}",
+        f.cosine
+    );
     assert!(
         f.cosine < 0.99,
         "the weak isotopes were never recorded, unlike the envelope fit: {}",

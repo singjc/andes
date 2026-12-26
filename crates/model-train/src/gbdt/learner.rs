@@ -204,7 +204,11 @@ mod tests {
         let cold = short.fit(&view, None, 7).unwrap();
         short.score(&cold, &refs, &mut got);
         gbdt_direct_cold(&ds, &params(), &rows, &mut want);
-        assert_eq!(bits(&got), bits(&want), "warm_rounds leaves a cold fit alone");
+        assert_eq!(
+            bits(&got),
+            bits(&want),
+            "warm_rounds leaves a cold fit alone"
+        );
     }
 
     #[test]

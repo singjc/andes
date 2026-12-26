@@ -44,7 +44,10 @@ fn sentences(f: &MethodsFacts) -> Vec<Vec<Part>> {
         )),
     ]];
     if !f.fixed_mods.is_empty() {
-        out.push(vec![text(format!("Fixed modifications: {}.", f.fixed_mods.join(", ")))]);
+        out.push(vec![text(format!(
+            "Fixed modifications: {}.",
+            f.fixed_mods.join(", ")
+        ))]);
     }
     if !f.variable_mods.is_empty() {
         out.push(vec![text(format!(
@@ -58,9 +61,9 @@ fn sentences(f: &MethodsFacts) -> Vec<Vec<Part>> {
         text("."),
     ]);
     if f.rescored {
-        let cut = f
-            .psm_fdr
-            .map_or_else(String::new, |q| format!(" and filtered at {q} PSM-level FDR"));
+        let cut = f.psm_fdr.map_or_else(String::new, |q| {
+            format!(" and filtered at {q} PSM-level FDR")
+        });
         out.push(vec![
             text("PSMs were rescored with Percolator "),
             Part::Cite("kall2007_percolator"),

@@ -66,7 +66,8 @@ fn project_args(
     let m = cmd
         .try_get_matches_from(argv)
         .map_err(|e| format!("project {project}: {e}"))?;
-    let mut q = QuantFinalizeArgs::from_arg_matches(&m).map_err(|e| format!("project {project}: {e}"))?;
+    let mut q =
+        QuantFinalizeArgs::from_arg_matches(&m).map_err(|e| format!("project {project}: {e}"))?;
     let [target, decoy] = cohort_files(root, g, project);
     q.database = Some(a.database.clone());
     q.proteins = a.proteins.clone();

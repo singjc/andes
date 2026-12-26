@@ -34,8 +34,14 @@ fn methods_numbers_citations_in_order() {
     let at = |m: &str| text.find(m).unwrap_or_else(|| panic!("no {m} in {text}"));
     assert!(at("[1]") < at("[2]") && at("[2]") < at("[3]") && at("[3]") < at("[4]"));
     assert!(!text.contains("[cite"), "{text}");
-    assert!(text.contains("Percolator [3] and filtered at 0.01 PSM-level FDR."), "{text}");
-    assert!(text.contains("Fixed modifications: Carbamidomethyl (C)."), "{text}");
+    assert!(
+        text.contains("Percolator [3] and filtered at 0.01 PSM-level FDR."),
+        "{text}"
+    );
+    assert!(
+        text.contains("Fixed modifications: Carbamidomethyl (C)."),
+        "{text}"
+    );
     assert_eq!(keys.len(), 4);
 }
 
@@ -44,7 +50,10 @@ fn methods_skips_empty_mod_lists() {
     let variable = vec!["Oxidation (M)".to_string()];
     let (text, _) = methods_paragraph(&facts(&[], &variable, false));
     assert!(!text.contains("Fixed modifications:"), "{text}");
-    assert!(text.contains("Variable modifications: Oxidation (M)."), "{text}");
+    assert!(
+        text.contains("Variable modifications: Oxidation (M)."),
+        "{text}"
+    );
 }
 
 #[test]
@@ -52,8 +61,19 @@ fn every_methods_key_is_in_the_registry() {
     let (_, keys) = methods_paragraph(&facts(&[], &[], true));
     let refs = references(&keys);
     assert_eq!(refs.len(), 4);
-    assert!(refs.iter().all(|r| r.text != "unknown citation key"), "{refs:?}");
-    assert!(refs[0].text.starts_with("Kim S, Pevzner PA (2014). "), "{:?}", refs[0]);
-    assert!(refs[0].text.ends_with("doi:10.1038/ncomms6277"), "{:?}", refs[0]);
+    assert!(
+        refs.iter().all(|r| r.text != "unknown citation key"),
+        "{refs:?}"
+    );
+    assert!(
+        refs[0].text.starts_with("Kim S, Pevzner PA (2014). "),
+        "{:?}",
+        refs[0]
+    );
+    assert!(
+        refs[0].text.ends_with("doi:10.1038/ncomms6277"),
+        "{:?}",
+        refs[0]
+    );
     assert_eq!(references(&["no_such_key"])[0].text, "unknown citation key");
 }

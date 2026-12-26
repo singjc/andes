@@ -139,7 +139,10 @@ pub(super) fn run_columns(
     let mut present: Vec<f64> = vals.iter().flatten().copied().collect();
     let fill = median_mut(&mut present, Even::Mean).unwrap_or(0.0);
     let err = vals.iter().map(|v| v.unwrap_or(fill) as f32).collect();
-    let missing = vals.iter().map(|v| f32::from(u8::from(v.is_none()))).collect();
+    let missing = vals
+        .iter()
+        .map(|v| f32::from(u8::from(v.is_none())))
+        .collect();
     (err, missing)
 }
 
@@ -261,7 +264,9 @@ pub(super) fn place_siblings(
     let ms1 = ms1.filter(|(m, _, _)| m.has_mobility());
     let mut nominated: HashMap<&str, (f64, f64)> = HashMap::new();
     for n in noms.iter().filter(|n| !n.xfer && n.apex_rt.is_finite()) {
-        let e = nominated.entry(&*n.peptide).or_insert((f64::NEG_INFINITY, n.apex_rt));
+        let e = nominated
+            .entry(&*n.peptide)
+            .or_insert((f64::NEG_INFINITY, n.apex_rt));
         if n.dia_llr > e.0 {
             *e = (n.dia_llr, n.apex_rt);
         }

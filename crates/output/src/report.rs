@@ -168,13 +168,21 @@ impl RunReport {
                 |b| format!("{} bytes", thousands(b as usize)),
             );
             s.push_str(&format!("  {:<role_w$}  {}  ({size})\n", f.role, f.path));
-            s.push_str(&format!("  {:<role_w$}  {}\n", "", checksum_text(&f.sha256)));
+            s.push_str(&format!(
+                "  {:<role_w$}  {}\n",
+                "",
+                checksum_text(&f.sha256)
+            ));
         }
     }
 
     fn render_params(&self, s: &mut String) {
         header(s, "Parameters");
-        let set: Vec<&ParamRow> = self.params.iter().filter(|p| p.source != "default").collect();
+        let set: Vec<&ParamRow> = self
+            .params
+            .iter()
+            .filter(|p| p.source != "default")
+            .collect();
         let id_w = set.iter().map(|p| p.id.len()).max().unwrap_or(0);
         for p in &set {
             s.push_str(&format!("  {:<id_w$}  {}  ({})\n", p.id, p.value, p.source));
@@ -188,7 +196,13 @@ impl RunReport {
 
     fn render_stages(&self, s: &mut String) {
         header(s, "Stages");
-        let name_w = self.stages.iter().map(|r| r.name.len()).max().unwrap_or(0).max("stage".len());
+        let name_w = self
+            .stages
+            .iter()
+            .map(|r| r.name.len())
+            .max()
+            .unwrap_or(0)
+            .max("stage".len());
         s.push_str(&format!(
             "  {:<name_w$}  {:>10}  peak memory (process, so far)\n",
             "stage", "wall"
@@ -231,19 +245,29 @@ impl RunReport {
     fn rows(&self) -> Vec<Row> {
         let mut rows = Vec::new();
         for f in &self.inputs {
-            rows.push(Row::new("input", &f.path, &checksum_text(&f.sha256))
-                .source(&f.role)
-                .number(f.bytes.map(|b| b as f64)));
+            rows.push(
+                Row::new("input", &f.path, &checksum_text(&f.sha256))
+                    .source(&f.role)
+                    .number(f.bytes.map(|b| b as f64)),
+            );
         }
         for p in &self.params {
-            rows.push(Row::new("parameter", &p.id, &p.value).source(&p.source).number(p.number));
+            rows.push(
+                Row::new("parameter", &p.id, &p.value)
+                    .source(&p.source)
+                    .number(p.number),
+            );
         }
         for r in &self.stages {
-            rows.push(Row::new("stage_seconds", &r.name, &format!("{:.2} s", r.seconds))
-                .number(Some(r.seconds)));
+            rows.push(
+                Row::new("stage_seconds", &r.name, &format!("{:.2} s", r.seconds))
+                    .number(Some(r.seconds)),
+            );
             let peak = r.peak_rss_bytes.map_or_else(|| "-".to_string(), gb);
-            rows.push(Row::new("stage_peak_rss_bytes", &r.name, &peak)
-                .number(r.peak_rss_bytes.map(|b| b as f64)));
+            rows.push(
+                Row::new("stage_peak_rss_bytes", &r.name, &peak)
+                    .number(r.peak_rss_bytes.map(|b| b as f64)),
+            );
         }
         for c in &self.counts {
             let mut row = Row::new("count", &c.what, &thousands(c.n)).number(Some(c.n as f64));
@@ -286,8 +310,12 @@ impl RunReport {
             Arc::new(StringArray::from(
                 rows.iter().map(|r| r.source.as_deref()).collect::<Vec<_>>(),
             )),
-            Arc::new(Float64Array::from(rows.iter().map(|r| r.number).collect::<Vec<_>>())),
-            Arc::new(Float64Array::from(rows.iter().map(|r| r.fdr).collect::<Vec<_>>())),
+            Arc::new(Float64Array::from(
+                rows.iter().map(|r| r.number).collect::<Vec<_>>(),
+            )),
+            Arc::new(Float64Array::from(
+                rows.iter().map(|r| r.fdr).collect::<Vec<_>>(),
+            )),
         ];
         let batch = RecordBatch::try_new(schema.clone(), columns).map_err(|e| e.to_string());
         write_table(path, &RUN_REPORT, RUN_REPORT.version, schema, [batch], &[])

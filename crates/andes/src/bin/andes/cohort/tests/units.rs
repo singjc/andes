@@ -481,7 +481,10 @@ fn dataset(projects: &[(&str, &str, &[&str])]) -> (tempfile::TempDir, Plan) {
 
 #[test]
 fn dataset_tmt_chain() {
-    let (_t, p) = dataset(&[("G", GLOBAL, &["g1.raw", "g2.raw"]), ("P", PHOSPHO, &["p1.raw"])]);
+    let (_t, p) = dataset(&[
+        ("G", GLOBAL, &["g1.raw", "g2.raw"]),
+        ("P", PHOSPHO, &["p1.raw"]),
+    ]);
     assert_eq!(
         ids(&p),
         [
@@ -496,11 +499,18 @@ fn dataset_tmt_chain() {
     );
     assert_eq!(unit(&p, "rescore:tmt.G").needs, ["search:g1", "search:g2"]);
     assert_eq!(unit(&p, "rescore:tmt.P").needs, ["search:p1"]);
-    assert_eq!(unit(&p, "cohort-fdr:tmt").needs, ["rescore:tmt.G", "rescore:tmt.P"]);
+    assert_eq!(
+        unit(&p, "cohort-fdr:tmt").needs,
+        ["rescore:tmt.G", "rescore:tmt.P"]
+    );
     assert_eq!(unit(&p, "tmt-finalize:tmt").needs, ["cohort-fdr:tmt"]);
     let has = |id: &str, f: &str| {
         let u = unit(&p, id);
-        assert!(u.outputs.contains(&PathBuf::from(f)), "{id}: {f} not in {:?}", u.outputs);
+        assert!(
+            u.outputs.contains(&PathBuf::from(f)),
+            "{id}: {f} not in {:?}",
+            u.outputs
+        );
     };
     for f in ["G.target.psms.txt", "G.decoy.psms.txt", "G.weights.txt"] {
         has("rescore:tmt.G", &format!("groups/tmt/G/{f}"));
@@ -531,7 +541,8 @@ fn dataset_tmt_chain() {
 
 #[test]
 fn markers_of_the_two_modes_do_not_collide() {
-    let projects: &[(&str, &str, &[&str])] = &[("G", GLOBAL, &["g1.raw"]), ("P", PHOSPHO, &["p1.raw"])];
+    let projects: &[(&str, &str, &[&str])] =
+        &[("G", GLOBAL, &["g1.raw"]), ("P", PHOSPHO, &["p1.raw"])];
     let (_t, d) = dataset(projects);
     let (_u, pooled) = crate::cohort::tests::tmt_projects(projects, "");
     let markers: Vec<PathBuf> = d
@@ -542,7 +553,12 @@ fn markers_of_the_two_modes_do_not_collide() {
         .collect();
     for a in &markers {
         for b in &markers {
-            assert!(a == b || !b.starts_with(a), "{} is a folder of {}", a.display(), b.display());
+            assert!(
+                a == b || !b.starts_with(a),
+                "{} is a folder of {}",
+                a.display(),
+                b.display()
+            );
         }
     }
 }
@@ -550,9 +566,21 @@ fn markers_of_the_two_modes_do_not_collide() {
 #[test]
 fn the_evidence_of_dataset_fdr_takes_the_modifications_of_the_proteome_projects() {
     let (_t, p) = dataset(&[
-        ("G1", r#"fixed_mods: "Carbamidomethyl (C), TMTpro (N-term), TMTpro (K)", variable_mods: "Oxidation (M)""#, &["g1.raw"]),
-        ("G2", r#"fixed_mods: "Carbamidomethyl (C), iTRAQ4plex (N-term), iTRAQ4plex (K)", variable_mods: "Oxidation (M)""#, &["g2.raw"]),
-        ("P", r#"fixed_mods: "Carbamidomethyl (C), TMT6plex (K)", variable_mods: "Phospho (STY)""#, &["p1.raw"]),
+        (
+            "G1",
+            r#"fixed_mods: "Carbamidomethyl (C), TMTpro (N-term), TMTpro (K)", variable_mods: "Oxidation (M)""#,
+            &["g1.raw"],
+        ),
+        (
+            "G2",
+            r#"fixed_mods: "Carbamidomethyl (C), iTRAQ4plex (N-term), iTRAQ4plex (K)", variable_mods: "Oxidation (M)""#,
+            &["g2.raw"],
+        ),
+        (
+            "P",
+            r#"fixed_mods: "Carbamidomethyl (C), TMT6plex (K)", variable_mods: "Phospho (STY)""#,
+            &["p1.raw"],
+        ),
     ]);
     let u = unit(&p, "tmt-finalize:tmt");
     assert_eq!(
@@ -569,7 +597,10 @@ fn the_evidence_of_dataset_fdr_takes_the_modifications_of_the_proteome_projects(
 #[cfg(unix)]
 #[test]
 fn dataset_rescore_memory_is_per_project() {
-    let (t, p) = dataset(&[("G", GLOBAL, &["g1.raw", "g2.raw"]), ("P", PHOSPHO, &["p1.raw"])]);
+    let (t, p) = dataset(&[
+        ("G", GLOBAL, &["g1.raw", "g2.raw"]),
+        ("P", PHOSPHO, &["p1.raw"]),
+    ]);
     let d = std::fs::canonicalize(t.path()).unwrap();
     let gib: u64 = 1 << 30;
     for f in ["g1.raw", "g2.raw"] {

@@ -1,10 +1,10 @@
 use rayon::prelude::*;
 
+use crate::candidates::records::IndexRecord;
 use crate::candidates::{
     expand_base_record_bounded, for_each_record_form_masses_bounded, record_may_have_forms_in,
     Candidate, FormWalkTables,
 };
-use crate::candidates::records::IndexRecord;
 use crate::index::SearchIndex;
 use crate::params::SearchParams;
 use crate::precursor::calibration::observed_neutral_mass;
@@ -36,7 +36,7 @@ const VOTE_PARTITION_BITS: u32 = 12;
 
 /// Most that [`crowded_depth`] may multiply the configured retrieval depth by, so a crowded
 /// window cannot grow the per-spectrum candidate list without bound.
-const CROWDED_DEPTH_CAP: usize = 8;
+pub const CROWDED_DEPTH_CAP: usize = 8;
 
 thread_local! {
     static VOTE_BUF: std::cell::RefCell<VoteBuffers> = const {
@@ -1129,7 +1129,13 @@ mod select_top_k_tests {
         for round in 0..200 {
             let n = (next() % 300) as usize;
             let base: Vec<(u32, u16, f32)> = (0..n)
-                .map(|i| (i as u32 * 7 % 1009, (next() % 12) as u16 + 3, (next() % 50) as f32))
+                .map(|i| {
+                    (
+                        i as u32 * 7 % 1009,
+                        (next() % 12) as u16 + 3,
+                        (next() % 50) as f32,
+                    )
+                })
                 .collect();
             let pen = |id: u32| -((id % 13) as f64) * 0.75;
             let keep = |id: u32| !id.is_multiple_of(5);
@@ -1386,7 +1392,11 @@ mod crowded_depth_tests {
         // and the crowded one has six, so only the crowded one grows past the configured depth.
         let sparse = sel(&[10, 4, 3, 3, 3, 3]);
         let crowded = sel(&[10, 9, 8, 7, 6, 5, 4, 3]);
-        assert_eq!(crowded_depth(&sparse, 2, Some(0.5)), 2, "floored at the base");
+        assert_eq!(
+            crowded_depth(&sparse, 2, Some(0.5)),
+            2,
+            "floored at the base"
+        );
         assert_eq!(crowded_depth(&crowded, 2, Some(0.5)), 6);
     }
 

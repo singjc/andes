@@ -102,9 +102,8 @@ fn read_mbr(path: &Path) -> (Vec<String>, MbrRows) {
 fn same_mbr_tables(a: &Path, b: &Path) -> bool {
     let with = |p: &Path, s: &str| PathBuf::from(format!("{}{s}", p.display()));
     let rows = |p: &Path| output::mbr::read_mbr_parquet(&with(p, ".mbr.parquet")).unwrap();
-    let val = |p: &Path| {
-        output::mbr::read_mbr_validation(&with(p, ".mbr_validation.parquet")).unwrap()
-    };
+    let val =
+        |p: &Path| output::mbr::read_mbr_validation(&with(p, ".mbr_validation.parquet")).unwrap();
     rows(a) == rows(b) && val(a) == val(b)
 }
 
@@ -169,8 +168,16 @@ fn stand_in_results(pin: &Path, pep: &str) {
     }
     let stem = pin.file_stem().unwrap().to_string_lossy();
     let dir = pin.parent().unwrap();
-    std::fs::write(dir.join(format!("{stem}.percolator.target.psms.txt")), targets).unwrap();
-    std::fs::write(dir.join(format!("{stem}.percolator.decoy.psms.txt")), decoys).unwrap();
+    std::fs::write(
+        dir.join(format!("{stem}.percolator.target.psms.txt")),
+        targets,
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join(format!("{stem}.percolator.decoy.psms.txt")),
+        decoys,
+    )
+    .unwrap();
 }
 
 /// Searches the three runs into `<dir>/s.pin` and the quant directory `<dir>/q` (returned),
@@ -309,7 +316,10 @@ fn stages_transfer_the_untriggered_peptide() {
     assert!(qpx.join("quantms.feature.parquet").is_file());
     assert!(qpx.join("quantms.pg.parquet").is_file());
     let (pg_total, feature_total, quantified, labels) = pg_quant::totals(&qpx, false);
-    assert!(quantified > 0, "the finalize pg view carries protein quantities");
+    assert!(
+        quantified > 0,
+        "the finalize pg view carries protein quantities"
+    );
     assert_eq!(labels, ["LFQ"]);
     assert!(
         (pg_total - feature_total).abs() <= 1e-4 * feature_total.max(1.0),

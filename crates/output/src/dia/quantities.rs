@@ -79,7 +79,9 @@ pub fn write_dia_quant(
         let cols: Vec<ArrayRef> = vec![
             Arc::new(StringArray::from_iter_values(r.iter().map(|x| &x.filename))),
             Arc::new(StringArray::from_iter_values(r.iter().map(|x| &x.peptide))),
-            Arc::new(UInt8Array::from(r.iter().map(|x| x.charge).collect::<Vec<_>>())),
+            Arc::new(UInt8Array::from(
+                r.iter().map(|x| x.charge).collect::<Vec<_>>(),
+            )),
             Arc::new(StringArray::from_iter_values(r.iter().map(|x| &x.proteins))),
             Arc::new(StringArray::from_iter_values(r.iter().map(|x| {
                 if x.transfer {
@@ -88,7 +90,9 @@ pub fn write_dia_quant(
                     EVIDENCE_IDENTIFIED
                 }
             }))),
-            Arc::new(Float64Array::from(r.iter().map(|x| x.q_value).collect::<Vec<_>>())),
+            Arc::new(Float64Array::from(
+                r.iter().map(|x| x.q_value).collect::<Vec<_>>(),
+            )),
             f(&|x| x.quantity),
             f(&|x| x.quantity_frag),
             f(&|x| x.quantity_ms1),
@@ -111,7 +115,11 @@ pub fn read_dia_quant(path: &Path) -> Result<Vec<DiaQuantRow>, String> {
         .and_then(|kv| kv.iter().find(|k| k.key == TABLE.key))
         .and_then(|k| k.value.clone())
         .ok_or_else(|| format!("{}: not a {}", path.display(), TABLE.what))?;
-    let major: u32 = version.split('.').next().and_then(|m| m.parse().ok()).unwrap_or(0);
+    let major: u32 = version
+        .split('.')
+        .next()
+        .and_then(|m| m.parse().ok())
+        .unwrap_or(0);
     if major != DIA_QUANT_SCHEMA_MAJOR {
         return Err(format!(
             "{}: {} schema {version}, this andes reads {DIA_QUANT_SCHEMA_MAJOR}.x",
@@ -119,20 +127,46 @@ pub fn read_dia_quant(path: &Path) -> Result<Vec<DiaQuantRow>, String> {
             TABLE.what
         ));
     }
-    let reader = builder.with_batch_size(BATCH_ROWS).build().map_err(|e| err(&e))?;
+    let reader = builder
+        .with_batch_size(BATCH_ROWS)
+        .build()
+        .map_err(|e| err(&e))?;
     let mut out = Vec::new();
     for b in reader {
         let b = b.map_err(|e| err(&e))?;
-        let bad = |n: &str| format!("{}: column {n} is missing or has the wrong type", path.display());
+        let bad = |n: &str| {
+            format!(
+                "{}: column {n} is missing or has the wrong type",
+                path.display()
+            )
+        };
         let get = |n: &str| b.column_by_name(n).map(|c| c.as_any());
-        let s = |n: &str| get(n).and_then(|c| c.downcast_ref::<StringArray>()).ok_or_else(|| bad(n));
-        let d = |n: &str| get(n).and_then(|c| c.downcast_ref::<Float64Array>()).ok_or_else(|| bad(n));
-        let (file, pep, prot, ev) = (s("filename")?, s("peptide")?, s("proteins")?, s("evidence_type")?);
+        let s = |n: &str| {
+            get(n)
+                .and_then(|c| c.downcast_ref::<StringArray>())
+                .ok_or_else(|| bad(n))
+        };
+        let d = |n: &str| {
+            get(n)
+                .and_then(|c| c.downcast_ref::<Float64Array>())
+                .ok_or_else(|| bad(n))
+        };
+        let (file, pep, prot, ev) = (
+            s("filename")?,
+            s("peptide")?,
+            s("proteins")?,
+            s("evidence_type")?,
+        );
         let charge = get("charge")
             .and_then(|c| c.downcast_ref::<UInt8Array>())
             .ok_or_else(|| bad("charge"))?;
         let q = d("q_value")?;
-        let (qd, qf, qm, qn) = (d("quantity")?, d("quantity_frag")?, d("quantity_ms1")?, d("quantity_normalized")?);
+        let (qd, qf, qm, qn) = (
+            d("quantity")?,
+            d("quantity_frag")?,
+            d("quantity_ms1")?,
+            d("quantity_normalized")?,
+        );
         let opt = |a: &Float64Array, i: usize| a.is_valid(i).then(|| a.value(i));
         for i in 0..b.num_rows() {
             out.push(DiaQuantRow {
@@ -186,24 +220,52 @@ mod tests {
                 quantity_normalized: None,
             },
         ];
-        write_dia_quant(&p, &rows, &[("andes.dia_quant.default", "quantity_frag".to_string())]).unwrap();
+        write_dia_quant(
+            &p,
+            &rows,
+            &[("andes.dia_quant.default", "quantity_frag".to_string())],
+        )
+        .unwrap();
         let f = File::open(&p).unwrap();
         let b = ParquetRecordBatchReaderBuilder::try_new(f).unwrap();
-        let kv = b.metadata().file_metadata().key_value_metadata().unwrap().clone();
+        let kv = b
+            .metadata()
+            .file_metadata()
+            .key_value_metadata()
+            .unwrap()
+            .clone();
         let get = |k: &str| kv.iter().find(|x| x.key == k).and_then(|x| x.value.clone());
         assert_eq!(get("andes.dia_quant.schema").as_deref(), Some("1.0"));
-        assert_eq!(get("andes.dia_quant.default").as_deref(), Some("quantity_frag"));
-        let names: Vec<String> = b.schema().fields().iter().map(|f| f.name().clone()).collect();
+        assert_eq!(
+            get("andes.dia_quant.default").as_deref(),
+            Some("quantity_frag")
+        );
+        let names: Vec<String> = b
+            .schema()
+            .fields()
+            .iter()
+            .map(|f| f.name().clone())
+            .collect();
         assert_eq!(
             names,
             [
-                "filename", "peptide", "charge", "proteins", "evidence_type", "q_value", "quantity",
-                "quantity_frag", "quantity_ms1", "quantity_normalized"
+                "filename",
+                "peptide",
+                "charge",
+                "proteins",
+                "evidence_type",
+                "q_value",
+                "quantity",
+                "quantity_frag",
+                "quantity_ms1",
+                "quantity_normalized"
             ]
         );
         assert_eq!(read_dia_quant(&p).unwrap(), rows);
         let other = dir.path().join("pass2.parquet");
         crate::dia::pass2::write_pass2(&other, &Default::default()).unwrap();
-        assert!(read_dia_quant(&other).unwrap_err().contains("not a DIA quantity table"));
+        assert!(read_dia_quant(&other)
+            .unwrap_err()
+            .contains("not a DIA quantity table"));
     }
 }

@@ -249,10 +249,7 @@ fn data_files_are_found_under_data_dir_by_name() {
     assert_eq!(file("B.r2").stage_as, "B.r2.d.zip");
     assert_eq!(p.output_dir, d.join("out"));
     assert_eq!(file("B.r2").dir, Path::new("runs/B.r2"));
-    assert_eq!(
-        p.groups[0].dir,
-        Path::new("groups").join(&p.groups[0].name)
-    );
+    assert_eq!(p.groups[0].dir, Path::new("groups").join(&p.groups[0].name));
     assert!(p.groups[0]
         .inputs
         .contains(&PathBuf::from("runs/A.r1/A.r1.xl.tsv")));
@@ -536,10 +533,7 @@ fn dia_errors(e: &[String]) -> Vec<&String> {
 fn dia_sdrf_is_a_planning_error() {
     let t = tempfile::tempdir().unwrap();
     let d = &std::fs::canonicalize(t.path()).unwrap();
-    let text = sdrf_acquired(&[(
-        "r1.raw",
-        "NT=Data-independent acquisition;AC=PRIDE:0000450",
-    )]);
+    let text = sdrf_acquired(&[("r1.raw", "NT=Data-independent acquisition;AC=PRIDE:0000450")]);
     let e = plan_errors(d, &text, &["r1.raw"]);
     let dia = dia_errors(&e);
     assert_eq!(dia.len(), 1, "{e:?}");
@@ -550,7 +544,11 @@ fn dia_sdrf_is_a_planning_error() {
 fn dia_pasef_and_swath_sdrfs_are_a_planning_error() {
     let t = tempfile::tempdir().unwrap();
     let d = &std::fs::canonicalize(t.path()).unwrap();
-    for method in ["NT=diaPASEF;AC=PRIDE:0000650", "NT=SWATH MS;AC=PRIDE:0000447", "SWATH-MS"] {
+    for method in [
+        "NT=diaPASEF;AC=PRIDE:0000650",
+        "NT=SWATH MS;AC=PRIDE:0000447",
+        "SWATH-MS",
+    ] {
         let e = plan_errors(d, &sdrf_acquired(&[("r1.raw", method)]), &["r1.raw"]);
         assert_eq!(dia_errors(&e).len(), 1, "{method}: {e:?}");
     }
@@ -663,7 +661,11 @@ fn dia_config_is_a_planning_error() {
     write(d, "r2.raw", "spectra");
     let c = cfg("search: {dia: true}\ncohort:\n  sdrfs:\n    - {project: A, sdrf: a.sdrf.tsv}\n");
     let e = plan(&c, d).unwrap_err().errors;
-    assert_eq!(dia_errors(&e).len(), 1, "one error for a project of two parts: {e:?}");
+    assert_eq!(
+        dia_errors(&e).len(),
+        1,
+        "one error for a project of two parts: {e:?}"
+    );
 }
 
 #[test]
@@ -880,14 +882,16 @@ pub(super) fn tmt_projects(
     for (p, search, files) in projects {
         let rows: Vec<(&str, &str, &str)> = files.iter().map(|f| (*f, "10 ppm", "")).collect();
         let name = format!("{p}.sdrf.tsv");
-        write(d, &name, &sdrf(&rows).replace("label free sample", "TMT126"));
+        write(
+            d,
+            &name,
+            &sdrf(&rows).replace("label free sample", "TMT126"),
+        );
         for f in *files {
             write(d, f, "spectra");
         }
         yaml.push_str(&format!("    - {{project: {p}, sdrf: {name}}}\n"));
-        overrides.push_str(&format!(
-            "    - {{project: {p}, search: {{{search}}}}}\n"
-        ));
+        overrides.push_str(&format!("    - {{project: {p}, search: {{{search}}}}}\n"));
     }
     yaml.push_str(&overrides);
     yaml.push_str(extra);
@@ -898,19 +902,28 @@ pub(super) fn tmt_projects(
 #[test]
 fn dataset_fdr_is_planned_with_its_candidate_pool() {
     let (_t, p) = tmt_projects(
-        &[("G", r#"variable_mods: "Oxidation (M)""#, &["g1.raw"]), ("P", r#"variable_mods: "Phospho (STY)""#, &["p1.raw"])],
+        &[
+            ("G", r#"variable_mods: "Oxidation (M)""#, &["g1.raw"]),
+            ("P", r#"variable_mods: "Phospho (STY)""#, &["p1.raw"]),
+        ],
         "  fdr: dataset\n  candidate_fdr: 0.04\n",
     );
     let p = p.unwrap();
     assert_eq!(p.fdr, FdrMode::Dataset);
     assert_eq!(p.candidate_fdr, 0.04);
-    assert_eq!(p.groups[0].stages, ["rescore", "cohort-fdr", "tmt-finalize"]);
+    assert_eq!(
+        p.groups[0].stages,
+        ["rescore", "cohort-fdr", "tmt-finalize"]
+    );
 }
 
 #[test]
 fn pooled_is_the_default_and_unchanged() {
     let (_t, p) = tmt_projects(
-        &[("G", r#"variable_mods: "Oxidation (M)""#, &["g1.raw"]), ("P", r#"variable_mods: "Phospho (STY)""#, &["p1.raw"])],
+        &[
+            ("G", r#"variable_mods: "Oxidation (M)""#, &["g1.raw"]),
+            ("P", r#"variable_mods: "Phospho (STY)""#, &["p1.raw"]),
+        ],
         "",
     );
     let p = p.unwrap();
@@ -921,12 +934,15 @@ fn pooled_is_the_default_and_unchanged() {
 
 #[test]
 fn dataset_fdr_needs_a_global_project_and_tmt_groups() {
-    let (_t, p) = tmt_projects(&[("P", r#"variable_mods: "Phospho (STY)""#, &["p1.raw"])], "  fdr: dataset\n");
+    let (_t, p) = tmt_projects(
+        &[("P", r#"variable_mods: "Phospho (STY)""#, &["p1.raw"])],
+        "  fdr: dataset\n",
+    );
     let e = p.unwrap_err();
     assert!(
-        e.errors
-            .iter()
-            .any(|m| m.contains("needs at least one proteome (global) project") && m.contains("tmt")),
+        e.errors.iter().any(
+            |m| m.contains("needs at least one proteome (global) project") && m.contains("tmt")
+        ),
         "{:?}",
         e.errors
     );
@@ -937,7 +953,9 @@ fn dataset_fdr_needs_a_global_project_and_tmt_groups() {
     let c = cfg("cohort:\n  fdr: dataset\n  sdrfs:\n    - {project: A, sdrf: a.sdrf.tsv}\n");
     let e = plan(&c, d).unwrap_err();
     assert!(
-        e.errors.iter().any(|m| m.contains("group lfq") && m.contains("fdr: dataset")),
+        e.errors
+            .iter()
+            .any(|m| m.contains("group lfq") && m.contains("fdr: dataset")),
         "{:?}",
         e.errors
     );

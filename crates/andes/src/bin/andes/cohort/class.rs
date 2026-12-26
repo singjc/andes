@@ -91,7 +91,11 @@ pub fn class_of(mods: &ProjectMods, over: Option<FractionClass>) -> Result<Fract
         [c] => Ok(*c),
         _ => Err(format!(
             "{}: two fraction classes; set cohort.overrides class",
-            found.iter().map(|c| c.name()).collect::<Vec<_>>().join(" and ")
+            found
+                .iter()
+                .map(|c| c.name())
+                .collect::<Vec<_>>()
+                .join(" and ")
         )),
     }
 }
