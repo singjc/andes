@@ -15,7 +15,9 @@
 #         says is too tight for timsTOF MS1); the -n<N> suffix sets --top-n N, which in DIA also
 #         raises the re-rank pool the fragment index keeps per spectrum (default 100); the -k<N>
 #         suffix sets --fragment-index-top-k N, the candidates the fragment-ion index returns per
-#         spectrum (default 100), which also raises the DIA re-rank pool to N.
+#         spectrum (default 100), which also raises the DIA re-rank pool to N; the -r<PCT> suffix
+#         sets --fragment-index-vote-ratio PCT/100, which lets retrieval go deeper in a crowded
+#         spectrum than in a sparse one.
 #   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
 #   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
 # Everything else is bench96.sbatch's andes arm unchanged: 96 CPUs and 96 threads in every step,
@@ -49,8 +51,13 @@ case $DS in
 esac
 for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
 case $TOOL in
-  *-k[0-9]*) TOPK=${TOOL##*-k}; IDXK=(--fragment-index-top-k $TOPK); TOOL_K=${TOOL%-k*} ;;
-  *) TOPK=0; IDXK=(); TOOL_K=$TOOL ;;
+  *-r[0-9]*) RPCT=${TOOL##*-r}; RATIO=(--fragment-index-vote-ratio "0.$RPCT"); TOOL_R=${TOOL%-r*} ;;
+  *) RPCT=0; RATIO=(); TOOL_R=$TOOL ;;
+esac
+case $RPCT in ''|*[!0-9]*) echo "bad vote ratio in $TOOL"; exit 2 ;; esac
+case $TOOL_R in
+  *-k[0-9]*) TOPK=${TOOL_R##*-k}; IDXK=(--fragment-index-top-k $TOPK); TOOL_K=${TOOL_R%-k*} ;;
+  *) TOPK=0; IDXK=(); TOOL_K=$TOOL_R ;;
 esac
 case $TOPK in ''|*[!0-9]*) echo "bad index top-k in $TOOL"; exit 2 ;; esac
 case $TOOL_K in
@@ -81,8 +88,8 @@ SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
@@ -96,7 +103,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do

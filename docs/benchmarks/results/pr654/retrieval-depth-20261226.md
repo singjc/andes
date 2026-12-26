@@ -46,6 +46,9 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 | CI-exploris | main-ms1 | 100 | 48,578 | 1.02 % | 130.5 | 54.1 |
 | CI-exploris | retr-ms1-k300 | 300 | 48,305 (-0.6 %) | 1.04 % | 196.5 | 80.3 |
 | CI-exploris | DIA-NN 2.7.0 | n/a | 53,520 | 0.28 % | 19.3 | 26.5 |
+| CI-astral | main-ms1 | 100 | 204,050 | 0.96 % | 197.3 | 118.0 |
+| CI-astral | retr-ms1-k300 | 300 | 204,764 (+0.3 %) | 1.00 % | 249.3 | 128.3 |
+| CI-astral | DIA-NN 2.7.0 | n/a | 215,086 | 0.24 % | 39.1 | 43.0 |
 
 On D8a at one mobility slice, depth 300 buys 27 % more precursors at **exactly the same measured
 FDP** (0.95 %), and depth 1000 buys 39.5 % at a slightly worse one (1.08 %). This is the first
@@ -90,12 +93,17 @@ precursors out of the never-scored set, and 4,122 of them all the way to the 1 %
 that are still invisible say depth 300 does not finish the job, which is consistent with depth 1000
 still gaining at one slice.
 
-## Orbitrap: flat, and therefore pure cost
+## Orbitrap: flat on both classes, and therefore pure cost
 
-CI-exploris (six Exploris runs, 60 cm, the same HYE entrapment FASTA) is flat: 48,578 against 48,305
-at matched FDP, a 0.6 % loss inside noise, for 50 % more wall time and 48 % more memory. That is the
-crowding explanation holding on the other instrument class: an Orbitrap DIA window is not crowded
-enough for the depth cap to bind, so raising it buys nothing and costs time.
+| Set | Instrument | Depth 100 | Depth 300 | Change | Extra wall time |
+|---|---|---|---|---|---|
+| CI-exploris | Orbitrap Exploris, 6 runs | 48,578 | 48,305 | -0.6 % | +50 % |
+| CI-astral | Orbitrap Astral, 6 runs | 204,050 | 204,764 | +0.3 % | +26 % |
+
+Both are inside noise. That is the crowding explanation holding on the other instrument class: an
+Orbitrap DIA window is not crowded enough for the depth cap to bind, so raising it buys nothing and
+costs time. Note that CI-astral already identifies 204,050 precursors per run at depth 100, so this
+is not a case of andes being starved of candidates in general.
 
 This settles the shape of any default. A global depth of 300 would pay on every diaPASEF set and tax
 every Orbitrap run. The depth has to follow the spectrum.
@@ -118,20 +126,19 @@ more wall time and reaches 68 to 178 GB, so a 400 GB node still holds it but a s
 
 ## Still open
 
-CI-exploris and CI-astral (Orbitrap) are measured at depth 300 against same-commit baselines (jobs
-61690617, 61690618, 61733969, 61733971), and they decide whether this can become a default rather
-than a diaPASEF switch. Per-run counts at a nominal 1 % q look flat there, which is what a crowding
-explanation predicts for an Orbitrap window, but that is not a matched-FDP number yet.
-
 Commit `95d9c5e3` on the same branch adds `--fragment-index-vote-ratio`, which makes the depth
 follow the spectrum instead of the build: retrieval returns every candidate whose matched-ion count
 is at least that share of the spectrum's best, floored at the configured depth and capped at eight
-times it. It is off by default and not measured yet. The reason to prefer it is in this table: the
-right depth is 300 or more where a window is crowded and 100 where it is not, and a build-time
-constant cannot know which it is looking at.
+times it. Built as slot `retr2` (binary `fee786b5a52948d1...`, lint and tests clean) and measured at
+ratio 0.50 on D8a at one slice, D6 at eight slices and CI-exploris (jobs 61790337, 61790338,
+61790339). The question it has to answer is whether one rule gets the diaPASEF gain and the Orbitrap
+cost at the same time. The reason to prefer it is in the tables above: the right depth is 300 or more
+where a window is crowded and 100 where it is not, and a build-time constant cannot know which it is
+looking at.
 
 ## Jobs
 
-Build 61679627 (slot `retr`). Benchmark 61680430 (retr-ms1-k300 D8a), 61680431 (retr-ms1-k1000 D8a),
-61680432 (retr-ms8-k300 D8a), 61680433 (retr-ms1-k300 D6). Grading 61688113, 61689080, 61689713 into
+Builds 61679627 (slot `retr`, commit `06bf126f`) and 61788542 (slot `retr2`, commit `95d9c5e3`).
+Benchmark 61680430 to 61680433, 61690615 to 61690618, 61733969, 61733971, 61790337 to 61790339.
+Grading 61688113, 61689080, 61689713, 61742976, 61778200, 61787223, 61798577, into
 `r96/eval/retr/`.
