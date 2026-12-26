@@ -60,25 +60,50 @@ struct Invocation {
     args: Vec<String>,
 }
 
+/// The `--rescore-model` of an engine argument list (`percolator` without one) and the
+/// arguments without it, as redeem-scoring's Percolator command line takes them.
 fn model_from_args(args: &[String]) -> (&str, Vec<String>) {
     let mut model = "percolator";
     let mut clean = Vec::with_capacity(args.len());
-    let mut skip = false;
-    for arg in args {
-        if skip {
-            model = arg;
-            skip = false;
-        } else if arg == "--rescore-model" {
-            skip = true;
-        } else if let Some(value) = arg.strip_prefix("--rescore-model=") {
-            model = value;
-        } else {
-            clean.push(arg.clone());
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match (arg.as_str(), it.as_slice().first()) {
+            ("--rescore-model", Some(m)) => {
+                model = m;
+                it.next();
+            }
+            _ => clean.push(arg.clone()),
         }
     }
     (model, clean)
 }
 
+/// The per-PSM scores a learner's main pass wrote at its `--weights` path, in PIN order: a
+/// static pass on the same PIN scores with them, as Percolator's static pass reuses its weights.
+fn sidecar_scores(pin: &redeem_scoring::Pin, path: &Path) -> Result<Vec<f64>, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|e| format!("reading learner score sidecar {}: {e}", path.display()))?;
+    let mut scores = HashMap::new();
+    for line in text.lines() {
+        let (id, score) = line.split_once('\t').unwrap_or((line, ""));
+        let score = score
+            .parse::<f64>()
+            .map_err(|e| format!("invalid learner score sidecar value for {id:?}: {e}"))?;
+        scores.insert(id, score);
+    }
+    (0..pin.meta.len())
+        .map(|i| {
+            let id = pin.text(i)?.psm_id;
+            scores
+                .get(id.as_str())
+                .copied()
+                .ok_or_else(|| format!("learner score sidecar is missing PSMId {id:?}"))
+        })
+        .collect()
+}
+
+/// Runs the engine: Percolator's SVM for `percolator`, otherwise the redeem-learners model,
+/// whose main pass writes its scores at `--weights` for the static passes to reuse.
 fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), String> {
     let (model, clean) = model_from_args(args);
     if model == "percolator" {
@@ -89,51 +114,21 @@ fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), S
             let path = cfg
                 .init_weights
                 .as_ref()
-                .ok_or_else(|| "learner static pass requires a score sidecar".to_string())?;
-            let text = std::fs::read_to_string(path)
-                .map_err(|e| format!("reading learner score sidecar {}: {e}", path.display()))?;
-            let mut scores = std::collections::HashMap::new();
-            for line in text.lines() {
-                let Some((id, score)) = line.split_once('\t') else {
-                    continue;
-                };
-                scores.insert(
-                    id,
-                    score.parse::<f64>().map_err(|e| {
-                        format!("invalid learner score sidecar value for {id:?}: {e}")
-                    })?,
-                );
-            }
-            let mut out = Vec::with_capacity(pin.meta.len());
-            for i in 0..pin.meta.len() {
-                let id = pin.text(i)?.psm_id;
-                out.push(
-                    *scores
-                        .get(id.as_str())
-                        .ok_or_else(|| format!("learner score sidecar is missing PSMId {id:?}"))?,
-                );
-            }
-            return Ok(out);
+                .ok_or("a learner static pass needs --init-weights")?;
+            return sidecar_scores(pin, path);
         }
-        let scored = redeem_learners::rescore_with(
-            pin,
-            model,
-            &serde_json::Value::Null,
-            &redeem_scoring::RescoreConfig {
-                selection_fdr: cfg.selection_fdr,
-                iterations: 10,
-                seed: cfg.seed,
-                reset: false,
-            },
-        )?;
+        let config = redeem_scoring::RescoreConfig {
+            selection_fdr: cfg.selection_fdr,
+            iterations: 10,
+            seed: cfg.seed,
+            reset: false,
+        };
+        let scored = redeem_learners::rescore_with(pin, model, &serde_json::Value::Null, &config)?;
         let scores: Vec<f64> = scored.score.into_iter().map(f64::from).collect();
         if let Some(path) = &cfg.weights {
             let mut sidecar = String::new();
             for (i, score) in scores.iter().enumerate() {
-                sidecar.push_str(&pin.text(i)?.psm_id);
-                sidecar.push('\t');
-                sidecar.push_str(&score.to_string());
-                sidecar.push('\n');
+                sidecar.push_str(&format!("{}\t{score}\n", pin.text(i)?.psm_id));
             }
             std::fs::write(path, sidecar)
                 .map_err(|e| format!("writing learner score sidecar {}: {e}", path.display()))?;
@@ -181,16 +176,9 @@ pub enum PercolatorError {
         column: &'static str,
         header: String,
     },
-    MalformedRow {
-        line: String,
-    },
-    NonFiniteScore {
-        column: &'static str,
-        value: String,
-    },
-    DuplicatePsmId {
-        psm_id: String,
-    },
+    MalformedRow { line: String },
+    NonFiniteScore { column: &'static str, value: String },
+    DuplicatePsmId { psm_id: String },
 }
 
 impl std::fmt::Display for PercolatorError {

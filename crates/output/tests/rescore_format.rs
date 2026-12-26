@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 fn data(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../rescore/tests/data")
+        .join("tests/data")
         .join(name)
 }
 

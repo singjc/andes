@@ -17,9 +17,9 @@ use std::time::Instant;
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
 
-/// The crates of this workspace, by the first segment of their module path. Other crates
-/// (tract, rustls, ureq, ...) log their own internals at info level, so only their
-/// warnings and errors reach the andes log.
+/// The crates of this workspace and its rescoring engine (redeem_scoring), by the first
+/// segment of their module path. Other crates (tract, rustls, ureq, ...) log their own
+/// internals at info level, so only their warnings and errors reach the andes log.
 const OWN_CRATES: &[&str] = &[
     "andes",
     "xl",
@@ -30,7 +30,7 @@ const OWN_CRATES: &[&str] = &[
     "model_train",
     "onnx_infer",
     "output",
-    "rescore",
+    "redeem_scoring",
     "quant",
     "scoring",
     "search",
@@ -165,9 +165,9 @@ mod tests {
     }
 
     #[test]
-    fn every_workspace_crate_is_an_own_crate() {
+    fn every_workspace_crate_and_the_rescoring_engine_are_own_crates() {
         let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let mut names = Vec::new();
+        let mut names = vec!["redeem_scoring".to_string()];
         for entry in std::fs::read_dir(&crates).expect("read crates/") {
             let manifest = entry.expect("crate dir").path().join("Cargo.toml");
             let Ok(text) = std::fs::read_to_string(&manifest) else {

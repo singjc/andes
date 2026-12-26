@@ -313,6 +313,18 @@ pub(crate) fn parse_uniprot_evidence(s: &str) -> Result<input::EvidenceLevel, St
     })
 }
 
+pub(crate) fn parse_rescore_model(s: &str) -> Result<String, String> {
+    let names: Vec<&str> = super::RESCORE_MODELS.iter().map(|(n, _)| *n).collect();
+    if names.contains(&s) {
+        Ok(s.to_string())
+    } else {
+        Err(format!(
+            "unknown --rescore-model '{s}' (expected {})",
+            names.join("/")
+        ))
+    }
+}
+
 pub(super) fn parse_transfer_models(s: &str) -> Result<usize, String> {
     match s.parse::<usize>() {
         Ok(n) if (1..=64).contains(&n) => Ok(n),

@@ -9,7 +9,6 @@
 /crates/onnx-infer/ @ypriverol
 /crates/output/ @ypriverol
 /crates/quant/ @ypriverol
-/crates/rescore/ @ypriverol
 /crates/scoring/ @ypriverol
 /crates/search/ @ypriverol
 /crates/xl/ @ypriverol

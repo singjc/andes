@@ -1,2 +1,2 @@
-crates/rescore/tests/data/** -text
+crates/output/tests/data/svm_ref.pin -text
 crates/input/shim/lib/*.dll binary

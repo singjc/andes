@@ -11,7 +11,8 @@ use search::PrecursorCalMode;
 
 use super::flags::{
     parse_decoy_strategy, parse_enzyme_list, parse_fixed_mods, parse_open_fdr, parse_plex,
-    parse_precursor_cal, parse_uniprot_evidence, parse_variable_mods, EnzymeSpecificity,
+    parse_precursor_cal, parse_rescore_model, parse_uniprot_evidence, parse_variable_mods,
+    EnzymeSpecificity,
     EthcdActivationFlag, FragmentIndexFlag, Fragmentation, GlycoCoreFlag, GlycoSpeciesFlag, Listed,
     ModList, OpenFdrMode, PrecursorMonoFlag, PredictorBackend, Protocol, ScoreFlag, TmtUnmix,
     XlSet,
@@ -21,7 +22,7 @@ use super::{
     DECOY_STRATEGIES, DEFAULT_DECOY_STRATEGY, DEFAULT_FDR, ENZYMES, EVIDENCE_LEVELS, H_DATABASE,
     H_FDR, H_GLYCO, H_IO, H_ISOBARIC, H_LABEL, H_LFQ, H_MODES, H_PREDICTION, H_QUANT, H_RESCORING,
     H_RUNTIME, H_SEARCH, OPEN_FDR_MODES, PLEXES, PRECURSOR_CAL_MODES, PREDICTORS,
-    PROTEOFORM_FDR_FLOOR,
+    PROTEOFORM_FDR_FLOOR, RESCORE_MODELS,
 };
 use crate::cli::parse::{
     parse_charge_range, parse_isotope_error_range, parse_non_negative,
@@ -680,15 +681,21 @@ pub(crate) struct SearchArgs {
     #[arg(long, value_name = "DIR", help_heading = H_QUANT)]
     pub(crate) quant_dir: Option<PathBuf>,
 
-    /// Rescoring model. The default `percolator` is the native Percolator SVM. `svm` is the
-    /// generic fixed-C SVM, while `lda`, `gbdt` and `mlp` select the corresponding learner.
-    /// The PSM score column contains the learner score; q-values and PEPs still come from the
-    /// Percolator target-decoy and PEP path.
-    #[arg(long, value_name = "MODEL", default_value = "percolator", value_parser = ["percolator", "svm", "lda", "gbdt", "mlp"], help_heading = H_RESCORING)]
+    /// Rescoring model that scores each PSM before target-decoy competition
+    ///
+    /// The default is Percolator's semi-supervised linear SVM. The others come from
+    /// redeem-learners and train with the same cross-validation folds and selection FDR; the
+    /// PSM score column holds their score, and the q-values and PEPs come from the same
+    /// target-decoy competition and PEP fit as Percolator's.
+    #[arg(long, value_name = "MODEL", default_value = "percolator", hide_short_help = true,
+          value_parser = Listed::new(RESCORE_MODELS, parse_rescore_model),
+          help_heading = H_RESCORING)]
     pub(crate) rescore_model: String,
 
-    /// Seed of the native rescoring learner, used for reproducible cross-validation.
-    #[arg(long, default_value_t = 42, hide = true, help_heading = H_RESCORING)]
+    /// Seed of the rescoring engine's cross-validation folds and training, as Percolator's
+    /// --seed, to measure how much the q-values depend on the seed
+    #[arg(long, value_name = "N", default_value_t = 42, hide = true, help_heading = H_RESCORING,
+          value_parser = clap::value_parser!(u64).range(1..=output::PERCOLATOR_MAX_SEED))]
     pub(crate) rescore_seed: u64,
 
     /// Memory cap of the native Percolator engine in GB: PIN features, PSM texts, normalised training rows and score buffers spill to --temp-dir so the engine stays within it; each PSM's metadata and working memory (about 93 bytes a PSM) always stay in memory and are charged to it, and a cap too small for them stops with the smallest cap that fits [default: what the PIN needs to stay in memory, at most 16 GB and at most the memory free to the job or machine less a margin]

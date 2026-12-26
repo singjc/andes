@@ -481,12 +481,12 @@ applies where it matters. Without `--rescore` the near-copy CSMs stay in `inter`
 separate decision.
 
 **Open: the engine.** One model is seed-unstable because of how the engine joins its three
-cross-validation folds. It (`crates/rescore/src/merge.rs`) rescales each fold so that the fold's
+cross-validation folds. It (`percolator/merge.rs` in redeem-scoring) rescales each fold so that the fold's
 lowest score at q < 1 % (counting the decoys of all classes) becomes 0 and its median decoy −1;
 with about 1,600–8,000 rows per fold (a third of the 4,719–23,889 CSMs a model trains on) that
 point is the fold's first decoy, so folds get very different scales (`bev_dsbu_qe` at seed 2:
 weights 0.42 and 1.06 on the same feature in two folds). And when the trained model finds fewer
-test positives than its starting direction, the engine (`crates/rescore/src/cv.rs`) keeps that
+test positives than its starting direction, the engine (`percolator/cv.rs` in redeem-scoring) keeps that
 direction, one feature chosen per fold: 7 of 55 intra and 15 of 55 inter fits at seeds 1–5. The
 mean of 10 averages these effects out but does not remove them. Scaling each fold by its decoy
 quantiles instead, offline with the same models (recorded, not reproducible from the

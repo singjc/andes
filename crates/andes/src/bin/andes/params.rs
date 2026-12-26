@@ -236,6 +236,8 @@ pub const PARAMS: &[ParamSpec] = &[
     with_example(row("protein_fdr", Section::Rescoring, "protein_fdr", Unit::Fraction, Some("0..1"), Unset::Off, None), "0.01"),
     row("rescore", Section::Rescoring, "enabled", Unit::None, None, Unset::Off, None),
     with_example(row("rescore_memory_gb", Section::Rescoring, "memory_gb", Unit::Gb, Some(">= 1"), Unset::Auto("what the PIN needs to stay in memory, at most 16 GB and at most the memory free to the job or machine less a margin"), None), "16"),
+    with_example(row("rescore_model", Section::Rescoring, "model", Unit::None, None, Unset::ClapDefault, None), "gbdt"),
+    row("rescore_seed", Section::Rescoring, "seed", Unit::Count, Some(">= 1"), Unset::ClapDefault, None),
     with_example(row("pep", Section::Rescoring, "pep", Unit::Fraction, Some("0..1"), Unset::Off, None), "0.05"),
     row("keep_pin", Section::Rescoring, "keep_pin", Unit::None, None, Unset::ClapDefault, None),
     row("predict", Section::Rescoring, "predict", Unit::None, None, Unset::ClapDefault, None),

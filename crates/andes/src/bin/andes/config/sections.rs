@@ -331,6 +331,14 @@ fn apply_rescoring(rescoring: RescoringCfg, c: &mut ConfigApply<'_>) -> Result<(
         rescore_memory_gb,
         rescoring.memory_gb
     );
+    set_parsed!(
+        c,
+        "rescore_model",
+        rescore_model,
+        rescoring.model,
+        crate::cli::parse_rescore_model
+    );
+    set!(c, "rescore_seed", rescore_seed, rescoring.seed);
     if let Some(list) = rescoring.predict {
         if !cli_set(c.m, "predict") {
             c.args.predict = list
@@ -552,6 +560,12 @@ fn check_search_args(args: &SearchArgs) -> Result<(), String> {
     }
     if args.rescore_memory_gb == Some(0) {
         return Err("config: `memory_gb` must be at least 1 (GB)".to_string());
+    }
+    if !(1..=output::PERCOLATOR_MAX_SEED).contains(&args.rescore_seed) {
+        return Err(format!(
+            "config: rescoring `seed` must be 1 to {}",
+            output::PERCOLATOR_MAX_SEED
+        ));
     }
     if let Some(v) = args.proteoform_fdr {
         check_unit_fraction("proteoform_fdr", v)?;

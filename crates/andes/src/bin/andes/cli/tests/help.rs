@@ -64,6 +64,7 @@ const MAIN: &[&str] = &[
 
 const HIDDEN: &[&str] = &[
     "decoy_seed",
+    "rescore_seed",
     "cal_min_spec_keys",
     "max_spectra",
     "no_search_gbdt",

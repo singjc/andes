@@ -109,6 +109,7 @@ rescoring:
   # psm_fdr: 0.01             # --psm-fdr: PSM-level FDR: the q-value threshold of the reported PSMs [default: 0.01]
   # protein_fdr: 0.01         # --protein-fdr: Protein-group q-value threshold of the filtered output [default: none] (example)
   # enabled: false            # --rescore: Rescore the PIN with Percolator and write q-values, PEPs and the PSMs at --psm-fdr
+  # model: percolator         # --rescore-model (advanced): Rescoring model that scores each PSM before target-decoy competition; percolator | svm | lda | gbdt | mlp
   # pep: 0.05                 # --pep (advanced): PEP threshold applied with --psm-fdr: a PSM must pass both [default: none] (example)
   # keep_pin: true            # --keep-pin (advanced): Keep the PIN after rescoring; true | false
   # predict: [rt]             # --predict (advanced): Predicted properties whose features are added to the PIN, comma-separated; rt | ms2 | im | none

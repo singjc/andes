@@ -128,6 +128,8 @@ pub struct RescoringCfg {
     pub pep: Option<f64>,
     pub keep_pin: Option<bool>,
     pub memory_gb: Option<u64>,
+    pub model: Option<String>,
+    pub seed: Option<u64>,
     pub predict: Option<Vec<String>>,
     pub predictor: Option<Vec<String>>,
     pub predictor_models: Option<PathBuf>,

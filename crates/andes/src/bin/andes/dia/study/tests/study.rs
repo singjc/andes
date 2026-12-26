@@ -542,7 +542,7 @@ fn rescore_settings_round_trip() {
     };
     let (n2, a2) = decode_rescore(&encode_rescore(&n, &args)).unwrap();
     assert_eq!(a2, args);
-    assert_eq!(output::describe_engine(&n2), output::describe_engine(&n));
+    assert_eq!(output::describe_engine(&n2, &[]), output::describe_engine(&n, &[]));
     let auto = crate::memory::rescore_memory(None, PathBuf::from("/tmp/x"));
     let stored = encode_rescore(&auto, &args);
     assert!(stored.starts_with("native\nauto\n/tmp/x\n"), "{stored:?}");

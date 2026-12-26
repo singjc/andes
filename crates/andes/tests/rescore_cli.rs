@@ -4,7 +4,7 @@ use std::process::Command;
 
 fn pin() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../rescore/tests/data/svm_ref.pin")
+        .join("../output/tests/data/svm_ref.pin")
         .canonicalize()
         .expect("svm_ref.pin")
 }

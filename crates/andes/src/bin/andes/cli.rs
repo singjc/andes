@@ -21,7 +21,8 @@ pub(crate) use commands::{
 };
 pub(crate) use flags::{
     decoy_strategy_name, parse_decoy_strategy, parse_enum, parse_enzyme_list, parse_fixed_mods,
-    parse_open_fdr, parse_plex, parse_precursor_cal, parse_uniprot_evidence, parse_variable_mods,
+    parse_open_fdr, parse_plex, parse_precursor_cal, parse_rescore_model, parse_uniprot_evidence,
+    parse_variable_mods,
     EnzymeSpecificity, EthcdActivationFlag, FragmentIndexFlag, Fragmentation, GlycoCoreFlag,
     GlycoSpeciesFlag, ModList, OpenFdrMode, PrecursorMonoFlag, PredictorBackend, Protocol,
     ScoreFlag, TmtUnmix, XlSet,
@@ -129,6 +130,16 @@ pub(crate) const PRECURSOR_CAL_MODES: &[(&str, &str)] = &[
     ("off", ""),
     ("auto", "skip the correction when the sample is too small"),
     ("on", ""),
+];
+
+/// The rescoring models of --rescore-model, all scored through the same Percolator target-decoy
+/// and PEP path.
+pub(crate) const RESCORE_MODELS: &[(&str, &str)] = &[
+    ("percolator", "Percolator's semi-supervised linear SVM"),
+    ("svm", "a linear SVM with fixed costs (redeem-learners)"),
+    ("lda", "linear discriminant analysis (redeem-learners)"),
+    ("gbdt", "gradient-boosted trees on an LDA start (redeem-learners)"),
+    ("mlp", "a multilayer perceptron (redeem-learners)"),
 ];
 
 pub(crate) const OPEN_FDR_MODES: &[(&str, &str)] = &[

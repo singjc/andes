@@ -323,3 +323,7 @@ fn rescore_pass1(
         passed,
     })
 }
+
+#[cfg(test)]
+#[path = "tests/rescoring.rs"]
+mod tests;

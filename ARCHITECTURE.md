@@ -132,7 +132,7 @@ runs through `xl_run.rs`, `xl_fdr.rs`; glyco through `glyco_run.rs`.
 | Output | Writer | Notes |
 |---|---|---|
 | PIN | `crates/output/src/pin.rs` | Tab-separated, the rescoring input; one file per search. |
-| Rescoring results | `crates/rescore/src/write.rs` | Percolator-format PSM and decoy result files. |
+| Rescoring results | `redeem_scoring::write_results` (redeem-scoring) | Percolator-format PSM and decoy result files. |
 | QPX `psms`, `proteins`, `search_params`, `protein_groups` | `crates/output/src/qpx.rs` | Parquet files written to the output directory. `protein_groups` is a schema-only placeholder; real protein groups come from `crates/output/src/protein/groups.rs`. |
 | Protein groups | `crates/output/src/protein/groups.rs`, `protein_inference.rs` | `pg_schema()` defines the columns. |
 | Quantification tables | `crates/output/src/quantities.rs` | LFQ, TMT and label tables, each with its own schema key. |
