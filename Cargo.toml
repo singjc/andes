@@ -20,7 +20,13 @@ authors = ["The andes authors"]
 lto = "fat"
 codegen-units = 1
 
+[patch.crates-io]
+# Temporary until redeem-scoring/redeem-learners 0.2.1 publishes run_scored.
+redeem-scoring = { git = "https://github.com/singjc/redeem", branch = "feat/run-scored" }
+redeem-learners = { git = "https://github.com/singjc/redeem", branch = "feat/run-scored" }
+
 [workspace.dependencies]
+
 # Core deps — used across many crates.
 clap = { version = "4.5", features = ["derive"] }
 thiserror = "2.0"

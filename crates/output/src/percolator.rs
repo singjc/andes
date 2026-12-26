@@ -27,19 +27,19 @@ impl PercolatorPsm {
 }
 
 /// The native engine with storage budget `memory`, as the log names it.
-pub fn describe_engine(memory: &rescore::MemLimit) -> String {
+pub fn describe_engine(memory: &redeem_scoring::MemLimit) -> String {
     match memory.sizing {
-        rescore::Sizing::Fixed => format!(
+        redeem_scoring::Sizing::Fixed => format!(
             "native ({:.1} GB in memory, spill to {})",
             memory.bytes as f64 / (1u64 << 30) as f64,
             memory.spill_dir.display()
         ),
-        rescore::Sizing::Cap => format!(
+        redeem_scoring::Sizing::Cap => format!(
             "native (memory capped at {:.1} GB, spill to {})",
             memory.bytes as f64 / (1u64 << 30) as f64,
             memory.spill_dir.display()
         ),
-        rescore::Sizing::FitInput { cap, .. } => format!(
+        redeem_scoring::Sizing::FitInput { cap, .. } => format!(
             "native (memory sized to the PIN, up to {:.1} GB, spill to {})",
             memory.bytes.min(cap) as f64 / (1u64 << 30) as f64,
             memory.spill_dir.display()
@@ -53,9 +53,49 @@ struct Invocation {
     log: String,
 }
 
+fn model_from_args(args: &[String]) -> (&str, Vec<String>) {
+    let mut model = "percolator";
+    let mut clean = Vec::with_capacity(args.len());
+    let mut skip = false;
+    for arg in args {
+        if skip {
+            model = arg;
+            skip = false;
+        } else if arg == "--rescore-model" {
+            skip = true;
+        } else if let Some(value) = arg.strip_prefix("--rescore-model=") {
+            model = value;
+        } else {
+            clean.push(arg.clone());
+        }
+    }
+    (model, clean)
+}
+
+fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), String> {
+    let (model, clean) = model_from_args(args);
+    if model == "percolator" {
+        return redeem_scoring::run(&clean, memory.clone());
+    }
+    redeem_scoring::run_scored(&clean, memory.clone(), move |pin, cfg| {
+        let scored = redeem_learners::rescore_with(
+            pin,
+            model,
+            &serde_json::Value::Null,
+            &redeem_scoring::RescoreConfig {
+                selection_fdr: cfg.selection_fdr,
+                iterations: 10,
+                seed: cfg.seed,
+                reset: false,
+            },
+        )?;
+        Ok(scored.score.into_iter().map(f64::from).collect())
+    })
+}
+
 impl Invocation {
-    fn of_native(args: &[String], memory: &rescore::MemLimit) -> Self {
-        match rescore::run(args, memory.clone()) {
+    fn of_native(args: &[String], memory: &redeem_scoring::MemLimit) -> Self {
+        match run_model(args, memory) {
             Ok(()) => Invocation {
                 success: true,
                 status: "finished".to_string(),
@@ -69,7 +109,7 @@ impl Invocation {
         }
     }
 
-    fn failure(&self, memory: &rescore::MemLimit, tail: usize) -> PercolatorError {
+    fn failure(&self, memory: &redeem_scoring::MemLimit, tail: usize) -> PercolatorError {
         PercolatorError::Run {
             backend: describe_engine(memory),
             status: self.status.clone(),
@@ -260,7 +300,7 @@ fn static_pass_args(
 }
 
 fn run_static_pass(
-    memory: &rescore::MemLimit,
+    memory: &redeem_scoring::MemLimit,
     pin: &Path,
     pass: &ResultPaths,
     weights: &Path,
@@ -276,7 +316,7 @@ fn run_static_pass(
     Invocation::of_native(&args, memory)
 }
 pub fn run_percolator_with_decoys(
-    memory: &rescore::MemLimit,
+    memory: &redeem_scoring::MemLimit,
     pin: &Path,
     extra_args: &[String],
 ) -> Result<(HashMap<String, PercolatorPsm>, HashSet<String>), PercolatorError> {
@@ -294,7 +334,7 @@ pub fn run_percolator_with_decoys(
 }
 
 pub fn run_percolator_pooled(
-    memory: &rescore::MemLimit,
+    memory: &redeem_scoring::MemLimit,
     pin: &Path,
     extra_args: &[String],
 ) -> Result<HashMap<String, PercolatorPsm>, PercolatorError> {
@@ -463,7 +503,7 @@ pub fn apply_per_run_q(
     for rows in runs.values() {
         let is_decoy: Vec<bool> = rows.iter().map(|r| r.2).collect();
         let scores: Vec<f64> = rows.iter().map(|r| r.1).collect();
-        let q = rescore::tdc_q(&scores, &is_decoy, false);
+        let q = redeem_scoring::tdc_q(&scores, &is_decoy, false);
         for ((id, _, decoy), q) in rows.iter().zip(q) {
             if *decoy {
                 decoy_q.insert(id.clone(), q);
@@ -494,7 +534,7 @@ pub fn apply_per_run_q(
 }
 
 fn repair_pep(
-    memory: &rescore::MemLimit,
+    memory: &redeem_scoring::MemLimit,
     pin: &Path,
     main: &ResultPaths,
     extra_args: &[String],
@@ -537,7 +577,7 @@ fn repair_pep(
 pub type RowScores = (HashMap<String, f64>, HashMap<String, f64>);
 
 pub fn score_all_rows(
-    memory: &rescore::MemLimit,
+    memory: &redeem_scoring::MemLimit,
     pin: &Path,
     extra_args: &[String],
 ) -> Result<RowScores, PercolatorError> {

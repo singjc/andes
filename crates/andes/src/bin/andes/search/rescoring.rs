@@ -55,6 +55,9 @@ fn user_args(cli: &Cli) -> Vec<String> {
     if cli.dia {
         crate::dia::default_train_fdr(&mut args);
     }
+    if cli.rescore_model != "percolator" {
+        args.extend(["--rescore-model".to_string(), cli.rescore_model.clone()]);
+    }
     args
 }
 

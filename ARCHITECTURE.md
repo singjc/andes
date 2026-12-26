@@ -21,7 +21,7 @@ flowchart LR
     B --> C[Fragment index and search<br/>search]
     C --> D[Scoring and features<br/>scoring, glyco, xl]
     D --> E[PIN<br/>output]
-    E --> F[Rescore<br/>rescore]
+    E --> F[Rescore<br/>redeem-scoring]
     F --> G[Inference and protein FDR<br/>output]
     F --> H[Quantification and MBR<br/>quant]
     G --> I[Outputs<br/>output]
@@ -37,7 +37,7 @@ Each stage and where it lives:
 | Index and match | `crates/search` | `fragments/index.rs`, `precursor/matching.rs`, `engine.rs` |
 | Features and learned scores | `crates/scoring` | `features/fragment.rs`, `gbdt.rs`, `rt.rs` |
 | PIN | `crates/output` | `pin.rs` |
-| Rescoring | `crates/rescore`, `crates/learn` | `run.rs`, `svm.rs`; `pep.rs`, `tdc.rs` |
+| Rescoring | `redeem-scoring`, `redeem-learners` | Percolator engine and selectable learner models |
 | Protein inference | `crates/output` | `protein_inference.rs` |
 | Site localization (IPF) | `crates/search`, `crates/output`; the algorithm is in onsite (`onsite_core::ipf`) | `ipf.rs` (andes peptides to onsite), `output/src/ipf.rs` (fit, pooling, `ipf.tsv`) |
 | Quantification | `crates/quant` | `xic.rs`, `lfq.rs`, `envelope.rs`, `isobaric.rs`, `library.rs` |
@@ -55,7 +55,7 @@ Each stage and where it lives:
 | `crates/glyco` | Glycan compositions and masses, oxonium evidence, sequons and glycan-first matching. | Run its own FDR; it supplies candidates and features. |
 | `crates/xl` | Cross-linkers, peptide-pair candidates, doublets, cross-link decoys, error control and site roll-up. | Replace the linear search; it extends it. |
 | `crates/learn` | The shared modelling core of the target-decoy learners: memory budgets, feature stores, the normalised training matrix, fold maps, seeds, the cross-fit loop, target-decoy and k-decoy q-values, PEPs. | Know about PINs, spectra or a client's row metadata; it takes plain arrays and stores. |
-| `crates/rescore` | The Percolator algorithm run in process, writing Percolator's result files. | Read spectra or know the search internals; its input is a PIN. |
+| `redeem-scoring` | The Percolator algorithm and result writer, published as the redeem-scoring crate. | Read spectra or know the search internals; its input is a PIN. |
 | `crates/quant` | Chromatogram extraction, alignment, label-free and isobaric intensities, match-between-runs, normalisation. | Change an identification or its q-value. |
 | `crates/output` | PIN, Parquet and QPX writers, atomic writes, protein inference, provenance. | Compute scores; it serialises results other crates produce. |
 | `crates/model-train` | Offline training of the learned models and their stores. | Run during a search. |
@@ -84,9 +84,7 @@ library crates and binary alike.
    `glyco` and `xl` supply their candidate types for glyco and cross-link runs.
 5. **PIN.** `output::write_pin` (`crates/output/src/pin.rs`) writes one row per PSM with the
    features as columns; `psm_feature_values` is the single place the column set is defined.
-6. **Rescore.** `rescore::run` (`crates/rescore/src/run.rs`) trains the semi-supervised model
-   with cross-validation and writes scores, q-values and PEPs as Percolator result files. `output::percolator` reads the
-   results back into `PercolatorPsm` (`crates/output/src/percolator.rs`).
+6. **Rescore.** `redeem_scoring::run` trains the semi-supervised model with cross-validation and writes scores, q-values and PEPs as Percolator result files. `redeem_learners` supplies optional learner models through the same result writer. `output::percolator` reads the results back into `PercolatorPsm` (`crates/output/src/percolator.rs`).
 7. **Inference.** `output::infer_protein_groups` (`crates/output/src/protein/inference.rs`)
    builds `ProteinGroup` values with protein-level q-values.
 8. **Quantification.** `quant` extracts chromatograms (`xic.rs`), aligns runs (`align.rs`),

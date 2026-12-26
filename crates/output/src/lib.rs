@@ -59,7 +59,7 @@ pub use percolator::{
     run_percolator_with_decoys, score_all_rows, PercolatorError, PercolatorPsm, PsmResultReader,
     PsmResultRow, RowScores,
 };
-pub use rescore::{
+pub use redeem_scoring::{
     run as run_native_percolator, MemLimit, Sizing, FOLDS as RESCORE_FOLDS,
     MAX_SEED as PERCOLATOR_MAX_SEED, MIN_FOLD_DECOYS,
 };
