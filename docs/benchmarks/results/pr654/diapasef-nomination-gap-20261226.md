@@ -35,6 +35,11 @@ so this is not a digestion difference.
 Of the 27,475 that andes does score, only 1,100 sit at q <= 0.02 and most sit above q = 0.5, so once
 a row exists it is usually scored badly rather than near the cut.
 
+These counts were re-measured after a reader bug was found in the diagnostic (a row that names two
+proteins carries one tab more than the header, which made pandas treat the first column as an index
+and shift every later column). The eight-slice files hold no such rows, so the numbers here are
+unchanged; the one-slice files do, and any one-slice overlap read before the fix was wrong.
+
 ## This is a nomination hole, not a sensitivity limit
 
 Grouping DIA-NN's precursors by its own reported quantity decile, the share andes never scores falls
