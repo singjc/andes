@@ -18,11 +18,18 @@ d["key"] = list(zip(d["Stripped.Sequence"], d["Precursor.Charge"]))
 d = d.drop_duplicates("key")
 
 a = pd.read_csv(andes, sep="\t", usecols=["charge", "q-value", "peptide"])
+# A large PSM file can make pandas infer `charge` as text in one chunk and as an integer in
+# another, which silently keys every row against nothing. Force both sides to an integer.
+a["charge"] = pd.to_numeric(a["charge"], errors="coerce")
+a = a.dropna(subset=["charge", "peptide"])
+a["charge"] = a["charge"].astype(int)
 strip = lambda p: re.sub(r"\[[^\]]*\]", "", re.sub(r"^.\.|\..$", "", p)).replace("-", "")
 a["key"] = list(zip(a["peptide"].map(strip), a["charge"]))
 best = a.groupby("key")["q-value"].min()
 ident = set(best[best <= 0.01].index)
 scored = set(best.index)
+if not scored:
+    raise SystemExit(f"{andes}: no PSM rows parsed, so the overlap would be meaningless")
 
 
 def group(k):
