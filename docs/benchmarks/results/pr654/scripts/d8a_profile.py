@@ -1,0 +1,49 @@
+"""Profile of DIA-NN's D8a precursors by whether andes scored them.
+
+Groups DIA-NN's q <= 0.01 precursors into shared (andes q <= 0.01), scored-but-not-identified, and
+never-scored, and compares their length, charge and DIA-NN precursor quantity, so that a nomination
+hole can be told apart from a plain sensitivity limit.
+"""
+import re
+import sys
+
+import numpy as np
+import pandas as pd
+
+diann, andes = sys.argv[1], sys.argv[2]
+cols = ["Stripped.Sequence", "Precursor.Charge", "Q.Value", "Precursor.Quantity", "Precursor.Normalised"]
+d = pd.read_parquet(diann, columns=cols)
+d = d[d["Q.Value"] <= 0.01].copy()
+d["key"] = list(zip(d["Stripped.Sequence"], d["Precursor.Charge"]))
+d = d.drop_duplicates("key")
+
+a = pd.read_csv(andes, sep="\t", usecols=["charge", "q-value", "peptide"])
+strip = lambda p: re.sub(r"\[[^\]]*\]", "", re.sub(r"^.\.|\..$", "", p)).replace("-", "")
+a["key"] = list(zip(a["peptide"].map(strip), a["charge"]))
+best = a.groupby("key")["q-value"].min()
+ident = set(best[best <= 0.01].index)
+scored = set(best.index)
+
+
+def group(k):
+    if k in ident:
+        return "shared"
+    return "scored only" if k in scored else "never scored"
+
+
+d["grp"] = d["key"].map(group)
+d["len"] = d["Stripped.Sequence"].str.len()
+d["logq"] = np.log10(d["Precursor.Quantity"].clip(lower=1))
+print(d.groupby("grp").agg(
+    n=("key", "size"),
+    median_len=("len", "median"),
+    frac_short=("len", lambda s: (s <= 9).mean()),
+    median_charge=("Precursor.Charge", "median"),
+    frac_z2=("Precursor.Charge", lambda s: (s == 2).mean()),
+    median_log10_quant=("logq", "median"),
+    q10_log10_quant=("logq", lambda s: s.quantile(0.1)),
+).to_string())
+print()
+print("DIA-NN quantity decile by group (share of each decile that andes never scored):")
+d["dec"] = pd.qcut(d["Precursor.Quantity"].rank(method="first"), 10, labels=False)
+print(d.groupby("dec")["grp"].value_counts(normalize=True).unstack().fillna(0).round(3).to_string())

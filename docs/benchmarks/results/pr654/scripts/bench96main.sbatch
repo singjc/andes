@@ -1,0 +1,104 @@
+#!/bin/bash
+#SBATCH -p standard
+#SBATCH -c 96
+#SBATCH --mem=400G
+#SBATCH --constraint=amd&local_3500g
+#SBATCH -t 7-00:00:00
+# bench96main.sbatch TOOL DS LABEL COMMIT: one andes build on one dataset, with the PR 654 benchmark
+# resources and search space of bench96.sbatch, so a new build's row is comparable with the rows
+# already in r96/eval.
+#   TOOL: output name under r96, "<name>-ms<N>", "<name>-ms<N>-im" or either with a -fim or
+#         -p<PPM> suffix. ms<N> sets --dia-mobility-slices N; the -im suffix adds im to --predict
+#         (diaPASEF ion mobility, needs pass 2, so --predict stays rt,ms2[,im]); the -fim suffix
+#         adds --dia-fragment-mobility, which keeps the 1/K0 of each fragment peak; the -p<PPM>
+#         suffix sets --dia-ms1-tol-ppm PPM (the MS1 gate, default 5, which the option's own help
+#         says is too tight for timsTOF MS1).
+#   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
+#   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
+# Everything else is bench96.sbatch's andes arm unchanged: 96 CPUs and 96 threads in every step,
+# 400 GB, the AMD EPYC 9555 nodes, the dataset's FDRBench entrapment FASTA, trypsin with 1 missed
+# cleavage, length 7-30, charge 2-4, Carbamidomethyl (C) fixed, Oxidation (M) variable, at most 1
+# variable modification, per-run search then quant extract per run then one quant finalize at seed
+# 42, the whole job under GNU time -v.
+set -uo pipefail
+TOOL=$1; DS=$2; LABEL=$3; COMMIT=$4
+P=/nfs/research/juan/singj/opendia/pridebench-20261130; C=/nfs/research/juan/singj/opendia; CI=$C/ci-benchmark
+W=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/2026-12-10_04_test_pr654-multibench
+XR=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/2026-11-12_02_run_experiment-runner
+T=96
+case $DS in
+  D1) FA=$P/fasta/hye_fdrbench.fasta; IN=($P/data/D1/*.d) ;;
+  D2) FA=$P/fasta/hye_fdrbench.fasta; IN=($P/data/D2/*.raw) ;;
+  D3) FA=$P/fasta/hye_fdrbench.fasta; IN=($P/data/D3/*.raw) ;;
+  D4) FA=$P/fasta/human_fdrbench.fasta; IN=($P/data/D4/*.raw) ;;
+  D5) FA=$P/fasta/mouse_fdrbench.fasta; IN=($P/data/D5/*.raw) ;;
+  D6) FA=$P/fasta/hye_fdrbench.fasta
+      IN=($(for z in 200SPD_DIA_075ng_Final 200SPD_DIA_1_5ng 200SPD_DIA_3ng 200SPD_DIA_15ng; do ls -d $P/data/D6/$z/*.d | sort | head -1; done)) ;;
+  D7) FA=$P/fasta/he_fdrbench.fasta; IN=($P/data/D7/*.raw) ;;
+  D8a) FA=$P/fasta/human_fdrbench.fasta; IN=($C/evshare-20261126/data/20210507_TIMS01_LC01_PaSk_SA_HeLa_400ng_diaPASEF_high_speed_A1_1_7546.d) ;;
+  CI-diapasef) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/diapasef/*.d) ;;
+  CI-exploris) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/exploris/*.raw) ;;
+  CI-astral) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/astral/*.raw) ;;
+  PXD015912) FA=$P/fasta/hye_fdrbench.fasta; IN=($W/sciex/PXD015912/*.wiff) ;;
+  PXD002952) FA=$P/fasta/hye_fdrbench.fasta; IN=(/nfs/research/juan/singj/pr654/sciex/PXD002952/mzml/*.mzML) ;;
+  PXD030304) FA=$P/fasta/human_fdrbench.fasta; IN=($W/sciex/PXD030304/*.wiff) ;;
+  *) echo "bad dataset $DS"; exit 2 ;;
+esac
+for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
+case $TOOL in
+  *-p[0-9]*) MS1P=${TOOL##*-p}; GATE=(--dia-ms1-tol-ppm $MS1P); TOOL_GATE=${TOOL%-p*} ;;
+  *) MS1P=5; GATE=(); TOOL_GATE=$TOOL ;;
+esac
+case $MS1P in ''|*[!0-9.]*) echo "bad MS1 ppm in $TOOL"; exit 2 ;; esac
+case $TOOL_GATE in
+  *-fim) FIM=(--dia-fragment-mobility); TOOL_BASE=${TOOL_GATE%-fim} ;;
+  *) FIM=(); TOOL_BASE=$TOOL_GATE ;;
+esac
+case $TOOL_BASE in
+  *-ms*-im) SLICES=${TOOL_BASE##*-ms}; SLICES=${SLICES%-im}; PREDICT=rt,ms2,im ;;
+  *-ms*)    SLICES=${TOOL_BASE##*-ms}; PREDICT=rt,ms2 ;;
+  *) echo "bad tool $TOOL: expected <name>-ms<N>, <name>-ms<N>-im, or either with -fim"; exit 2 ;;
+esac
+case $SLICES in ''|*[!0-9]*) echo "bad slice count in $TOOL"; exit 2 ;; esac
+B=$XR/bin/$LABEL/andes
+[ "$(cat $XR/bin/$LABEL/COMMIT)" = "$COMMIT" ] || { echo "slot $LABEL is not at $COMMIT"; exit 1; }
+R=/nfs/research/juan/singj/pr654/r96
+O=$R/$TOOL/$DS
+SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
+test ! -e $O || { echo "exists $O"; exit 1; }
+mkdir -p $O
+CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P > $O/metadata.txt
+printf '%s\n' "${IN[@]}" > $O/inputs.txt
+echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
+sha256sum $B $FA > $O/hashes.txt
+export DOTNET_ROOT=/homes/pst_prd/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+SPACE=(--enzyme trypsin --max-missed-cleavages 1 --min-length 7 --max-length 30 --charge 2..4
+       --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --max-mods 1)
+cat > $SC/andes_job.sh <<EOF
+set -e
+cd $O
+EOF
+for f in "${IN[@]}"; do
+  r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
+  printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+  echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
+done
+for f in "${IN[@]}"; do
+  r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
+  printf '%q ' $B quant extract --quant-dir $O/q --run "$r" --threads $T >> $SC/andes_job.sh
+  echo "> $O/$r.extract.log 2>&1" >> $SC/andes_job.sh
+done
+printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
+  --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed 42 --threads $T >> $SC/andes_job.sh
+echo "> $O/finalize.log 2>&1" >> $SC/andes_job.sh
+cp $SC/andes_job.sh $O/andes_job.sh
+/usr/bin/time -v -o $O.time bash $SC/andes_job.sh
+rc=$?
+rm -rf $SC
+W_S=$(grep Elapsed $O.time | awk '{print $NF}'); RSS=$(grep "Maximum resident" $O.time | awk '{print $NF}')
+U=$(grep "User time" $O.time | awk '{print $NF}'); S=$(grep "System time" $O.time | awk '{print $NF}')
+echo "$TOOL $DS exit=$rc wall=$W_S maxrss_kb=$RSS user_s=$U sys_s=$S" | tee $O/summary.txt
+exit $rc
