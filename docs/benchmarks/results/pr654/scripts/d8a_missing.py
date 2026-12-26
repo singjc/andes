@@ -15,7 +15,14 @@ d = pd.read_parquet(diann, columns=["Stripped.Sequence", "Precursor.Charge", "Q.
 d = d[d["Q.Value"] <= 0.01]
 dk = set(zip(d["Stripped.Sequence"], d["Precursor.Charge"]))
 
-a = pd.read_csv(andes, sep="\t", usecols=["charge", "q-value", "peptide"])
+# Some rows carry an extra protein field, so `index_col=False` is what stops pandas shifting every
+# later column on those rows and putting protein ids in `peptide`.
+a = pd.read_csv(
+    andes, sep="\t", usecols=["charge", "q-value", "peptide"], index_col=False
+)
+a["charge"] = pd.to_numeric(a["charge"], errors="coerce")
+a = a.dropna(subset=["charge", "peptide"])
+a["charge"] = a["charge"].astype(int)
 strip = lambda p: re.sub(r"\[[^\]]*\]", "", re.sub(r"^.\.|\..$", "", p)).replace("-", "")
 a["seq"] = a["peptide"].map(strip)
 scored = set(zip(a["seq"], a["charge"]))
