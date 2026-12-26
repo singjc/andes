@@ -783,8 +783,8 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         &[read.spread_ppm],
         std::slice::from_ref(&scan_k0),
     );
-    if read.ccs || p2.fim.iter().any(|v| v.is_finite()) {
-        crate::dia::pass2::add_mobility(&noms, &mut p2, &idx, read.ccs);
+    if read.ccs {
+        crate::dia::pass2::add_mobility(&noms, &mut p2, &idx);
     }
     drop(idx);
     drop(spectra);

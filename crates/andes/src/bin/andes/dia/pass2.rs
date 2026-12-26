@@ -323,13 +323,6 @@ pub(crate) struct Pass2 {
     /// The [`mobility::COLUMNS`] (`p2_im_err`, `p2_im_missing`); `None` without a CCS source,
     /// and then the table has no such columns.
     pub(crate) mobility: Option<[Vec<f32>; 2]>,
-    /// Intensity-weighted mean 1/K0 (Vs/cm2) of each row's matched fragments at its apex, and
-    /// their spread. NaN without fragment mobility. [`mobility::add_mobility`] turns them into
-    /// the [`mobility::FRAG_COLUMNS`].
-    pub(crate) fim: Vec<f32>,
-    pub(crate) fim_sd: Vec<f32>,
-    /// The [`mobility::FRAG_COLUMNS`]; `None` when no run kept fragment mobility.
-    pub(crate) frag_mobility: Option<[Vec<f32>; 3]>,
 }
 
 /// Quantities of one row in its run (module doc).
@@ -616,12 +609,6 @@ struct RowFeatures {
     /// Retention times (min) of the quantity window's first and last cycle, on the trace the
     /// quantity was taken from; `None` without a contained peak.
     quant_rt: Option<(f64, f64)>,
-    /// Intensity-weighted mean 1/K0 (Vs/cm2) of the matched fragments at the apex; NaN without
-    /// fragment mobility. Not a column: [`mobility::add_mobility`] turns it into `p2_fim_err`
-    /// once the run knows where the precursor sits in mobility.
-    fim: f64,
-    /// Intensity-weighted spread (Vs/cm2) of the same fragments' 1/K0; NaN with `fim`.
-    fim_sd: f64,
 }
 
 fn pearson(a: &[f64], b: &[f64]) -> f64 {
@@ -794,7 +781,6 @@ fn row_features(
     );
     set(&mut vals, "p2_ok", 1.0);
     set(&mut vals, "p2_llr_max", llr_max);
-    let (fim, fim_sd) = mobility::fragment_mobility(w, n, t, cs);
     RowFeatures {
         vals,
         tr_full,
@@ -805,8 +791,6 @@ fn row_features(
         quant: RowQuant::default(),
         quant_window: None,
         quant_rt: None,
-        fim,
-        fim_sd,
     }
 }
 
@@ -1051,8 +1035,6 @@ pub(crate) fn extract(
     let mut cols = vec![vec![0f32; n]; COLUMNS.len()];
     let mut joint = vec![vec![0f32; n]; crate::dia::joint::COLUMNS.len()];
     let mut quant = vec![RowQuant::default(); n];
-    let mut fim = vec![f32::NAN; n];
-    let mut fim_sd = vec![f32::NAN; n];
     let (_, windows) = crate::dia::windows(spectra, run_ends);
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
     let n_runs = run_ends.len().max(1);
@@ -1278,8 +1260,6 @@ pub(crate) fn extract(
                     c[row] = *v;
                 }
                 quant[row] = f.quant;
-                fim[row] = f.fim as f32;
-                fim_sd[row] = f.fim_sd as f32;
             }
         }
         drop(per_win);
@@ -1310,9 +1290,6 @@ pub(crate) fn extract(
         frag_ppm: run_frag_ppm,
         ms1_window,
         mobility: None,
-        fim,
-        fim_sd,
-        frag_mobility: None,
     }
 }
 
@@ -1402,8 +1379,8 @@ pub(crate) fn run(
         runs.scan_k0,
     );
     let ccs = predictors.has_ccs();
-    if ccs || p2.fim.iter().any(|v| v.is_finite()) {
-        add_mobility(&noms, &mut p2, ms1, ccs);
+    if ccs {
+        add_mobility(&noms, &mut p2, ms1);
     }
     if let Some(out) = nominees_out {
         let t = std::time::Instant::now();
@@ -1452,11 +1429,6 @@ pub(crate) fn to_table(noms: &[Nominee], p2: &Pass2) -> output::dia::pass2::Pass
                 p2.mobility
                     .iter()
                     .flat_map(|c| mobility::COLUMNS.iter().zip(c.iter())),
-            )
-            .chain(
-                p2.frag_mobility
-                    .iter()
-                    .flat_map(|c| mobility::FRAG_COLUMNS.iter().zip(c.iter())),
             )
             .map(|(n, v)| (n.to_string(), keep.iter().map(|&i| v[i]).collect()))
             .chain(noms.iter().any(|n| n.xfer).then(|| {

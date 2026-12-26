@@ -402,11 +402,11 @@ pub(crate) struct SearchArgs {
     /// diaPASEF (.d) only: keep the 1/K0 of each fragment peak
     ///
     /// A DIA window is read as one spectrum, as usual, but each fragment peak also carries the
-    /// intensity-weighted mean 1/K0 of the TIMS scans that built it. Pass 2 then measures how far
-    /// a row's matched fragments sit from the measured 1/K0 of their precursor, as the
-    /// `p2_fim_err`, `p2_fim_missing` and `p2_fim_sd` rescoring columns. This aims at the same
-    /// co-isolation signal as --dia-mobility-slices without the N spectra per window. Ignored for
-    /// mzML, .raw and ddaPASEF.
+    /// intensity-weighted mean 1/K0 of the TIMS scans that built it. Pass 2 then reads each
+    /// fragment in a narrow 1/K0 band around the measured 1/K0 of its own precursor, and falls
+    /// back to the whole window when the band holds no peak. This aims at the same co-isolation
+    /// signal as --dia-mobility-slices without the N spectra per window. Ignored for mzML, .raw
+    /// and ddaPASEF.
     #[arg(long, hide_short_help = true, help_heading = H_MODES)]
     pub(crate) dia_fragment_mobility: bool,
 

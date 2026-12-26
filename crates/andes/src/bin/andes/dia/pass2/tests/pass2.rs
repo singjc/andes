@@ -456,8 +456,6 @@ fn pass2_shared_peak_goes_to_the_higher_llr() {
             quant: RowQuant::default(),
             quant_window: None,
             quant_rt: None,
-            fim: f64::NAN,
-            fim_sd: f64::NAN,
         }
     };
     let mut rows = vec![(0, mk(10.0, (5, 7))), (1, mk(4.0, (5, 7)))];
@@ -564,18 +562,11 @@ fn xfer_column_marks_transferred_rows() {
         frag_ppm: vec![7.0],
         ms1_window: vec![(10.0, 2)],
         mobility: None,
-        fim: vec![f32::NAN; 3],
-        fim_sd: vec![f32::NAN; 3],
-        frag_mobility: None,
     };
     assert!(to_table(&noms, &p2).feature(XFER_COLUMN).is_none());
     assert!(
         to_table(&noms, &p2).feature("p2_im_err").is_none(),
         "no mobility columns without a CCS source"
-    );
-    assert!(
-        to_table(&noms, &p2).feature("p2_fim_err").is_none(),
-        "no fragment mobility columns without fragment mobility"
     );
     noms[2].xfer = true;
     let t = to_table(&noms, &p2);
@@ -616,9 +607,6 @@ fn a_one_run_table_keeps_its_fragment_tolerance_without_rows() {
         frag_ppm: vec![12.5],
         ms1_window: vec![(10.0, 2)],
         mobility: None,
-        fim: vec![f32::NAN; 1],
-        fim_sd: vec![f32::NAN; 1],
-        frag_mobility: None,
     };
     let t = to_table(&noms, &p2);
     assert!(t.is_empty(), "a row without p2_ok is not kept");
@@ -630,9 +618,6 @@ fn a_one_run_table_keeps_its_fragment_tolerance_without_rows() {
         frag_ppm: vec![9.0],
         ms1_window: vec![(10.0, 2)],
         mobility: None,
-        fim: Vec::new(),
-        fim_sd: Vec::new(),
-        frag_mobility: None,
     };
     assert_eq!(to_table(&[], &none).frag_ppm, Some(9.0));
     let two_runs = Pass2 {
@@ -1489,37 +1474,6 @@ fn missing_mobility_rows_get_the_label_blind_median() {
 }
 
 #[test]
-fn fragment_mobility_columns_measure_the_distance_to_the_precursor_mobility() {
-    // 60 confident own targets whose fragments sit 0.004 Vs/cm2 above their precursor, with a
-    // spread of 0.002, then three rows to score: on the offset, far from it, and without a value.
-    let mut fim: Vec<f64> = (0..60)
-        .map(|i| 0.95 + 0.004 + 0.002 * ((i % 3) as f64 - 1.0))
-        .collect();
-    let mut meas: Vec<Option<f64>> = vec![Some(0.95); 60];
-    let mut own = vec![true; 60];
-    for (f, m) in [
-        (0.954, Some(0.95)),
-        (0.99, Some(0.95)),
-        (f64::NAN, Some(0.95)),
-    ] {
-        fim.push(f);
-        meas.push(m);
-        own.push(false);
-    }
-    let (err, missing, scale) = mobility::fragment_columns(&fim, &meas, &own);
-    let (offset, sigma, pairs) = scale.expect("enough pairs to calibrate");
-    assert!((offset - 0.004).abs() < 1e-6, "{offset}");
-    assert!(sigma > 0.0019 && sigma < 0.004, "{sigma}");
-    assert_eq!(pairs, 60);
-    assert!(err[60] < 0.5, "a row at the offset is close: {}", err[60]);
-    assert!(err[61] > 5.0, "a row far from it is far: {}", err[61]);
-    assert_eq!(missing[60], 0.0);
-    assert_eq!(missing[61], 0.0);
-    assert_eq!(missing[62], 1.0, "a row without a fragment mean is missing");
-    assert!(err[62].is_finite());
-}
-
-#[test]
 fn a_fragment_outside_the_mobility_band_is_not_read_as_the_precursor_s() {
     // Two peaks at one m/z in one cycle: the precursor's own fragment at 1/K0 0.90 and a stronger
     // co-isolated ion at 1.20. Without mobility the window hands back the stronger one; with the
@@ -1543,16 +1497,6 @@ fn a_fragment_outside_the_mobility_band_is_not_read_as_the_precursor_s() {
         "a target outside the window falls back to the whole window"
     );
     assert_eq!(w.peak(0, 500.0, f64::NAN), Some((90.0, 1)));
-}
-
-#[test]
-fn fragment_mobility_columns_need_enough_confident_pairs() {
-    let fim = vec![0.95; 10];
-    let meas = vec![Some(0.95); 10];
-    let own = vec![true; 10];
-    let (err, missing, scale) = mobility::fragment_columns(&fim, &meas, &own);
-    assert!(scale.is_none());
-    assert!(err.iter().all(|&e| e == 0.0) && missing.iter().all(|&m| m == 1.0));
 }
 
 #[test]
@@ -1580,11 +1524,8 @@ fn mobility_columns_are_the_same_for_a_missing_target_and_a_missing_decoy() {
         frag_ppm: vec![10.0],
         ms1_window: vec![(10.0, 2)],
         mobility: None,
-        fim: vec![f32::NAN; n],
-        fim_sd: vec![f32::NAN; n],
-        frag_mobility: None,
     };
-    add_mobility(&noms, &mut p2, &[Some(mobility_run(true, true))], true);
+    add_mobility(&noms, &mut p2, &[Some(mobility_run(true, true))]);
     let [err, missing] = p2.mobility.clone().unwrap();
     assert!(missing[..60].iter().all(|&m| m == 0.0));
     assert_eq!(missing[60..].to_vec(), vec![1.0f32, 1.0]);
