@@ -36,4 +36,7 @@ fn a_learner_model_and_a_seed_reach_the_engine_arguments() {
 fn an_unknown_model_or_an_out_of_range_seed_is_rejected() {
     assert!(cli(&["--rescore-model", "xgboost"]).is_err());
     assert!(cli(&["--rescore-seed", "0"]).is_err());
+    let max = output::PERCOLATOR_MAX_SEED;
+    assert!(cli(&["--rescore-seed", &max.to_string()]).is_ok());
+    assert!(cli(&["--rescore-seed", &(max + 1).to_string()]).is_err());
 }

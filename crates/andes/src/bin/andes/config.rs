@@ -1103,4 +1103,26 @@ glyco:
         assert_eq!(a.glyco_glycan_gdb, None);
         assert_eq!(a.glyco_species, Some(crate::cli::GlycoSpeciesFlag::Mouse));
     }
+
+    #[test]
+    fn the_rescoring_model_and_seed_come_from_the_config_unless_given_on_the_command_line() {
+        let a = applied("rescoring:\n  model: mlp\n  seed: 9\n", &[]).unwrap();
+        assert_eq!((a.rescore_model.as_str(), a.rescore_seed), ("mlp", 9));
+        let a = applied(
+            "rescoring:\n  model: mlp\n  seed: 9\n",
+            &["--rescore-model", "svm", "--rescore-seed", "3"],
+        )
+        .unwrap();
+        assert_eq!((a.rescore_model.as_str(), a.rescore_seed), ("svm", 3));
+        let max = output::PERCOLATOR_MAX_SEED;
+        assert!(applied(&format!("rescoring:\n  seed: {max}\n"), &[]).is_ok());
+        for bad in [
+            "rescoring:\n  model: xgboost\n".to_string(),
+            "rescoring:\n  model: MLP\n".to_string(),
+            "rescoring:\n  seed: 0\n".to_string(),
+            format!("rescoring:\n  seed: {}\n", max + 1),
+        ] {
+            assert!(applied(&bad, &[]).is_err(), "{bad}");
+        }
+    }
 }
