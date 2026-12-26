@@ -258,6 +258,7 @@ impl SciexReader {
             rt_seconds: Some(rec.rt_ms / 1000.0),
             scan: i32::try_from(scan_idx + 1).ok(),
             peaks,
+            peak_mobility: Vec::new(),
             activation_method: (exp.ms_level >= 2).then_some(ActivationMethod::CID),
             isolation_lower_offset: exp.isolation_lower_offset,
             isolation_upper_offset: exp.isolation_upper_offset,

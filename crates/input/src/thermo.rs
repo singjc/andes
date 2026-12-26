@@ -569,6 +569,7 @@ impl ThermoRawReader {
             rt_seconds: Some(raw.time * 60.0),
             scan: Some(scan_number),
             peaks: extract_peaks(raw),
+            peak_mobility: Vec::new(),
             activation_method: scan_activation(raw),
             isolation_lower_offset,
             isolation_upper_offset,
