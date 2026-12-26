@@ -212,6 +212,23 @@ precursors per run at 1.03 % FDP against the baseline's 48,578 at 1.02 %, which 
 what a pool sized at the cap does to a sparse window, so this number is a property of the pool, not
 of the depth rule.
 
+## The lazy pool: behaviour-neutral, and no help where the pool really fills
+
+`TopNQueue::new` reserved its whole capacity for every spectrum, so a pool of 800 reserved 800 PSM
+slots per spectrum whether or not the spectrum had that many candidates. Commit `35c30c81` reserves
+only up to the DIA re-rank pool of 100 and grows past it on demand, which leaves every default search
+byte-identical. Measured as slot `retr4` (binary `4b2675b0ed194f70`):
+
+| D8a, 8 slices | Prec/run at FDP <= 1 % | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|
+| adaptive r50, reserved pool (`retr3`) | 77,970 | 118.2 | 373.8 |
+| adaptive r50, lazy pool (`retr4`) | 77,970 | 124.7 | 371.5 |
+
+Identical precursors at an identical FDP, which is the proof that the change is behaviour-neutral,
+and no memory back at all. So the 374 GB is not reservation slack: on a crowded, mobility-sliced
+diaPASEF window the pool genuinely fills with retained PSMs. The hypothesis that the memory was
+mostly unused reserved slots was wrong, and the measurement says so plainly.
+
 ## Still open
 
 Whether one rule can get the diaPASEF gain and leave Orbitrap alone. The reason to prefer it is in
