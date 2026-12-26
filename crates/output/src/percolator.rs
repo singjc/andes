@@ -77,12 +77,32 @@ fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), S
     if model == "percolator" {
         return redeem_scoring::run(&clean, memory.clone());
     }
-    if clean.iter().any(|arg| arg == "--static") {
-        return Err(format!(
-            "rescoring model {model:?} does not support static passes or imported weights"
-        ));
-    }
     redeem_scoring::run_scored(&clean, memory.clone(), move |pin, cfg| {
+        if cfg.static_model {
+            let path = cfg
+                .init_weights
+                .as_ref()
+                .ok_or_else(|| "learner static pass requires a score sidecar".to_string())?;
+            let text = std::fs::read_to_string(path)
+                .map_err(|e| format!("reading learner score sidecar {}: {e}", path.display()))?;
+            let mut scores = std::collections::HashMap::new();
+            for line in text.lines() {
+                let Some((id, score)) = line.split_once('\t') else {
+                    continue;
+                };
+                scores.insert(id, score.parse::<f64>().map_err(|e| {
+                    format!("invalid learner score sidecar value for {id:?}: {e}")
+                })?);
+            }
+            let mut out = Vec::with_capacity(pin.meta.len());
+            for i in 0..pin.meta.len() {
+                let id = pin.text(i)?.psm_id;
+                out.push(*scores
+                    .get(id.as_str())
+                    .ok_or_else(|| format!("learner score sidecar is missing PSMId {id:?}"))?);
+            }
+            return Ok(out);
+        }
         let scored = redeem_learners::rescore_with(
             pin,
             model,
@@ -94,7 +114,19 @@ fn run_model(args: &[String], memory: &redeem_scoring::MemLimit) -> Result<(), S
                 reset: false,
             },
         )?;
-        Ok(scored.score.into_iter().map(f64::from).collect())
+        let scores: Vec<f64> = scored.score.into_iter().map(f64::from).collect();
+        if let Some(path) = &cfg.weights {
+            let mut sidecar = String::new();
+            for (i, score) in scores.iter().enumerate() {
+                sidecar.push_str(&pin.text(i)?.psm_id);
+                sidecar.push('\t');
+                sidecar.push_str(&score.to_string());
+                sidecar.push('\n');
+            }
+            std::fs::write(path, sidecar)
+                .map_err(|e| format!("writing learner score sidecar {}: {e}", path.display()))?;
+        }
+        Ok(scores)
     })
 }
 
