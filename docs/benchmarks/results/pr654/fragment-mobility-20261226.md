@@ -15,6 +15,19 @@ FDRBench entrapment, matched paired FDP.
 | main-ms8 (8 mobility slices) | `71c614be` | 18,676 | 20,638 | 1.24 % | 44.0 | 44.9 |
 | diann 2.7.0 | | 23,895 | 19,558 | 0.34 % | 20.3 | 24.7 |
 
+D8a, the single 400 ng HeLa run, says the same with a flat sign instead of a negative one:
+
+| Arm | Prec/run at paired FDP <= 1 % | Paired FDP | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|
+| main-ms1 | 36,547 | 0.95 % | 34.0 | 51.1 |
+| fragim2-ms1-fim | 36,504 | 0.86 % | 35.3 | 61.8 |
+| main-ms8 | 67,579 | 1.03 % | 43.9 | 96.6 |
+| diann 2.7.0 | 112,128 | 0.87 % | 21.5 | 48.7 |
+
+On D8a the columns cost 43 precursors (-0.1 %, flat) and 10.7 GB of memory. The FDP came out a
+little lower (0.86 % against 0.95 %), which is the only hint of signal in the whole experiment, and
+it is well inside what one run can show.
+
 The control with the flag off is bit identical to `main-ms1`, which is the expected outcome: with
 the flag off the reader sums over mobility exactly as before.
 
