@@ -206,6 +206,12 @@ at the cap for every spectrum, while retrieval is sized per spectrum. Sizing the
 what retrieval actually returned for that spectrum should keep the yield and give back most of the
 memory. That is the next change to make, not another sweep of the ratio.
 
+Orbitrap says the same thing from the other side. CI-exploris with the adaptive rule gives 49,018
+precursors per run at 1.03 % FDP against the baseline's 48,578 at 1.02 %, which is flat, and it pays
+281.9 min and 107.0 GB for it against 130.5 min and 54.1 GB. Double the cost for nothing is exactly
+what a pool sized at the cap does to a sparse window, so this number is a property of the pool, not
+of the depth rule.
+
 ## Still open
 
 Whether one rule can get the diaPASEF gain and leave Orbitrap alone. The reason to prefer it is in
