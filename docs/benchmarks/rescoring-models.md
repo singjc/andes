@@ -12,8 +12,9 @@ against a peptide-level shuffle (first table): `percolator` and `svm` hold 1% (0
 and `gbdt` are conservative (0.77-0.84%) and lose 12-23% of the PSMs at a true FDP of 1%, and `mlp`
 runs slightly over (1.07-1.11%) while keeping the most PSMs at a true FDP of 1% (+2.7%). `svm` gains
 0.5-1.7% at a matched FDP on every set. No learner gains enough to replace the default, so
-`percolator` stays the default. `gbdt` starts from the LDA direction and keeps most of its loss; its
-yield also varies most with the seed.
+`percolator` stays the default. `gbdt` now starts from the SVM direction by default. The table
+below records earlier benchmark runs measured with the LDA start, so those gbdt numbers should not
+be read as measurements of the current default. Its yield also varies most with the seed.
 
 Ranges over seeds 42, 1 and 2; PSMs and peptides at q <= 0.01 of the Percolator result; one Codon
 node (AMD EPYC 9555, 8 cores, RHEL 9.8), `--threads 8`. Wall, CPU and RSS are the whole andes run;
