@@ -136,6 +136,12 @@ fn apply_search(search: SearchCfg, c: &mut ConfigApply<'_>) -> Result<(), String
     );
     set!(
         c,
+        "dia_fragment_mobility",
+        dia_fragment_mobility,
+        search.dia_fragment_mobility
+    );
+    set!(
+        c,
         "dia_ms1_tol_ppm",
         dia_ms1_tol_ppm,
         search.dia_ms1_tol_ppm
