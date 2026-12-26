@@ -780,6 +780,14 @@ pub(crate) struct SearchArgs {
     #[arg(long, value_name = "N", hide = true, help_heading = H_RUNTIME)]
     pub(crate) fragment_index_top_k: Option<u32>,
 
+    /// Share of a spectrum's best matched-ion count that makes retrieval go deeper [default: off]
+    ///
+    /// With this set, the fragment-ion index returns every candidate whose matched-ion count is
+    /// at least this share of the spectrum's best, between --fragment-index-top-k and eight times
+    /// it, so a crowded DIA window is read deeper than a sparse one. Experimental.
+    #[arg(long, value_name = "RATIO", hide = true, help_heading = H_RUNTIME)]
+    pub(crate) fragment_index_vote_ratio: Option<f64>,
+
     /// Directory of the candidate-index cache [default: the directory of the outputs]
     ///
     /// The cache (andes-candidx-<key>.bin) is created if missing. A shared directory builds

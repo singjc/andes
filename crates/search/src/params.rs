@@ -63,6 +63,9 @@ pub struct SearchParams {
     pub precursor_cal_mode: PrecursorCalMode,
     pub cal_min_spec_keys: usize,
     pub fragment_index_top_k: u32,
+    /// Share of a spectrum's best matched-ion count a candidate must reach for the retrieval
+    /// depth to grow for it (`fragments::index::crowded_depth`); `None` keeps the fixed depth.
+    pub fragment_index_vote_ratio: Option<f64>,
     pub precursor_mass_shift_ppm: f64,
     pub chimeric: bool,
     pub dia: bool,
@@ -101,6 +104,7 @@ impl SearchParams {
             precursor_cal_mode: PrecursorCalMode::Off,
             cal_min_spec_keys: crate::precursor::calibration::constants::MIN_SPECKEYS_FOR_PREPASS,
             fragment_index_top_k: 0,
+            fragment_index_vote_ratio: None,
             precursor_mass_shift_ppm: 0.0,
             chimeric: false,
             dia: false,

@@ -34,6 +34,10 @@ struct VoteBuffers {
 /// 32 KiB, so they stay in the L1 data cache while its matches are summed.
 const VOTE_PARTITION_BITS: u32 = 12;
 
+/// Most that [`crowded_depth`] may multiply the configured retrieval depth by, so a crowded
+/// window cannot grow the per-spectrum candidate list without bound.
+const CROWDED_DEPTH_CAP: usize = 8;
+
 thread_local! {
     static VOTE_BUF: std::cell::RefCell<VoteBuffers> = const {
         std::cell::RefCell::new(VoteBuffers {
@@ -547,6 +551,7 @@ impl ChunkFragmentIndex {
             vote_peaks,
             complement_mass.as_slice(),
         );
+        let top_k = crowded_depth(&sel, top_k, params.fragment_index_vote_ratio);
         match (
             spec.rt_seconds
                 .filter(|t| params.dia && t.is_finite() && !self.form_rt_min.is_empty()),
@@ -972,6 +977,29 @@ pub(crate) fn vote_intensity_floor(
     *nth
 }
 
+/// How deep retrieval goes in one spectrum: `base` as before when `ratio` is `None`, else the
+/// number of candidates whose matched-ion count is at least `ratio` of the spectrum's best,
+/// floored at `base` and capped at [`CROWDED_DEPTH_CAP`] times it.
+///
+/// A fixed depth is a cap on how crowded a window the search can resolve. A crowded DIA window
+/// holds far more scoreable precursors than a sparse one, and the ones it drops are never scored
+/// at any q, so the depth wants to follow the window rather than the build. The vote count is the
+/// only crowding measure retrieval already has.
+pub(crate) fn crowded_depth(sel: &[(u32, u16, f32)], base: usize, ratio: Option<f64>) -> usize {
+    let Some(ratio) = ratio.filter(|r| r.is_finite() && *r > 0.0 && *r <= 1.0) else {
+        return base;
+    };
+    let Some(best) = sel.iter().map(|&(_, v, _)| v).max() else {
+        return base;
+    };
+    let floor = (ratio * f64::from(best)).ceil();
+    let near = sel
+        .iter()
+        .filter(|&&(_, v, _)| f64::from(v) >= floor)
+        .count();
+    near.clamp(base, base.saturating_mul(CROWDED_DEPTH_CAP))
+}
+
 pub(crate) fn select_top_k(sel: &mut Vec<(u32, u16, f32)>, top_k: usize) {
     let order = |a: &(u32, u16, f32), b: &(u32, u16, f32)| {
         b.1.cmp(&a.1)
@@ -1326,5 +1354,63 @@ mod vote_peaks_tests {
         let peaks = vec![(100.0, 4.0), (200.0, 2.0), (300.0, 2.0), (400.0, 1.0)];
         let floor = vote_intensity_floor(&peaks, 2, &mut Vec::new());
         assert_eq!(peaks.iter().filter(|p| p.1 >= floor).count(), 3);
+    }
+}
+
+#[cfg(test)]
+mod crowded_depth_tests {
+    use super::{crowded_depth, CROWDED_DEPTH_CAP};
+
+    /// Candidates with the given matched-ion counts.
+    fn sel(votes: &[u16]) -> Vec<(u32, u16, f32)> {
+        votes
+            .iter()
+            .enumerate()
+            .map(|(i, &v)| (i as u32, v, 1.0))
+            .collect()
+    }
+
+    #[test]
+    fn without_a_ratio_the_depth_is_the_configured_one() {
+        let s = sel(&[9, 9, 9, 9, 9]);
+        assert_eq!(crowded_depth(&s, 2, None), 2);
+        for bad in [0.0, -0.5, 1.5, f64::NAN] {
+            assert_eq!(crowded_depth(&s, 2, Some(bad)), 2, "ratio {bad}");
+        }
+        assert_eq!(crowded_depth(&[], 2, Some(0.5)), 2, "no candidates");
+    }
+
+    #[test]
+    fn a_crowded_spectrum_is_read_deeper_than_a_sparse_one() {
+        // Best is 10 matched ions. At half of it, the sparse spectrum has one candidate in reach
+        // and the crowded one has six, so only the crowded one grows past the configured depth.
+        let sparse = sel(&[10, 4, 3, 3, 3, 3]);
+        let crowded = sel(&[10, 9, 8, 7, 6, 5, 4, 3]);
+        assert_eq!(crowded_depth(&sparse, 2, Some(0.5)), 2, "floored at the base");
+        assert_eq!(crowded_depth(&crowded, 2, Some(0.5)), 6);
+    }
+
+    #[test]
+    fn the_depth_cannot_grow_without_bound() {
+        let many = sel(&vec![10u16; 10_000]);
+        assert_eq!(
+            crowded_depth(&many, 100, Some(0.5)),
+            100 * CROWDED_DEPTH_CAP
+        );
+        assert_eq!(crowded_depth(&many, usize::MAX, Some(0.5)), usize::MAX);
+    }
+
+    #[test]
+    fn the_ratio_is_a_share_of_the_best_not_an_absolute_count() {
+        // The same shape at a higher best count keeps the same reach.
+        let low = sel(&[4, 3, 2, 1]);
+        let high = sel(&[40, 30, 20, 10]);
+        assert_eq!(
+            crowded_depth(&low, 1, Some(0.5)),
+            crowded_depth(&high, 1, Some(0.5))
+        );
+        assert_eq!(crowded_depth(&high, 1, Some(0.5)), 3);
+        assert_eq!(crowded_depth(&high, 1, Some(0.25)), 4);
+        assert_eq!(crowded_depth(&high, 1, Some(1.0)), 1, "only the best");
     }
 }

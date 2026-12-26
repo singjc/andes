@@ -467,6 +467,7 @@ fn set_candidate_retrieval(
     } else {
         0
     };
+    params.fragment_index_vote_ratio = cli.fragment_index_vote_ratio;
     apply_open_search(cli, choice.use_index, retrieval_excluded, params)?;
     if let Some(refusal) = choice.refused_because {
         log::warn!(target: "search", "the fragment-ion index cannot be used here ({refusal}); using enumeration.");

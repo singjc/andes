@@ -176,6 +176,7 @@ fn make_params(charge_range: std::ops::RangeInclusive<u8>) -> SearchParams {
         precursor_cal_mode: search::PrecursorCalMode::Auto,
         cal_min_spec_keys: search::precursor::calibration::constants::MIN_SPECKEYS_FOR_PREPASS,
         fragment_index_top_k: 0,
+            fragment_index_vote_ratio: None,
         precursor_mass_shift_ppm: 0.0,
         chimeric: false,
         dia: false,
