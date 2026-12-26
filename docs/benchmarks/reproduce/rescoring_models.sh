@@ -3,7 +3,8 @@
 # Rescoring-model benchmark (results/rescoring_models.json): an andes build without
 # --rescore-model (src_main.tgz) against one with it (src_branch.tgz), each model at seeds 42, 1
 # and 2. D holds data/ (the spectra and FASTA named below); H holds the two source archives,
-# entrapment_fdp.py and the results. Builds and runs in node-local $TMPDIR.
+# entrapment_fdp.py, entrap_common.py and the results. Builds and runs in node-local $TMPDIR.
+# astral_pep needs data/hye_pepshuffle.fasta from build_shuffled_entrap.py hye.fasta --seed 1.
 #   D=<data> H=<work> sbatch rescoring_models.sh     # DATASETS="astral" SEEDS="42" to narrow
 set -uo pipefail
 D=${D:?data directory} H=${H:?work directory}
@@ -29,14 +30,15 @@ arm(){ local tag=$1 bin=$2 ds=$3 te=$4 rep=$5; shift 5
   local r=$H/results/$tag/$ds/$rep; mkdir -p $r; cp $o/err $r/; grep -h 'PHASE\|backend\|rescor' $o/err > $r/phases.txt
   if [ $rc -ne 0 ] || [ -z "$p" ]; then log "$ds $tag $rep FAILED rc=$rc"; tail -5 $o/err; return; fi
   gzip -c $p > $r/target.psms.txt.gz
-  log "$ds $tag $rep psms_md5=$(md5sum < $p | cut -c1-10) q01_md5=$(md5sum < $o/$ds.q0p01.tsv | cut -c1-10) rescore_s=$(grep -o "target PSMs \[[0-9.]*s\]" $o/err | tail -1 | tr -dc "0-9.") $(tm $o/err) | $($PY $H/entrapment_fdp.py $p $te)"
+  log "$ds $tag $rep psms_md5=$(md5sum < $p | cut -c1-10) q01_md5=$(md5sum < $o/$ds.q0p01.tsv | cut -c1-10) rescore_s=$(grep -o "target PSMs \[[0-9.]*s\]" $o/err | tail -1 | tr -dc "0-9.") $(tm $o/err) | $($PY $H/entrapment_fdp.py $p $te $fa)"
   rm -f $o/$ds.pin; }
 ds_args(){ case $1 in
-  tmt) te=-1; A=(--spectrum $D/data/a05058.mzML --database $D/data/tmt_db.fasta --fixed-mods "Carbamidomethyl (C), TMT6plex (K), TMT6plex (N-term)" --variable-mods "Oxidation (M)");;
-  ups1) te=2.311; A=(--spectrum $D/data/UPS1_5000amol_R1.mzML --database $D/data/yeast_entrap.fasta);;
-  astral) te=0.900; A=(--spectrum $D/data/astral.mzML --database $D/data/hye_entrap.fasta --precursor-tol 10ppm --enzyme trypsin);;
+  tmt) te=-1 fa=; A=(--spectrum $D/data/a05058.mzML --database $D/data/tmt_db.fasta --fixed-mods "Carbamidomethyl (C), TMT6plex (K), TMT6plex (N-term)" --variable-mods "Oxidation (M)");;
+  ups1) te=2.451 fa=$D/data/yeast_entrap.fasta; A=(--spectrum $D/data/UPS1_5000amol_R1.mzML --database $D/data/yeast_entrap.fasta);;
+  astral) te=0.900 fa=$D/data/hye_entrap.fasta; A=(--spectrum $D/data/astral.mzML --database $D/data/hye_entrap.fasta --precursor-tol 10ppm --enzyme trypsin);;
+  astral_pep) te=1.057 fa=$D/data/hye_pepshuffle.fasta; A=(--spectrum $D/data/astral.mzML --database $fa --precursor-tol 10ppm --enzyme trypsin);;
 esac; }
-for ds in ${DATASETS:-tmt ups1 astral}; do
+for ds in ${DATASETS:-tmt ups1 astral astral_pep}; do
   ds_args $ds
   arm main $MAIN $ds $te s42 "${A[@]}"
   arm default $BR $ds $te s42 "${A[@]}"

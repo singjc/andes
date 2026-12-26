@@ -27,16 +27,19 @@ The [results](rescoring-models.md) in [`results/rescoring_models.json`](results/
 ```bash
 git archive <commit before redeem-scoring> | gzip > "$H"/src_main.tgz
 git archive HEAD | gzip > "$H"/src_branch.tgz
-cp reproduce/entrapment_fdp.py "$H"/
+cp reproduce/entrapment_fdp.py entrap_common.py "$H"/
+python3 build_shuffled_entrap.py "$DATA"/data/hye.fasta "$DATA"/data/hye_pepshuffle.fasta --seed 1   # prints T/E 1.057
 D="$DATA" H="$H" sbatch reproduce/rescoring_models.sh     # or bash on an 8-core host
 # each arm: andes --spectrum S --database DB --threads 8 --rescore --output-pin x.pin \
 #   --output-tsv x.tsv [--rescore-model M] [--rescore-seed N]
 ```
 
-It expects `$DATA/data/` to hold `astral.mzML`, `hye_entrap.fasta`, `a05058.mzML`, `tmt_db.fasta`,
-`UPS1_5000amol_R1.mzML` and `yeast_entrap.fasta`, logs the md5 of each Percolator result and filtered
-TSV (the default model must match the old build byte for byte), and counts with
-`entrapment_fdp.py` (T/E 0.900 Astral, 2.311 UPS1).
+It expects `$DATA/data/` to hold `astral.mzML`, `hye.fasta`, `hye_entrap.fasta`, `a05058.mzML`,
+`tmt_db.fasta`, `UPS1_5000amol_R1.mzML` and `yeast_entrap.fasta`, logs the md5 of each Percolator
+result and filtered TSV (the default model must match the old build byte for byte), and counts with
+`entrapment_fdp.py` under the `entrap_common.py` rules: a PSM is an entrapment hit only if every
+protein is `ENTRAP_` and its I/L-folded peptide is in no sample protein. T/E is 1.057 for the
+peptide shuffle (`astral_pep`), 0.900 for the whole-protein shuffle (`astral`) and 2.451 for UPS1.
 
 ## Phospho (commands)
 
