@@ -93,6 +93,12 @@ precursors out of the never-scored set, and 4,122 of them all the way to the 1 %
 that are still invisible say depth 300 does not finish the job, which is consistent with depth 1000
 still gaining at one slice.
 
+The short-peptide bias of the hole also eases. Among DIA-NN's D8a precursors, peptides of nine
+residues or fewer are 33.7 % of the never-scored set at depth 100 against 14.4 % of the shared set;
+at depth 300 the never-scored share falls to 25.3 % while the shared set barely moves (16.6 %). Short
+peptides have fewer matched ions, so they lose a fixed-depth vote to longer competitors in the same
+window. The depth was part of that bias, not all of it (job 61810409).
+
 ## Orbitrap: flat on both classes, and therefore pure cost
 
 | Set | Instrument | Depth 100 | Depth 300 | Change | Extra wall time |
