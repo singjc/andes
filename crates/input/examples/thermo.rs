@@ -79,6 +79,7 @@ impl Digest {
             rt_seconds,
             scan,
             peaks,
+            peak_mobility,
             activation_method,
             isolation_lower_offset,
             isolation_upper_offset,
@@ -93,6 +94,10 @@ impl Digest {
         self.option(*rt_seconds, |d, v| d.u64(v.to_bits()));
         self.option(*scan, |d, v| d.u32(v as u32));
         self.peaks(peaks);
+        self.u32(peak_mobility.len() as u32);
+        for k0 in peak_mobility {
+            self.u32(k0.to_bits());
+        }
         self.option(activation_method.as_ref(), |d, v| d.text(&format!("{v:?}")));
         self.option(*isolation_lower_offset, |d, v| d.u64(v.to_bits()));
         self.option(*isolation_upper_offset, |d, v| d.u64(v.to_bits()));

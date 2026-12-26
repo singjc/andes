@@ -263,16 +263,16 @@ pub(crate) fn add_mobility(
     }
 }
 
+/// `p2_fim_err` and `p2_fim_missing` of one run's rows, and the calibration they were scaled with:
+/// its offset (Vs/cm2), its spread (Vs/cm2) and the number of pairs it was fitted on.
+pub(super) type FragmentColumns = (Vec<f32>, Vec<f32>, Option<(f64, f64, usize)>);
+
 /// `p2_fim_err` and `p2_fim_missing` of one run's rows: how far the intensity-weighted mean 1/K0
 /// of a row's matched fragments sits from the measured apex 1/K0 of its precursor, in robust
 /// standard deviations of that difference over the run's own confident targets (`own`). A row
 /// without both values is missing and gets the median of the run's other rows. Returns the
 /// columns and, when it could be fitted, the (offset, sigma, pairs) of the calibration.
-pub(super) fn fragment_columns(
-    fim: &[f64],
-    meas: &[Option<f64>],
-    own: &[bool],
-) -> (Vec<f32>, Vec<f32>, Option<(f64, f64, usize)>) {
+pub(super) fn fragment_columns(fim: &[f64], meas: &[Option<f64>], own: &[bool]) -> FragmentColumns {
     let diff = |k: usize| {
         let m = meas.get(k).copied().flatten().filter(|v| v.is_finite())?;
         fim.get(k).filter(|v| v.is_finite()).map(|f| f - m)
@@ -423,7 +423,7 @@ pub(super) fn fragment_mobility(w: &Window, n: &Nominee, t: &Trace, cs: usize) -
     for j in 0..nj {
         let inten = f64::from(t.x[cs][j]);
         let pk = t.peak[cs][j];
-        if !(inten > 0.0) || pk == NO_PEAK {
+        if inten.is_nan() || inten <= 0.0 || pk == NO_PEAK {
             continue;
         }
         let k0 = w.peak_k0(c, pk);
@@ -432,7 +432,7 @@ pub(super) fn fragment_mobility(w: &Window, n: &Nominee, t: &Trace, cs: usize) -
         }
     }
     let wsum: f64 = pairs.iter().map(|p| p.1).sum();
-    if pairs.is_empty() || !(wsum > 0.0) {
+    if pairs.is_empty() || wsum.is_nan() || wsum <= 0.0 {
         return nan;
     }
     let mean = pairs.iter().map(|&(k, i)| k * i).sum::<f64>() / wsum;
