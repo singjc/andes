@@ -65,6 +65,23 @@ On D6 the depth does not help at one slice. The raw count at a nominal 1 % q ris
 12,546), but the measured FDP rises from 0.99 % to 1.64 %, so at a matched FDP the arm is flat. With
 eight slices the same depth is clearly positive, as the table above shows.
 
+## The mechanism, confirmed on the same keys
+
+Repeating the overlap diagnostic on `retr-ms8-k300` against the same DIA-NN report, keyed on
+(stripped sequence, charge):
+
+| | main-ms8 (depth 100) | retr-ms8-k300 (depth 300) |
+|---|---|---|
+| andes precursors scored at any q | 3,853,934 | 4,993,463 |
+| DIA-NN precursors andes never scores | 27,466 | **20,824** |
+| shared at 1 % q | 46,657 | 50,779 |
+| andes precursors at 1 % q | 70,955 | 76,944 |
+
+So the depth did what it was predicted to do rather than something else: it pulled 6,642 DIA-NN
+precursors out of the never-scored set, and 4,122 of them all the way to the 1 % cut. The 20,824
+that are still invisible say depth 300 does not finish the job, which is consistent with depth 1000
+still gaining at one slice.
+
 ## Reading
 
 The depth is a cap on how crowded a window andes can resolve, and it interacts with the mobility
