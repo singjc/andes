@@ -167,7 +167,8 @@ it, a sliced sparse window only pays.
 
 Commit `428aae69` makes the pool follow the most the rule can return (the depth times
 `CROWDED_DEPTH_CAP`), with a unit test that pins all four cases. Re-measured as slot `retr3`
-(binary `e6375c288cb8d9ca`), D8a at one slice now puts the adaptive rule ahead of the fixed depth:
+(binary `e6375c288cb8d9ca`), both diaPASEF sets now put the adaptive rule at or above the fixed
+depth:
 
 | D8a, 1 slice | Prec/run at FDP <= 1 % | Measured FDP | Wall (min) | Peak RSS (GB) |
 |---|---|---|---|---|
@@ -176,11 +177,21 @@ Commit `428aae69` makes the pool follow the most the rule can return (the depth 
 | adaptive r50, truncated pool | 44,426 | 0.95 % | 42.0 | 55.7 |
 | adaptive r50, pool fixed | **47,680** | 1.05 % | 59.6 | 85.6 |
 
-That is 30.5 % over the baseline and 2.7 % over the fixed depth, so the earlier r50 number did
-measure the bug. The cost moved the other way: the pool now has to hold up to 800 PSMs per spectrum,
-which is dearer than retrieving a fixed 300 of them (59.6 min and 85.6 GB against 52.9 and 64.4).
-The measured FDP also rose to 1.05 %, so the matched-FDP count above is below the raw 49,935 at a
-nominal 1 % q.
+| D6, 8 slices | Prec/run at FDP <= 1 % | Measured FDP | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|
+| depth 100 | 18,676 | 1.24 % | 44.0 | 44.9 |
+| fixed 300 | 20,628 | 1.01 % | 66.6 | 67.6 |
+| adaptive r50, truncated pool | 17,521 | 1.08 % | 48.5 | 53.3 |
+| adaptive r50, pool fixed | **20,749** | 1.08 % | 97.3 | 86.1 |
+
+D8a gains 30.5 % over the baseline and 2.7 % over the fixed depth, and D6 turns a 6.2 % loss into an
+11.1 % gain, 0.6 % above the fixed depth. The bug explains the whole earlier contradiction.
+
+The cost moved the other way: the pool now has to hold up to 800 PSMs per spectrum, which is dearer
+than retrieving a fixed 300 of them. D8a takes 59.6 min and 85.6 GB against 52.9 and 64.4; D6 takes
+97.3 min and 86.1 GB against 66.6 and 67.6, which is 2.2 times the baseline wall time for 11 % more
+precursors. The measured FDP also rose on D8a to 1.05 %, so its matched-FDP count is below the raw
+49,935 at a nominal 1 % q.
 
 ## Still open
 
