@@ -40,6 +40,9 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 | D6 | main-ms8 | 100 | 18,676 | 1.24 % | 44.0 | 44.9 |
 | D6 | retr-ms8-k300 | 300 | **20,628 (+10.5 %)** | 1.01 % | 66.6 | 67.6 |
 | D6 | DIA-NN 2.7.0 | n/a | 23,895 | 0.34 % | 20.3 | 24.7 |
+| D1 | main-ms1 | 100 | 30,871 | 1.00 % | 146.2 | 66.6 |
+| D1 | retr-ms1-k300 | 300 | **35,580 (+15.3 %)** | 1.11 % | 186.2 | 81.6 |
+| D1 | DIA-NN 2.7.0 | n/a | 69,267 | 0.31 % | 79.2 | 44.9 |
 
 On D8a at one mobility slice, depth 300 buys 27 % more precursors at **exactly the same measured
 FDP** (0.95 %), and depth 1000 buys 39.5 % at a slightly worse one (1.08 %). This is the first
@@ -59,7 +62,9 @@ Depth at one slice is the opposite story on the two sets: +27 % on D8a, -1.8 % o
 count explains it. At one slice a D6 window still holds every mobility, so the extra 200 candidates
 are mostly interference and the q values drift (FDP 0.99 % to 1.64 %). At eight slices the windows
 are clean, so the extra depth reaches real precursors instead. D8a is a 400 ng sample, so its
-windows are crowded enough for depth to pay even at one slice.
+windows are crowded enough for depth to pay even at one slice. D1 (three timsTOF Pro runs) gains
+15.3 % at one slice, so D6 is the exception and not the rule: D6 is the lowest-load set in the
+benchmark, 0.75 to 15 ng.
 
 On D6 the depth does not help at one slice. The raw count at a nominal 1 % q rises 11 % (11,271 to
 12,546), but the measured FDP rises from 0.99 % to 1.64 %, so at a matched FDP the arm is flat. With
@@ -100,11 +105,17 @@ more wall time and reaches 68 to 178 GB, so a 400 GB node still holds it but a s
 
 ## Still open
 
-D1 (diaPASEF, three runs), CI-exploris and CI-astral (Orbitrap) are measured at depth 300 against
-same-commit baselines (jobs 61690615, 61690617, 61690618, 61733969, 61733971). Early per-run counts
-on D1 are 23 to 37 % above `main-ms1` at the same nominal q, and the Orbitrap sets look flat, which
-is what a crowding explanation predicts. None of that is a matched-FDP number yet, and no default
-should move before it is.
+CI-exploris and CI-astral (Orbitrap) are measured at depth 300 against same-commit baselines (jobs
+61690617, 61690618, 61733969, 61733971), and they decide whether this can become a default rather
+than a diaPASEF switch. Per-run counts at a nominal 1 % q look flat there, which is what a crowding
+explanation predicts for an Orbitrap window, but that is not a matched-FDP number yet.
+
+Commit `95d9c5e3` on the same branch adds `--fragment-index-vote-ratio`, which makes the depth
+follow the spectrum instead of the build: retrieval returns every candidate whose matched-ion count
+is at least that share of the spectrum's best, floored at the configured depth and capped at eight
+times it. It is off by default and not measured yet. The reason to prefer it is in this table: the
+right depth is 300 or more where a window is crowded and 100 where it is not, and a build-time
+constant cannot know which it is looking at.
 
 ## Jobs
 
