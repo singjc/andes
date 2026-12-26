@@ -45,3 +45,31 @@ precursor is known, so:
 3. **D8a is a single run**, so it has no cross-run transfer and no cross-run columns, while
    DIA-NN's `--reanalyse` still builds an empirical library from that one run. Part of the 34k vs
    112k gap on D8a is the missing second pass, not mobility.
+
+## Hypothesis 1, implemented
+
+Branch `exp/dia-im-fragments` of singjc/andes, behind `--dia-fragment-mobility` (off by default).
+It follows the sketch above, with one deliberate difference: the peak list does not change.
+
+| Piece | Where | What it does |
+|---|---|---|
+| `centroid_scan_range_mean_scan` | `crates/input/src/timstof/ms1.rs` | Centroids the scans of one window exactly as the summed path does, and also returns the intensity-weighted mean scan of each centroid |
+| `Spectrum::peak_mobility` | `crates/model/src/spectrum.rs` | 1/K0 per peak, aligned with `peaks`; empty for every other reader |
+| `TimsTofReader::with_ms2_mobility` | `crates/input/src/timstof.rs` | Turns it on; for DIA windows only, which hold one frame per precursor |
+| `Window::peak_k0`, `mobility::fragment_mobility` | `crates/andes/src/bin/andes/dia/pass2*` | Intensity-weighted mean 1/K0 of a row's matched fragments at its apex, and their spread |
+| `p2_fim_err`, `p2_fim_missing`, `p2_fim_sd` | `mobility::FRAG_COLUMNS` | The mean against the measured apex 1/K0 of the precursor, in robust standard deviations of that difference over the run's own confident targets, plus the spread |
+
+Why the peaks stay summed: splitting a peak into its mobility components (which `centroid_frame`
+already does for MS1) changes every intensity pass 1 sees, so the pool, the top-N retention and the
+pass-1 LLR would all move at once. A mean 1/K0 per peak is additive: with the flag off nothing
+changes, and with it on only the three new columns are added, so a measurement isolates one
+variable. The cost is that two ions of one m/z at different 1/K0 still share a peak, and their mean
+sits between them. The split version is the next step if the mean is not enough.
+
+The calibration is self-referential and needs no CCS prediction: the offset and spread of
+(fragment mean 1/K0 - precursor apex 1/K0) come from the run's own confident targets, so a
+systematic difference between the two measurements cancels. A row keeps `p2_fim_missing` = 1 and
+the median error when either value is absent, label blind, as `p2_im_*` does.
+
+What the measurement has to beat on D6 (precursors per run at matched paired FDP <= 1 %):
+`main-ms1` 11,271 at 17.1 GB, against `main-ms8` 18,676 at 44.9 GB and DIA-NN 23,895 at 24.7 GB.
