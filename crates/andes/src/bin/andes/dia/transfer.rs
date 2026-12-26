@@ -1009,28 +1009,6 @@ mod tests {
     }
 
     #[test]
-    fn the_read_settings_of_a_run_come_back_from_its_nominee_table() {
-        // The transfer reads the run again, so it has to read it the way the search did: the same
-        // mobility slices and the same fragment mobility, or its pass-2 columns do not match.
-        let dir = tempfile::tempdir().unwrap();
-        for (slices, fragment_mobility) in [(1usize, true), (8, false)] {
-            let path = nominee_path(dir.path(), &format!("run_{slices}_{fragment_mobility}"));
-            let spectrum = dir.path().join("run01.d");
-            let out = NomineesOut {
-                path: &path,
-                spectrum: &spectrum,
-                mobility_slices: slices,
-                fragment_mobility,
-                ms1_shift_ppm: 0.0,
-            };
-            write_nominees_table(&out, &[nominee(20.0)], 0.0, None, None, false).unwrap();
-            let read = run_read(&path).unwrap();
-            assert_eq!(read.mobility_slices, slices);
-            assert_eq!(read.fragment_mobility, fragment_mobility);
-        }
-    }
-
-    #[test]
     fn stored_charge_siblings_stay_transferred_through_the_nominee_table() {
         let dir = tempfile::tempdir().unwrap();
         let path = nominee_path(dir.path(), "run01");
@@ -1126,12 +1104,50 @@ mod tests {
         store(dir.path(), "run01", 12.0);
         let r = run_read(&nominee_path(dir.path(), "run01")).unwrap();
         assert_eq!(r.mobility_slices, 3);
+        assert!(
+            !r.fragment_mobility,
+            "the transfer reads the run the way the search did"
+        );
         assert_eq!(r.shift_ppm, 1.5);
         assert_eq!(r.spread_ppm, Some(4.25));
         assert_eq!(r.ms1_shift_ppm, -9.25);
         assert!(r.rt_cal.is_none());
         assert!(r.ccs);
         assert!(r.spectrum.ends_with("run01.mzML"));
+    }
+
+    #[test]
+    fn fragment_mobility_comes_back_on_and_defaults_to_off() {
+        // The transfer reads the run again, so it needs the search's own fragment mobility: with
+        // the wrong setting its pass-2 table loses the columns the search wrote.
+        let dir = tempfile::tempdir().unwrap();
+        let path = nominee_path(dir.path(), "run01");
+        let spectrum = dir.path().join("run01.d");
+        let out = NomineesOut {
+            path: &path,
+            spectrum: &spectrum,
+            mobility_slices: 1,
+            fragment_mobility: true,
+            ms1_shift_ppm: 0.0,
+        };
+        write_nominees_table(&out, &[nominee(20.0)], 0.0, None, None, false).unwrap();
+        assert!(run_read(&path).unwrap().fragment_mobility);
+        let older = nominee_path(dir.path(), "run02");
+        std::fs::create_dir_all(older.parent().unwrap()).unwrap();
+        let meta = [
+            (SPECTRUM_KEY, "run02.d".to_string()),
+            (SHIFT_KEY, "0".to_string()),
+            (SPREAD_KEY, String::new()),
+            (MS1_SHIFT_KEY, "0".to_string()),
+            (RT_CAL_KEY, encode_rt_cal(None)),
+            (MOBILITY_SLICES_KEY, "1".to_string()),
+            (CCS_KEY, "false".to_string()),
+        ];
+        write_nominees(&older, 0, |_| unreachable!(), &meta).unwrap();
+        assert!(
+            !run_read(&older).unwrap().fragment_mobility,
+            "a table written before the key reads as off"
+        );
     }
 
     #[test]
