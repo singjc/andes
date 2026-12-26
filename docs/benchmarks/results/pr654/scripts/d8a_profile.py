@@ -17,7 +17,12 @@ d = d[d["Q.Value"] <= 0.01].copy()
 d["key"] = list(zip(d["Stripped.Sequence"], d["Precursor.Charge"]))
 d = d.drop_duplicates("key")
 
-a = pd.read_csv(andes, sep="\t", usecols=["charge", "q-value", "peptide"])
+# Proteins that share a peptide are written as extra tab-separated fields, so some rows carry one
+# field more than the header. Without `index_col=False` pandas treats the first column as an index
+# on those rows and every later column shifts, which puts protein ids in `peptide`.
+a = pd.read_csv(
+    andes, sep="\t", usecols=["charge", "q-value", "peptide"], index_col=False
+)
 # A large PSM file can make pandas infer `charge` as text in one chunk and as an integer in
 # another, which silently keys every row against nothing. Force both sides to an integer.
 a["charge"] = pd.to_numeric(a["charge"], errors="coerce")
@@ -30,6 +35,8 @@ ident = set(best[best <= 0.01].index)
 scored = set(best.index)
 if not scored:
     raise SystemExit(f"{andes}: no PSM rows parsed, so the overlap would be meaningless")
+if not any(k in set(d["key"]) for k in list(scored)[:5000]):
+    raise SystemExit(f"{andes}: no key matches DIA-NN at all, so the columns are misread")
 
 
 def group(k):
