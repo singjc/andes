@@ -79,6 +79,36 @@ prepass already measures the error of the run's confident PSMs and discards its 
 keeps the spread and widens the gate to five robust standard deviations, capped by the prepass
 window. The measurement can only widen a gate, so `--dia-ms1-tol-ppm` stays a floor.
 
+## The gate width is not the cause: measured, NEGATIVE
+
+Widening the gate makes D8a monotonically worse, at the run's own 1 % q:
+
+| Arm | Gate (ppm) | Precursors | Protein groups |
+|---|---|---|---|
+| main-ms8 | 5 | 64,850 | 7,179 |
+| main-ms8-p15 | 15 | 61,560 | 7,237 |
+| main-ms8-p25 | 25 | 59,638 | 7,177 |
+| main-ms1 | 5 | 29,772 | 5,601 |
+| main-ms1-p15 | 15 | 23,279 | 5,215 |
+
+The nominated rows fall as well (5,502,830 at 5 ppm against 5,337,412 at 25 ppm), which says what
+went wrong with the reasoning: the gate is not only a filter on true precursors, it is also what
+keeps false candidates out of the fixed 100-deep re-rank pool the fragment index holds per spectrum.
+Widen it and more decoys and wrong charges compete for the same 100 slots, so true precursors are
+pushed out of the pool before they are ever nominated. The 9.0 ppm "MS1 spread" pass 2 reports is
+measured inside a 20 ppm window over blended timsTOF survey peaks, so it is not the accuracy the
+gate sees after recentring.
+
+Branch `exp/dia-ms1-gate` (commit `241e47aa`, lint and tests clean) is therefore parked, not merged.
+
+## What this points at instead
+
+That the gate trades true precursors against pool slots says the **pool depth is the binding
+constraint**, which is the same conclusion the never-scored set points at: a 7 to 9 residue peptide
+has few fragments, so it ranks low on matched-fragment count in a crowded diaPASEF window and never
+reaches the top 100. Arms 61677915 (`main-ms1-n300`) and 61677916 (`main-ms8-n200`) raise `--top-n`,
+which in DIA also raises that pool, with everything else unchanged.
+
 ## Scripts
 
 `eval/d8a_overlap.py`, `eval/d8a_missing.py`, `eval/d8a_profile.py` under
