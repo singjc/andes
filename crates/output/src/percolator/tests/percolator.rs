@@ -352,7 +352,7 @@ fn unreadable_decoy_file_leaves_the_target_file_pooled() {
 
 fn native_fixture_pin(dir: &Path) -> PathBuf {
     let src =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../output/tests/data/svm_ref.pin");
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/svm_ref.pin");
     let text = std::fs::read_to_string(src).unwrap();
     let mut lines = text.lines();
     let (id, rest) = lines.next().unwrap().split_once('\t').unwrap();
