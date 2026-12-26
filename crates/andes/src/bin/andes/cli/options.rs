@@ -687,6 +687,10 @@ pub(crate) struct SearchArgs {
     #[arg(long, value_name = "MODEL", default_value = "percolator", value_parser = ["percolator", "svm", "lda", "gbdt", "mlp"], help_heading = H_RESCORING)]
     pub(crate) rescore_model: String,
 
+    /// Seed of the native rescoring learner, used for reproducible cross-validation.
+    #[arg(long, default_value_t = 42, hide = true, help_heading = H_RESCORING)]
+    pub(crate) rescore_seed: u64,
+
     /// Memory cap of the native Percolator engine in GB: PIN features, PSM texts, normalised training rows and score buffers spill to --temp-dir so the engine stays within it; each PSM's metadata and working memory (about 93 bytes a PSM) always stay in memory and are charged to it, and a cap too small for them stops with the smallest cap that fits [default: what the PIN needs to stay in memory, at most 16 GB and at most the memory free to the job or machine less a margin]
     #[arg(long, value_name = "GB",
           value_parser = clap::value_parser!(u64).range(1..), hide = true,

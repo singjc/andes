@@ -2310,7 +2310,7 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 [[package]]
 name = "redeem-learners"
 version = "0.2.0"
-source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#89226c6d19bbb1e32f62c3f6c0b00265e66418a6"
+source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#4d075b36e64175784eaf12600215df98e2c7daef"
 dependencies = [
  "gemm",
  "rayon",
@@ -2322,7 +2322,7 @@ dependencies = [
 [[package]]
 name = "redeem-progress"
 version = "0.2.0"
-source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#89226c6d19bbb1e32f62c3f6c0b00265e66418a6"
+source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#4d075b36e64175784eaf12600215df98e2c7daef"
 dependencies = [
  "indicatif",
  "log",
@@ -2331,7 +2331,7 @@ dependencies = [
 [[package]]
 name = "redeem-scoring"
 version = "0.2.0"
-source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#89226c6d19bbb1e32f62c3f6c0b00265e66418a6"
+source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#4d075b36e64175784eaf12600215df98e2c7daef"
 dependencies = [
  "log",
  "rayon",

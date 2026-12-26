@@ -58,6 +58,9 @@ fn user_args(cli: &Cli) -> Vec<String> {
     if cli.rescore_model != "percolator" {
         args.extend(["--rescore-model".to_string(), cli.rescore_model.clone()]);
     }
+    if cli.rescore_seed != 42 {
+        args.extend(["--seed".to_string(), cli.rescore_seed.to_string()]);
+    }
     args
 }
 
