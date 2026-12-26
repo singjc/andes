@@ -772,6 +772,14 @@ pub(crate) struct SearchArgs {
           help_heading = H_RUNTIME)]
     pub(crate) fragment_index: FragmentIndexFlag,
 
+    /// Candidates the fragment-ion index returns per spectrum [default: 100]
+    ///
+    /// The index ranks candidates by matched b/y ions, so a short peptide with few fragments can
+    /// lose this contest in a crowded DIA window and is then never scored. Raising this widens
+    /// candidate retrieval at the cost of time and memory. Experimental; 0 keeps the default.
+    #[arg(long, value_name = "N", hide = true, help_heading = H_RUNTIME)]
+    pub(crate) fragment_index_top_k: Option<u32>,
+
     /// Directory of the candidate-index cache [default: the directory of the outputs]
     ///
     /// The cache (andes-candidx-<key>.bin) is created if missing. A shared directory builds
