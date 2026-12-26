@@ -406,7 +406,7 @@ fn native_backend_runs_main_and_static_passes() {
 }
 
 #[test]
-fn learner_models_produce_monotone_q_values() {
+fn learner_models_produce_valid_q_values() {
     let dir = tempfile::tempdir().unwrap();
     let pin = native_fixture_pin(dir.path());
     let backend = redeem_scoring::MemLimit {
