@@ -214,7 +214,8 @@ pub fn site_claims(
                     c.position == pos
                         && (same(c.mass_delta, mass)
                             || term.iter().any(|&t| same(c.mass_delta + t, mass)))
-                }) else {
+                })
+                else {
                     continue;
                 };
                 let key = (canon(c.mass_delta), seq[pos as usize], c.tier);
@@ -733,11 +734,9 @@ mod tests {
         );
         assert_eq!(t["c0"].q_value, 0.001, "a PSM's own q-value is unchanged");
         let mut t = rows();
-        assert!(
-            site_claims(&mut t, &idx, 0.01, 0.015, &[PHOSPHO], None, &[])
-                .rows
-                .is_empty()
-        );
+        assert!(site_claims(&mut t, &idx, 0.01, 0.015, &[PHOSPHO], None, &[])
+            .rows
+            .is_empty());
     }
 
     #[test]

@@ -57,8 +57,7 @@ const META: [&str; 8] = [
 pub const QUANT_COLUMNS: [&str; 3] = ["quant_frag", "quant_ms1", "quant_n_frag"];
 /// Per-ion quantity columns: each ion's area above background, its background per cycle and
 /// its correlation with the other ions' summed trace.
-pub const ION_QUANT_COLUMNS: [&str; 3] =
-    ["quant_ion_area", "quant_ion_background", "quant_ion_corr"];
+pub const ION_QUANT_COLUMNS: [&str; 3] = ["quant_ion_area", "quant_ion_background", "quant_ion_corr"];
 /// Per-ion identity columns (schema 1.4): each ion's m/z (Th) and its predicted intensity.
 pub const ION_IDENTITY_COLUMNS: [&str; 2] = ["quant_ion_mz", "quant_ion_pred"];
 /// Per-ion own share in the window's mixture (schema 1.5): the ion's deconvolved area over its
@@ -192,29 +191,12 @@ fn schema(features: &[(String, Vec<f32>)]) -> Arc<Schema> {
         Field::new(QUANT_COLUMNS[1], DataType::Float64, true),
         Field::new(QUANT_COLUMNS[2], DataType::UInt8, false),
     ]);
-    fields
-        .extend(ION_QUANT_COLUMNS.map(|n| Field::new(n, ion_list_type(DataType::Float32), false)));
-    fields.push(Field::new(
-        ION_IDENTITY_COLUMNS[0],
-        ion_list_type(DataType::Float64),
-        false,
-    ));
-    fields.push(Field::new(
-        ION_IDENTITY_COLUMNS[1],
-        ion_list_type(DataType::Float32),
-        false,
-    ));
-    fields.push(Field::new(
-        ION_OWN_COLUMN,
-        ion_list_type(DataType::Float32),
-        false,
-    ));
+    fields.extend(ION_QUANT_COLUMNS.map(|n| Field::new(n, ion_list_type(DataType::Float32), false)));
+    fields.push(Field::new(ION_IDENTITY_COLUMNS[0], ion_list_type(DataType::Float64), false));
+    fields.push(Field::new(ION_IDENTITY_COLUMNS[1], ion_list_type(DataType::Float32), false));
+    fields.push(Field::new(ION_OWN_COLUMN, ion_list_type(DataType::Float32), false));
     fields.push(Field::new(PLACE_COLUMNS[0], DataType::UInt32, true));
-    fields.extend(
-        PLACE_COLUMNS[1..]
-            .iter()
-            .map(|n| Field::new(*n, DataType::Float32, true)),
-    );
+    fields.extend(PLACE_COLUMNS[1..].iter().map(|n| Field::new(*n, DataType::Float32, true)));
     Arc::new(Schema::new(fields))
 }
 
@@ -252,11 +234,7 @@ pub fn write_pass2(path: &Path, t: &Pass2Table) -> Result<(), String> {
 }
 
 /// Writes a pass-2 table with extra key-value metadata (e.g. the rescoring settings of a run).
-pub fn write_pass2_with(
-    path: &Path,
-    t: &Pass2Table,
-    meta: &[(&str, String)],
-) -> Result<(), String> {
+pub fn write_pass2_with(path: &Path, t: &Pass2Table, meta: &[(&str, String)]) -> Result<(), String> {
     let sch = schema(&t.features);
     let n = t.len();
     for (name, len) in [
@@ -334,25 +312,13 @@ pub fn write_pass2_with(
         cols.push(ion_list(q, &q.mz, r.clone(), DataType::Float64, |v| {
             Arc::new(Float64Array::from(v)) as ArrayRef
         })?);
-        cols.push(ion_list(
-            q,
-            &q.pred,
-            r.clone(),
-            DataType::Float32,
-            f32_list,
-        )?);
+        cols.push(ion_list(q, &q.pred, r.clone(), DataType::Float32, f32_list)?);
         cols.push(ion_list(q, &q.own, r.clone(), DataType::Float32, f32_list)?);
         let place = |i: usize| t.quant_place.get(i).copied().flatten();
-        cols.push(Arc::new(UInt32Array::from(
-            r.clone()
-                .map(|i| place(i).map(|p| p.window))
-                .collect::<Vec<_>>(),
-        )));
+        cols.push(Arc::new(UInt32Array::from(r.clone().map(|i| place(i).map(|p| p.window)).collect::<Vec<_>>())));
         for k in 0..2 {
             cols.push(Arc::new(Float32Array::from(
-                r.clone()
-                    .map(|i| place(i).map(|p| p.rt_min[k]))
-                    .collect::<Vec<_>>(),
+                r.clone().map(|i| place(i).map(|p| p.rt_min[k])).collect::<Vec<_>>(),
             )));
         }
         RecordBatch::try_new(sch.clone(), cols).map_err(|e| e.to_string())
@@ -436,31 +402,18 @@ pub fn read_pass2_keys(path: &Path, features: [&str; 2]) -> Result<Pass2Keys, St
     let mut t = Pass2Keys::default();
     for b in reader {
         let b = b.map_err(|e| err(&e))?;
-        let bad = |n: &str| {
-            format!(
-                "{}: column {n} is missing or has the wrong type",
-                path.display()
-            )
-        };
+        let bad = |n: &str| format!("{}: column {n} is missing or has the wrong type", path.display());
         let get = |n: &str| b.column_by_name(n).map(|c| c.as_any());
-        let decoy = get("decoy")
-            .and_then(|c| c.downcast_ref::<BooleanArray>())
-            .ok_or_else(|| bad("decoy"))?;
-        let charge = get("charge")
-            .and_then(|c| c.downcast_ref::<UInt8Array>())
-            .ok_or_else(|| bad("charge"))?;
-        let pep = get("peptide")
-            .and_then(|c| c.downcast_ref::<StringArray>())
-            .ok_or_else(|| bad("peptide"))?;
+        let decoy = get("decoy").and_then(|c| c.downcast_ref::<BooleanArray>()).ok_or_else(|| bad("decoy"))?;
+        let charge = get("charge").and_then(|c| c.downcast_ref::<UInt8Array>()).ok_or_else(|| bad("charge"))?;
+        let pep = get("peptide").and_then(|c| c.downcast_ref::<StringArray>()).ok_or_else(|| bad("peptide"))?;
         for i in 0..b.num_rows() {
             t.decoy.push(decoy.value(i));
             t.charge.push(charge.value(i));
             t.peptide.push(pep.value(i).to_string());
         }
         for (k, n) in features.iter().enumerate() {
-            let a = get(n)
-                .and_then(|c| c.downcast_ref::<Float32Array>())
-                .ok_or_else(|| bad(n))?;
+            let a = get(n).and_then(|c| c.downcast_ref::<Float32Array>()).ok_or_else(|| bad(n))?;
             t.features[k].extend(a.values().iter().copied());
         }
     }
@@ -508,30 +461,14 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         };
         let down = |n: &str| col(n).map(|c| c.as_any());
         let bad = |n: &str| format!("{}: column {n} has the wrong type", path.display());
-        let sid = down("spec_id")?
-            .downcast_ref::<StringArray>()
-            .ok_or_else(|| bad("spec_id"))?;
-        let run = down("run")?
-            .downcast_ref::<UInt32Array>()
-            .ok_or_else(|| bad("run"))?;
-        let decoy = down("decoy")?
-            .downcast_ref::<BooleanArray>()
-            .ok_or_else(|| bad("decoy"))?;
-        let charge = down("charge")?
-            .downcast_ref::<UInt8Array>()
-            .ok_or_else(|| bad("charge"))?;
-        let pep = down("peptide")?
-            .downcast_ref::<StringArray>()
-            .ok_or_else(|| bad("peptide"))?;
-        let prot = down("proteins")?
-            .downcast_ref::<StringArray>()
-            .ok_or_else(|| bad("proteins"))?;
-        let seq = down("seq")?
-            .downcast_ref::<StringArray>()
-            .ok_or_else(|| bad("seq"))?;
-        let mz = down("prec_mz")?
-            .downcast_ref::<Float64Array>()
-            .ok_or_else(|| bad("prec_mz"))?;
+        let sid = down("spec_id")?.downcast_ref::<StringArray>().ok_or_else(|| bad("spec_id"))?;
+        let run = down("run")?.downcast_ref::<UInt32Array>().ok_or_else(|| bad("run"))?;
+        let decoy = down("decoy")?.downcast_ref::<BooleanArray>().ok_or_else(|| bad("decoy"))?;
+        let charge = down("charge")?.downcast_ref::<UInt8Array>().ok_or_else(|| bad("charge"))?;
+        let pep = down("peptide")?.downcast_ref::<StringArray>().ok_or_else(|| bad("peptide"))?;
+        let prot = down("proteins")?.downcast_ref::<StringArray>().ok_or_else(|| bad("proteins"))?;
+        let seq = down("seq")?.downcast_ref::<StringArray>().ok_or_else(|| bad("seq"))?;
+        let mz = down("prec_mz")?.downcast_ref::<Float64Array>().ok_or_else(|| bad("prec_mz"))?;
         for i in 0..b.num_rows() {
             t.spec_id.push(sid.value(i).to_string());
             t.run.push(run.value(i));
@@ -543,9 +480,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
             t.prec_mz.push(mz.value(i));
         }
         for (n, v) in t.features.iter_mut() {
-            let a = down(n)?
-                .downcast_ref::<Float32Array>()
-                .ok_or_else(|| bad(n))?;
+            let a = down(n)?.downcast_ref::<Float32Array>().ok_or_else(|| bad(n))?;
             v.extend(a.values().iter().copied());
             debug_assert_eq!(a.null_count(), 0);
         }
@@ -555,10 +490,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         ] {
             match b.column_by_name(n) {
                 Some(c) => {
-                    let a = c
-                        .as_any()
-                        .downcast_ref::<Float64Array>()
-                        .ok_or_else(|| bad(n))?;
+                    let a = c.as_any().downcast_ref::<Float64Array>().ok_or_else(|| bad(n))?;
                     v.extend((0..a.len()).map(|i| a.is_valid(i).then(|| a.value(i))));
                 }
                 None => v.extend(std::iter::repeat_n(None, b.num_rows())),
@@ -576,10 +508,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         }
         let lists: Vec<Option<&ListArray>> = ION_QUANT_COLUMNS
             .iter()
-            .map(|n| {
-                b.column_by_name(n)
-                    .map(|c| c.as_any().downcast_ref::<ListArray>().ok_or_else(|| bad(n)))
-            })
+            .map(|n| b.column_by_name(n).map(|c| c.as_any().downcast_ref::<ListArray>().ok_or_else(|| bad(n))))
             .map(Option::transpose)
             .collect::<Result<_, _>>()?;
         let q = &mut t.quant_ions;
@@ -589,11 +518,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         match lists.as_slice() {
             [Some(area), Some(bg), Some(corr)] => {
                 let values = |l: &ListArray, n: &str| -> Result<Vec<f32>, String> {
-                    let a = l
-                        .values()
-                        .as_any()
-                        .downcast_ref::<Float32Array>()
-                        .ok_or_else(|| bad(n))?;
+                    let a = l.values().as_any().downcast_ref::<Float32Array>().ok_or_else(|| bad(n))?;
                     Ok(a.values().to_vec())
                 };
                 let (a, g, c) = (
@@ -603,24 +528,13 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
                 );
                 let offs = area.offsets();
                 if offs != bg.offsets() || offs != corr.offsets() {
-                    return Err(format!(
-                        "{}: per-ion columns differ in length",
-                        path.display()
-                    ));
+                    return Err(format!("{}: per-ion columns differ in length", path.display()));
                 }
                 let identity = |n: &str| -> Result<Option<&ListArray>, String> {
-                    let Some(c) = b.column_by_name(n) else {
-                        return Ok(None);
-                    };
-                    let l = c
-                        .as_any()
-                        .downcast_ref::<ListArray>()
-                        .ok_or_else(|| bad(n))?;
+                    let Some(c) = b.column_by_name(n) else { return Ok(None) };
+                    let l = c.as_any().downcast_ref::<ListArray>().ok_or_else(|| bad(n))?;
                     if l.offsets() != offs {
-                        return Err(format!(
-                            "{}: per-ion columns differ in length",
-                            path.display()
-                        ));
+                        return Err(format!("{}: per-ion columns differ in length", path.display()));
                     }
                     Ok(Some(l))
                 };
@@ -636,9 +550,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
                 let pred = identity(ION_IDENTITY_COLUMNS[1])?
                     .map(|l| values(l, ION_IDENTITY_COLUMNS[1]))
                     .transpose()?;
-                let own = identity(ION_OWN_COLUMN)?
-                    .map(|l| values(l, ION_OWN_COLUMN))
-                    .transpose()?;
+                let own = identity(ION_OWN_COLUMN)?.map(|l| values(l, ION_OWN_COLUMN)).transpose()?;
                 for i in 0..b.num_rows() {
                     let r = offs[i] as usize..offs[i + 1] as usize;
                     q.push_row(r.map(|k| {
@@ -658,13 +570,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
                 return Err(format!(
                     "{}: per-ion columns incomplete: {} needs all of {}",
                     path.display(),
-                    ION_QUANT_COLUMNS
-                        .iter()
-                        .zip(&lists)
-                        .filter(|(_, l)| l.is_some())
-                        .map(|(n, _)| *n)
-                        .collect::<Vec<_>>()
-                        .join(", "),
+                    ION_QUANT_COLUMNS.iter().zip(&lists).filter(|(_, l)| l.is_some()).map(|(n, _)| *n).collect::<Vec<_>>().join(", "),
                     ION_QUANT_COLUMNS.join(", ")
                 ));
             }
@@ -672,16 +578,8 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
         let place = PLACE_COLUMNS.map(|n| b.column_by_name(n));
         match place {
             [Some(w), Some(lo), Some(hi)] => {
-                let w = w
-                    .as_any()
-                    .downcast_ref::<UInt32Array>()
-                    .ok_or_else(|| bad(PLACE_COLUMNS[0]))?;
-                let f = |c: &ArrayRef, n: &str| {
-                    c.as_any()
-                        .downcast_ref::<Float32Array>()
-                        .cloned()
-                        .ok_or_else(|| bad(n))
-                };
+                let w = w.as_any().downcast_ref::<UInt32Array>().ok_or_else(|| bad(PLACE_COLUMNS[0]))?;
+                let f = |c: &ArrayRef, n: &str| c.as_any().downcast_ref::<Float32Array>().cloned().ok_or_else(|| bad(n));
                 let (lo, hi) = (f(lo, PLACE_COLUMNS[1])?, f(hi, PLACE_COLUMNS[2])?);
                 t.quant_place.extend((0..b.num_rows()).map(|i| {
                     (w.is_valid(i) && lo.is_valid(i) && hi.is_valid(i)).then(|| QuantPlace {
@@ -690,9 +588,7 @@ pub fn read_pass2(path: &Path, only: Option<&[&str]>) -> Result<Pass2Table, Stri
                     })
                 }));
             }
-            _ => t
-                .quant_place
-                .extend(std::iter::repeat_n(None, b.num_rows())),
+            _ => t.quant_place.extend(std::iter::repeat_n(None, b.num_rows())),
         }
     }
     if t.quant_ions.area.is_empty() {
@@ -722,11 +618,7 @@ mod tests {
             run: vec![0, 0, 1],
             decoy: vec![false, true, false],
             charge: vec![2, 3, 2],
-            peptide: vec![
-                "-.PEPTIDEK.-".into(),
-                "-.EPTPIDEK.-".into(),
-                "-.PEPTIDEK.-".into(),
-            ],
+            peptide: vec!["-.PEPTIDEK.-".into(), "-.EPTPIDEK.-".into(), "-.PEPTIDEK.-".into()],
             proteins: vec!["P1".into(), "XXX_P1".into(), "P1".into()],
             seq: vec!["PEPTIDEK".into(), "EPTPIDEK".into(), "PEPTIDEK".into()],
             prec_mz: vec![464.7, 310.1, 464.7],
@@ -739,24 +631,15 @@ mod tests {
             quant_n_frag: vec![6, 0, 3],
             quant_ions: {
                 let mut q = IonQuantities::default();
-                q.push_row([
-                    (1.0e6, 5.0, 0.9, 300.15, 1.0, 0.8),
-                    (5.0e5, 0.0, 0.7, 512.27, 0.4, 1.0),
-                ]);
+                q.push_row([(1.0e6, 5.0, 0.9, 300.15, 1.0, 0.8), (5.0e5, 0.0, 0.7, 512.27, 0.4, 1.0)]);
                 q.push_row(std::iter::empty());
                 q.push_row([(2.0e5, 1.0, 0.4, f64::NAN, f32::NAN, f32::NAN)]);
                 q
             },
             quant_place: vec![
-                Some(QuantPlace {
-                    window: 3,
-                    rt_min: [10.0, 10.2],
-                }),
+                Some(QuantPlace { window: 3, rt_min: [10.0, 10.2] }),
                 None,
-                Some(QuantPlace {
-                    window: 0,
-                    rt_min: [10.1, 10.3],
-                }),
+                Some(QuantPlace { window: 0, rt_min: [10.1, 10.3] }),
             ],
             frag_ppm: None,
         }
@@ -769,11 +652,7 @@ mod tests {
         let t = table();
         write_pass2(&p, &t).unwrap();
         let r = read_pass2(&p, None).unwrap();
-        assert!(
-            r.quant_ions.mz[2].is_nan()
-                && r.quant_ions.pred[2].is_nan()
-                && r.quant_ions.own[2].is_nan()
-        );
+        assert!(r.quant_ions.mz[2].is_nan() && r.quant_ions.pred[2].is_nan() && r.quant_ions.own[2].is_nan());
         assert_eq!(r.quant_ions.own[..2], [0.8, 1.0]);
         let nan_free = |mut t: Pass2Table| {
             t.quant_ions.mz[2] = 0.0;
@@ -809,11 +688,7 @@ mod tests {
         assert_eq!(r.features.len(), 1);
         assert_eq!(r.feature("p2_rtstar").unwrap(), &[10.1, 11.0, 10.2]);
         assert_eq!(r.len(), 3);
-        assert_eq!(
-            r.quant_frag,
-            table().quant_frag,
-            "quantities are read with any projection"
-        );
+        assert_eq!(r.quant_frag, table().quant_frag, "quantities are read with any projection");
     }
 
     #[test]
@@ -838,10 +713,7 @@ mod tests {
         assert!(write_pass2(&p, &t).is_err(), "places of the wrong length");
         t.quant_place.clear();
         t.quant_frag = vec![Some(1.0)];
-        assert!(
-            write_pass2(&p, &t).is_err(),
-            "a quantity column of the wrong length"
-        );
+        assert!(write_pass2(&p, &t).is_err(), "a quantity column of the wrong length");
     }
 
     #[test]
@@ -859,19 +731,14 @@ mod tests {
             t.proteins.push("P1".into());
             t.seq.push("PEPTIDEK".into());
             t.prec_mz.push(464.7);
-            t.quant_ions.push_row(
-                (0..i % 4).map(|j| (i as f32, j as f32, 0.5, 100.0 + j as f64, 1.0, 0.5)),
-            );
+            t.quant_ions.push_row((0..i % 4).map(|j| (i as f32, j as f32, 0.5, 100.0 + j as f64, 1.0, 0.5)));
         }
         write_pass2(&p, &t).unwrap();
         let r = read_pass2(&p, None).unwrap();
         assert_eq!(r.quant_ions, t.quant_ions);
         assert_eq!(r.quant_ions.row(n - 1).len(), (n - 1) % 4);
         t.quant_ions.push_row([(1.0, 1.0, 1.0, 1.0, 1.0, 1.0)]);
-        assert!(
-            write_pass2(&p, &t).is_err(),
-            "per-ion rows of the wrong count"
-        );
+        assert!(write_pass2(&p, &t).is_err(), "per-ion rows of the wrong count");
     }
 
     #[test]
@@ -885,20 +752,11 @@ mod tests {
     #[test]
     fn a_file_with_some_per_ion_columns_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
-        let (full, part) = (
-            dir.path().join("full.parquet"),
-            dir.path().join("part.parquet"),
-        );
+        let (full, part) = (dir.path().join("full.parquet"), dir.path().join("part.parquet"));
         write_pass2(&full, &table()).unwrap();
         let builder = ParquetRecordBatchReaderBuilder::try_new(File::open(&full).unwrap()).unwrap();
-        let kv = builder
-            .metadata()
-            .file_metadata()
-            .key_value_metadata()
-            .cloned();
-        let props = parquet::file::properties::WriterProperties::builder()
-            .set_key_value_metadata(kv)
-            .build();
+        let kv = builder.metadata().file_metadata().key_value_metadata().cloned();
+        let props = parquet::file::properties::WriterProperties::builder().set_key_value_metadata(kv).build();
         let reader = builder.build().unwrap();
         let mut writer = None;
         for b in reader {
@@ -907,8 +765,7 @@ mod tests {
             writer
                 .get_or_insert_with(|| {
                     let f = File::create(&part).unwrap();
-                    parquet::arrow::ArrowWriter::try_new(f, b.schema(), Some(props.clone()))
-                        .unwrap()
+                    parquet::arrow::ArrowWriter::try_new(f, b.schema(), Some(props.clone())).unwrap()
                 })
                 .write(&b)
                 .unwrap();
@@ -924,14 +781,8 @@ mod tests {
         let p = dir.path().join("old.parquet");
         let none = std::iter::empty::<Result<RecordBatch, String>>();
         write_table(&p, &TABLE, "1.6", schema(&[]), none, &[]).unwrap();
-        for e in [
-            read_pass2(&p, None).unwrap_err(),
-            read_pass2_meta(&p).unwrap_err(),
-        ] {
-            assert!(
-                e.contains("schema 1.6") && e.contains("search the run again"),
-                "{e}"
-            );
+        for e in [read_pass2(&p, None).unwrap_err(), read_pass2_meta(&p).unwrap_err()] {
+            assert!(e.contains("schema 1.6") && e.contains("search the run again"), "{e}");
         }
     }
 }

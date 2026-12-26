@@ -948,8 +948,8 @@ mod tests {
 
     #[test]
     fn feature_ids_derive_from_the_persisted_composite() {
-        use arrow::array::{Array, StringArray};
         use arrow::array::{Float32Array, Int16Array, Int32Array, Int64Array, ListArray};
+        use arrow::array::{Array, StringArray};
         let mut transferred = record("LFQ");
         transferred.rt = None;
         transferred.scan = Vec::new();
@@ -963,14 +963,7 @@ mod tests {
         let composite: Vec<&str> = kv["identity_composite"].split(',').collect();
         assert_eq!(
             composite,
-            [
-                "run_file_name",
-                "peptidoform",
-                "charge",
-                "rt",
-                "scan",
-                "observed_mz"
-            ]
+            ["run_file_name", "peptidoform", "charge", "rt", "scan", "observed_mz"]
         );
         let batch = ParquetRecordBatchReaderBuilder::try_new(std::fs::File::open(&p).unwrap())
             .unwrap()

@@ -97,8 +97,7 @@ impl ProteinQuant {
                     runs: Vec::new(),
                     labels: Vec::new(),
                 });
-                self.unit_index
-                    .insert(unit.to_string(), self.units.len() - 1);
+                self.unit_index.insert(unit.to_string(), self.units.len() - 1);
                 self.units.len() - 1
             }
         };
@@ -181,7 +180,11 @@ pub fn roll_up(peptides: &BTreeMap<String, Vec<f64>>, n_labels: usize) -> Vec<La
     (0..n_labels)
         .map(|l| {
             let at = |v: &Vec<f64>| v.get(l).copied().unwrap_or(0.0);
-            let all: Vec<f64> = peptides.values().map(at).filter(|&x| present(x)).collect();
+            let all: Vec<f64> = peptides
+                .values()
+                .map(at)
+                .filter(|&x| present(x))
+                .collect();
             let best: Vec<f64> = top.iter().map(|v| at(v)).filter(|&x| present(x)).collect();
             LabelQuantity {
                 total_intensity: (!all.is_empty()).then(|| all.iter().sum()),
@@ -222,10 +225,7 @@ mod tests {
         let g = q.group("P1");
         assert_eq!(g[0].1[0].total_intensity, Some(85.0));
         assert_eq!(g[0].1[0].top3, Some(42.5));
-        assert_eq!(
-            q.units()[0].runs,
-            vec!["fr1".to_string(), "fr2".to_string()]
-        );
+        assert_eq!(q.units()[0].runs, vec!["fr1".to_string(), "fr2".to_string()]);
     }
 
     #[test]
@@ -292,15 +292,8 @@ mod tests {
         let mut q = ProteinQuant::new();
         q.add("P1", "r", "r", "A", &labels(&["SILAC light"]), &[4.0])
             .unwrap();
-        q.add(
-            "P1",
-            "r",
-            "r",
-            "B",
-            &labels(&["SILAC heavy", "SILAC light"]),
-            &[6.0, 2.0],
-        )
-        .unwrap();
+        q.add("P1", "r", "r", "B", &labels(&["SILAC heavy", "SILAC light"]), &[6.0, 2.0])
+            .unwrap();
         assert_eq!(q.units()[0].labels, labels(&["SILAC light", "SILAC heavy"]));
         let g = &q.group("P1")[0].1;
         assert_eq!(g[0].total_intensity, Some(6.0));

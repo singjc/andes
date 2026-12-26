@@ -1,5 +1,5 @@
 use output::percolator::{parse_psm_results, PsmResultReader};
-use rescore::{read_pin, run, write_results, MemLimit, Results};
+use redeem_scoring::{read_pin, run, write_results, MemLimit, Results};
 use std::path::{Path, PathBuf};
 
 fn data(name: &str) -> PathBuf {

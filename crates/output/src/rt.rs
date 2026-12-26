@@ -252,10 +252,7 @@ mod tests {
         candidates.extend(c2);
         for q in q2 {
             let p = q.iter_psms().next().unwrap().clone();
-            queues.push(queue_with(vec![psm(
-                p.candidate_idxs[0] + shift,
-                p.rank_score,
-            )]));
+            queues.push(queue_with(vec![psm(p.candidate_idxs[0] + shift, p.rank_score)]));
         }
         let worst = |queues: &[TopNQueue]| {
             queues

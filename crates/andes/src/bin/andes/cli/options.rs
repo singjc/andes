@@ -24,9 +24,9 @@ use super::{
     PROTEOFORM_FDR_FLOOR,
 };
 use crate::cli::parse::{
-    parse_charge_range, parse_isotope_error_range, parse_non_negative, parse_non_negative_f32,
-    parse_open_search_delta, parse_positive_tol, parse_precursor_tol, parse_unit_fraction,
-    parse_xl,
+    parse_charge_range, parse_isotope_error_range, parse_non_negative,
+    parse_non_negative_f32, parse_open_search_delta, parse_positive_tol, parse_precursor_tol,
+    parse_unit_fraction, parse_xl,
 };
 
 /// The protein database options shared by the search, `andes inference` and
@@ -680,10 +680,14 @@ pub(crate) struct SearchArgs {
     #[arg(long, value_name = "DIR", help_heading = H_QUANT)]
     pub(crate) quant_dir: Option<PathBuf>,
 
-    /// Rescoring model. `percolator` preserves the native Percolator engine; learner models use redeem-learners.
+    /// Rescoring model. The default `percolator` is the native Percolator SVM. `svm` is the
+    /// generic fixed-C SVM, while `lda`, `gbdt` and `mlp` select the corresponding learner.
+    /// The PSM score column contains the learner score; q-values and PEPs still come from the
+    /// Percolator target-decoy and PEP path.
     #[arg(long, value_name = "MODEL", default_value = "percolator", value_parser = ["percolator", "svm", "lda", "gbdt", "mlp"], help_heading = H_RESCORING)]
     pub(crate) rescore_model: String,
 
+    /// Memory cap of the native Percolator engine in GB: PIN features, PSM texts, normalised training rows and score buffers spill to --temp-dir so the engine stays within it; each PSM's metadata and working memory (about 93 bytes a PSM) always stay in memory and are charged to it, and a cap too small for them stops with the smallest cap that fits [default: what the PIN needs to stay in memory, at most 16 GB and at most the memory free to the job or machine less a margin]
     #[arg(long, value_name = "GB",
           value_parser = clap::value_parser!(u64).range(1..), hide = true,
           help_heading = H_RESCORING)]
