@@ -38,6 +38,7 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 | D6 | main-ms1 | 100 | 11,271 | 0.99 % | 26.3 | 17.1 |
 | D6 | retr-ms1-k300 | 300 | 11,072 (-1.8 %) | 1.64 % | 47.9 | 30.1 |
 | D6 | main-ms8 | 100 | 18,676 | 1.24 % | 44.0 | 44.9 |
+| D6 | retr-ms8-k300 | 300 | **20,628 (+10.5 %)** | 1.01 % | 66.6 | 67.6 |
 | D6 | DIA-NN 2.7.0 | n/a | 23,895 | 0.34 % | 20.3 | 24.7 |
 
 On D8a at one mobility slice, depth 300 buys 27 % more precursors at **exactly the same measured
@@ -47,28 +48,46 @@ work ever did, and it does so by scoring precursors that were previously invisib
 rescoring the ones already there.
 
 The depth and the mobility slices are additive, and the combination is the best diaPASEF result
-andes has on this run: eight slices at depth 300 reaches 75,947 at a **better** measured FDP
-(0.92 % against 1.03 %), which is 12.4 % above eight slices alone and takes andes from 60 % to 68 %
-of DIA-NN on D8a.
+andes has on either set. On both sets it raises the count **and** lowers the measured FDP:
 
-On D6 it does not help. The raw count at a nominal 1 % q rises 11 % (11,271 to 12,546), but the
-measured FDP rises from 0.99 % to 1.64 %, so at a matched FDP the arm is flat. D6 is four low-input
-runs (0.75 to 15 ng); its windows are not crowded, so the extra depth adds candidates that are
-mostly noise and the q values drift.
+| Set | main-ms8 (depth 100) | retr-ms8-k300 (depth 300) | Change | FDP before / after | Share of DIA-NN |
+|---|---|---|---|---|---|
+| D6 | 18,676 | 20,628 | +10.5 % | 1.24 % / 1.01 % | 78 % to 86 % |
+| D8a | 67,579 | 75,947 | +12.4 % | 1.03 % / 0.92 % | 60 % to 68 % |
+
+Depth at one slice is the opposite story on the two sets: +27 % on D8a, -1.8 % on D6. The slice
+count explains it. At one slice a D6 window still holds every mobility, so the extra 200 candidates
+are mostly interference and the q values drift (FDP 0.99 % to 1.64 %). At eight slices the windows
+are clean, so the extra depth reaches real precursors instead. D8a is a 400 ng sample, so its
+windows are crowded enough for depth to pay even at one slice.
+
+On D6 the depth does not help at one slice. The raw count at a nominal 1 % q rises 11 % (11,271 to
+12,546), but the measured FDP rises from 0.99 % to 1.64 %, so at a matched FDP the arm is flat. With
+eight slices the same depth is clearly positive, as the table above shows.
 
 ## Reading
 
-The depth is a cap on how crowded a window andes can resolve. A 400 ng HeLa diaPASEF window holds
-far more than 100 scoreable precursors, so the cap binds there and the search silently loses real
-identifications. A 0.75 ng window does not, so the same cap is free and raising it only adds noise.
-A fixed number is therefore the wrong shape: the depth wants to follow how many candidates in a
-window actually clear the minimum matched ions, not a constant. That is the next thing to build, and
-it has to be measured on both set types, because a change that helps D8a by 27 % and costs D6 its FDR
-calibration is not a default yet.
+The depth is a cap on how crowded a window andes can resolve, and it interacts with the mobility
+slices because slicing is what makes a window less crowded. Raise the depth alone on a low-input
+run and it buys interference. Raise it on a sliced window, or on a window that holds far more than
+100 scoreable precursors, and it buys identifications that were previously invisible at any q.
+
+A fixed number is therefore the wrong shape. The depth wants to follow how many candidates in a
+window actually clear the minimum matched ions, which is a property of the window rather than of the
+build. That is the next thing to build, and it has to be measured on low-input and high-load sets
+and on Orbitrap, not only here.
 
 Cost is real: at one slice depth 300 costs 56 % more wall time and 26 % more memory, depth 1000 costs
-93 % more wall time and twice the memory. On eight slices depth 300 costs 54 % more wall time and
-reaches 178 GB, so a 400 GB node still holds it but a smaller one would not.
+93 % more wall time and twice the memory. On eight slices depth 300 costs 51 % (D6) to 54 % (D8a)
+more wall time and reaches 68 to 178 GB, so a 400 GB node still holds it but a smaller one would not.
+
+## Still open
+
+D1 (diaPASEF, three runs), CI-exploris and CI-astral (Orbitrap) are measured at depth 300 against
+same-commit baselines (jobs 61690615, 61690617, 61690618, 61733969, 61733971). Early per-run counts
+on D1 are 23 to 37 % above `main-ms1` at the same nominal q, and the Orbitrap sets look flat, which
+is what a crowding explanation predicts. None of that is a matched-FDP number yet, and no default
+should move before it is.
 
 ## Jobs
 
