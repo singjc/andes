@@ -424,7 +424,10 @@ impl MbrValidation {
             c.extend([n(a.wrong_measurement), Value(a.wrong_measurement_rate())]);
         }
         for a in [&self.at_q01, &self.at_threshold] {
-            c.extend([Value(self.family_error(a, 0)), Value(self.family_error(a, 1))]);
+            c.extend([
+                Value(self.family_error(a, 0)),
+                Value(self.family_error(a, 1)),
+            ]);
         }
         c.iter()
             .map(|v| match *v {
