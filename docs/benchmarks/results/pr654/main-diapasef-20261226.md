@@ -72,6 +72,22 @@ CI-diapasef is still running and will be added.
    builds an empirical library from the run itself. andes has no equivalent second pass for a single
    run, so part of the 67.6k against 112.1k is the missing reanalysis, not the missing mobility.
 
+## Correction to point 7, and the cause of point 6
+
+DIA-NN's own D8a log says MBR was turned off ("at least two files are required"), so DIA-NN reached
+112,128 on that run **without** a second pass. The missing reanalysis is not the explanation. The
+measured cause is a nomination hole, written up in `diapasef-nomination-gap-20261226.md`: half of
+DIA-NN's D8a precursors never get a row in andes at any q, and the fixed 5 ppm `--dia-ms1-tol-ppm`
+gate against the run's measured 9.0 ppm MS1 error is the suspect.
+
+The one-slice slowdown of point 6 is `quant extract`, not the search. On D1 the per-run search is
+unchanged (600.9 to 556.1 s) while pass 2 in `quant extract` went from 155 s to 1,282 s per run.
+The nominee count is identical (9,203,043), but `main` adds 4,312,179 charge siblings per run, which
+raises the transferred rows from 3.36 M to 6.07 M and the sweeps per window from 10.6 to 14.5. The
+time grew faster than the rows (8x for 1.8x the rows), so the per-window work is superlinear in the
+rows placed in a window. Charge siblings are part of why `main` finds 8 to 17 % more precursors, so
+this is a measured cost of a feature rather than a defect, but the superlinearity is worth fixing.
+
 ## Reading for the next step
 
 Slicing buys identifications by cutting interference, and it pays for them with N times the spectra.
