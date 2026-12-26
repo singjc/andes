@@ -210,11 +210,20 @@ pub struct TopNQueue {
     heap: BinaryHeap<Reverse<PsmMatch>>,
 }
 
+/// Most PSM slots [`TopNQueue::new`] reserves before the heap has to grow. 100 is the DIA re-rank
+/// pool, so every default search still reserves its whole queue.
+const RESERVE_CAP: u32 = 100;
+
 impl TopNQueue {
+    /// A queue of `capacity` PSMs. The heap is reserved up front only up to
+    /// [`RESERVE_CAP`], because a deep DIA pool reserves per spectrum what only a crowded
+    /// spectrum fills: at a pool of 800 the reserved slots alone cost hundreds of gigabytes over a
+    /// diaPASEF run. Above that the heap grows as PSMs arrive, which costs a few doublings in the
+    /// crowded windows that need them and nothing in the sparse ones.
     pub fn new(capacity: u32) -> Self {
         Self {
             capacity,
-            heap: BinaryHeap::with_capacity(capacity as usize),
+            heap: BinaryHeap::with_capacity(capacity.min(RESERVE_CAP) as usize),
         }
     }
 
