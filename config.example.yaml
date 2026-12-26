@@ -60,6 +60,7 @@ search:
   # top_n: 2                            # --top-n (advanced): PSMs kept per spectrum [default: 2 with high-resolution MS2, 10 with low-resolution] (example)
   # dia: false                          # --dia: Data-independent acquisition: search every MS2 scan across its isolation window
   # dia_mobility_slices: 1              # --dia-mobility-slices (advanced): diaPASEF (.d) only: split each isolation window's mobility range into N slices
+  # dia_fragment_mobility: false        # --dia-fragment-mobility (advanced): diaPASEF (.d) only: keep the 1/K0 of each fragment peak
   # dia_ms1_tol_ppm: 5                  # --dia-ms1-tol-ppm (advanced): --dia MS1 gate: ppm tolerance for a candidate's monoisotopic peak in the survey scans
   # localize: ipf                       # --localize (advanced): Site localization of variable modifications (`ipf`); needs --rescore; ipf (example)
   # xl: "DSSO (K, Protein N-term)"      # --xl (advanced): Crosslink search into <base>.xl.tsv, linker as Name (sites), e.g. "DSSO"; several as "DSSO; DSBU" (experimental) (example)
