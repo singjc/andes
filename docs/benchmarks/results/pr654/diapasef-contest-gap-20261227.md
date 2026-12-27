@@ -342,6 +342,16 @@ rule (jobs 62306074, 62306075):
 | D6 | pkeep-ms8-q1 | 100 | 19,194 | 1.10 % | 44.9 | 46.9 |
 | D6 | retr-ms8-k300 | 300 | 20,628 | 1.01 % | 66.6 | 67.6 |
 | D6 | pkeep-ms8-q1-k300 | 300 | 22,051 (+6.9 %) | 0.95 % | 72.3 | 72.9 |
+| CI-exploris | main-ms1 | 100 | 48,578 | 1.02 % | 130.5 | 54.1 |
+| CI-exploris | pkeep-ms1-q1 | 100 | **51,992 (+7.0 %)** | 1.11 % | 131.0 | 52.3 |
+| CI-exploris | retr-ms1-k300 | 300 | 48,305 | 1.04 % | 196.5 | 80.3 |
+| CI-exploris | pkeep-ms1-q1-k300 | 300 | 54,937 (+13.7 %) | 1.03 % | 207.4 | 80.2 |
+
+The Orbitrap row is the striking one: at the default depth the keep rule is worth 7.0 % more
+precursors and 4.0 % more protein groups (6,793 against 6,530) for **no extra wall time and slightly
+less memory** (131.0 min and 52.3 GB against 130.5 and 54.1). It is a re-ranking of rows the search
+already produced, so that is the cost it should have. Its ratio error rises in the same way,
+0.534 against 0.495.
 
 At depth 100 the rule is worth 2.6 % on D8a for 6 % more wall time and no extra memory, and the two
 levers do not substitute for each other: the depth is still what buys the 12 % on D8a, and the rule
