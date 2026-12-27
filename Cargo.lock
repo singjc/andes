@@ -2309,8 +2309,9 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 
 [[package]]
 name = "redeem-learners"
-version = "0.2.0"
-source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#b1002b20dcf798c2c03848469854b5eb69f1fa4f"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9108685de0ca692f2cdb033339bb35ef44015a77724279045e0bc08826bed37a"
 dependencies = [
  "gemm",
  "rayon",
@@ -2321,8 +2322,9 @@ dependencies = [
 
 [[package]]
 name = "redeem-progress"
-version = "0.2.0"
-source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#b1002b20dcf798c2c03848469854b5eb69f1fa4f"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d01a19442588948d6d46065a4ec659ff820f9dc712323982b4b509b78cb080b6"
 dependencies = [
  "indicatif",
  "log",
@@ -2330,8 +2332,9 @@ dependencies = [
 
 [[package]]
 name = "redeem-scoring"
-version = "0.2.0"
-source = "git+https://github.com/singjc/redeem?branch=feat%2Frun-scored#b1002b20dcf798c2c03848469854b5eb69f1fa4f"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "76e868b66e1e9a6816c2e7cbd16d4367b4be80fc572fead3280b4bf54eab944e"
 dependencies = [
  "log",
  "rayon",
