@@ -296,10 +296,27 @@ on sparse diaPASEF for about 10 % more wall time. That is a real gain, not a see
 
 The replicate also exposes a cost the first arm hid. Protein groups per run fall by about 10 % in
 both seeds (2,935 against 3,270, and 2,889 against 3,173), and the protein-group FDP moves in
-different directions in the two seeds, so the protein layer is not simply better. More precursors
-and fewer protein groups means the extra precursors concentrate in proteins that already had
-evidence, while the rule costs some protein its single supporting row. Anything that proposes this
-flag as a default has to answer for the protein count, not only the precursor count.
+different directions in the two seeds, so the protein layer is not simply better.
+
+### The D6 protein-group drop is the one-peptide tail, not lost evidence
+
+`eval/pkeep_pg_shift.py` (job 62413033) compares the two arms' per-run `protein_groups.tsv` at
+`protein_q <= 0.01` by lead accession, over the union of the runs.
+
+| Set | Arm | Groups in the union | Only in this arm | Of those, two peptides or fewer |
+|---|---|---|---|---|
+| D6 | pkeep-ms8-q1-k300 | 3,513 | 97 | 89 (92 %) |
+| D6 | retr-ms8-k300 | 3,557 | 141 | 137 (97 %) |
+| CI-exploris | pkeep-ms1-q1-k300 | 7,437 | 626 | 477 (76 %) |
+| CI-exploris | retr-ms1-k300 | 6,977 | 166 | 149 (90 %) |
+
+On D6 the union differs by 44 groups, 1.2 %, not the 10 % the per-run average shows, and almost
+every group either side gains or loses is a one or two peptide group. So the per-run drop is the
+protein-FDR boundary moving under a longer precursor list, not evidence disappearing: the thin
+groups fall below the cut in one run and survive in another.
+
+On CI-exploris the same comparison is a clear gain, 460 groups net, and a quarter of the added ones
+rest on three peptides or more.
 
 ### Orbitrap: the biggest gain of the three sets, and a quantitative cost
 
@@ -417,7 +434,8 @@ default ones (the slot build runs both, the two lint runs GitHub CI does). The f
 off by default.
 
 What is left before proposing it: the CI-exploris seed replicate (jobs 62408283 and 62408284, at
-decoy seed 7) and an answer for the D6 protein-group drop.
+decoy seed 7). The two costs this file raised are both answered: the quant cost is composition and
+the D6 protein-group cost is the one-peptide tail.
 
 ## The next lever: nominate by predicted mobility
 
@@ -637,7 +655,8 @@ for it has to come from evidence sharper than a mobility slice.
 `eval/d8a_win.py` (the window and slice mobility spans, job 62142861), `eval/d8a_im_err.py` (how
 far a confident identification is from its predicted 1/K0, job 62304607) and
 `eval/pkeep_quant_shared.py` (the cell-matched ratio accuracy of two arms, jobs 62408519 and
-62409224) under
+62409224) and `eval/pkeep_pg_shift.py` (which protein groups the keep rule gains and loses, job
+62413033) under
 `/nfs/research/juan/singj/pr654`, with copies in
 `docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
 scripts and fail loudly when the keys do not match DIA-NN.
