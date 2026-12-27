@@ -422,6 +422,31 @@ bias. If the loss goes away there, the diagnosis is confirmed: the gate needs a 
 different idea. If a 0.100 margin still loses precursors, the physics assumption itself is wrong and
 the branch is a negative result end to end.
 
+### A 0.100 margin changes nothing, so the bias reading is wrong too
+
+| Set | Arm | Prec/run at matched FDP | FDP at 1 % q | Wall | RSS |
+|---|---|---|---|---|---|
+| D8a | retr-ms8-k300 | 75,947 | 0.92 % | 67.7 | 177.7 |
+| D8a | predim-ms8-g50-k300 | 70,406 (-7.3 %) | 0.93 % | 61.1 | 169.6 |
+| D8a | predim-ms8-g100-k300 | 70,458 (-7.2 %) | 0.93 % | 66.4 | 169.8 |
+| D6 | retr-ms8-k300 | 20,628 | 1.01 % | 66.6 | 67.6 |
+| D6 | predim-ms8-g50-k300 | 18,540 (-10.1 %) | 1.03 % | 60.9 | 57.1 |
+| D6 | predim-ms8-g100-k300 | 18,408 (-10.8 %) | 1.05 % | 63.4 | 58.0 |
+
+Doubling the margin moved the result by 52 precursors on D8a and by -132 on D6, which is noise. A
+bias of up to 0.1 1/K0 would have been swallowed by a 0.1 margin, so the calibration reading in the
+section above is refuted by its own test. That is the third hypothesis this file has had to
+withdraw, after the single-frame reading and the pool-capacity reading.
+
+A loss that does not care how wide the band is cannot be a loss of candidates near the band's edge.
+Either the rejected precursors sit far outside the band, or the gate is not what costs them. Arms
+62282856 and 62282857 settle that with the control this file should have run first:
+`-g1000`, a margin of 1.000 1/K0, which is wider than the whole acquisition range, so every form the
+model can price is admitted. If that arm reproduces `retr-ms8-k300`, the loss is genuinely the
+mobility test and the question is which precursors fall far outside their slice. If it still loses
+precursors, the gate's presence costs them through some other path and the mobility test is
+innocent.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
