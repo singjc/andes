@@ -280,7 +280,31 @@ and fewer protein groups means the extra precursors concentrate in proteins that
 evidence, while the rule costs some protein its single supporting row. Anything that proposes this
 flag as a default has to answer for the protein count, not only the precursor count.
 
-The CI-exploris arm (62140847, the Orbitrap cost check) is still running.
+### Orbitrap: the biggest gain of the three sets, and a quantitative cost
+
+The cost check turned into the strongest result. CI-exploris is 6 Orbitrap DIA runs with a
+mixed-species ratio ground truth, so it also measures quantitative accuracy.
+
+| Set | Arm | Prec/run at matched FDP | FDP at 1 % q | PG/run | PG FDP | Ratio abs err | Wall | RSS |
+|---|---|---|---|---|---|---|---|---|
+| CI-exploris | main-ms1 | 48,578 | 1.02 % | 6,530 | 1.52 % | 0.495 | 130.5 | 54.1 |
+| CI-exploris | retr-ms1-k300 | 48,305 | 1.04 % | 6,523 | 1.58 % | 0.497 | 196.5 | 80.3 |
+| CI-exploris | **pkeep-ms1-q1-k300** | **54,937 (+13.7 %)** | 1.03 % | 6,826 (+4.6 %) | 1.66 % | 0.555 | 207.4 | 80.2 |
+| CI-exploris | DIA-NN 2.7.0 | 53,520 | 0.28 % | 6,329 | 0.37 % | 0.221 | 19.3 | 26.5 |
+
+13.7 % more precursors for 5.6 % more wall time and no extra memory, and it is the first andes arm
+on this set to pass DIA-NN on precursors. Protein groups rise too, by 4.6 %, which is the opposite
+of what the same flag does on D6.
+
+The cost is in the quantitative column. The mixed-species ratio error rises from 0.497 to 0.555,
+about 12 % worse, against DIA-NN's 0.221. Keeping a peptidoform's best row over the whole run means
+some of those rows are the ones an interfering co-eluter made look best, and the quantity then comes
+from a worse apex. A flag that buys identifications with accuracy is not automatically a good
+default, and this is the number that has to be argued about before it becomes one.
+
+So the flag now has three sets and a clear shape: a large gain on Orbitrap DIA, 7 to 9 % on sparse
+diaPASEF over two seeds, nothing on dense diaPASEF, with a protein-group cost on D6 and a ratio-error
+cost on CI-exploris.
 
 ## The next lever: nominate by predicted mobility
 
