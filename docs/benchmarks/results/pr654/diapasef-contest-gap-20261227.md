@@ -276,14 +276,43 @@ nothing, and that is not the same claim: there the CCS prediction only feeds the
 rescoring columns. Using it to cut candidates before the vote is a different use of the same
 number, and the vote is the stage the D8a null result points at.
 
-The RT model already prices 6.1 million peptidoforms in 2.4 s, so an IM model over the same space is
-affordable. The open questions are the prediction's spread against the band width, which has to be
-measured on the entrapment anchors before anything is gated, and whether the gate has to be
-one-sided to stay safe.
+The RT model already prices 6.1 million peptidoforms in 2.4 s and `andesccs` already predicts 1/K0
+for all 5.5 million precursors, so the prediction itself is not the cost.
+
+### Sizing the gate from the logs, before writing any of it
+
+The gate is only worth building if the prediction is sharp against the width of a mobility slice.
+Both numbers are already in the D8a `main-ms8-im` logs.
+
+| Quantity | D8a value |
+|---|---|
+| Median window mobility span | 0.319 1/K0 (wide m/z windows 0.58) |
+| One slice at `--dia-mobility-slices 8` | 0.040 1/K0 (wide windows 0.073) |
+| Predicted against measured 1/K0, extract stage | slope 1.0027, sigma **0.0177** 1/K0, 64,523 pairs |
+| Same, pass-2 search stage | slope 0.8649, sigma 0.0420 1/K0, 174,956 pairs |
+| MS1 gate mobility margin, learned | 0.0199 1/K0 |
+
+Take the extract-stage number as the honest one: its slope is 1.00 and its anchors are the run's
+64,523 confident targets. The search-stage fit uses a looser anchor set, 175 k rows, and both its
+slope (0.865) and its sigma (0.042) are bent by anchors whose measured apex is itself wrong.
+
+At sigma 0.0177 a three-sigma two-sided gate is plus or minus 0.053 1/K0. A candidate is admitted
+when its predicted 1/K0 falls in the slice widened by that margin, so the admitted share of a
+window's peptidoforms is about (0.040 + 0.106) / 0.319, which is 46 %, and about 31 % in the wide
+windows. That is a two to three times narrower contest at a loss under 1 %, and unlike depth it cuts
+on an axis the vote does not use at all. It is worth building.
+
+Two cautions. The mobility slice of a precursor is already predicted in pass 2 for charge siblings
+(`placed by predicted 1/K0`, the same calibration), so the pieces exist, but a pass-1 gate needs its
+calibration before pass 1 has run. The MS1 gate's margin is already learned from calibration anchors
+in exactly that position, so the stage order supports it. Second, the sizing above holds for the
+400 ng HeLa set; D6 has a sharper prediction (sigma 0.0097 to 0.0126) and is not where the gate is
+needed.
 
 ## Scripts
 
-`eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py` and `eval/d8a_scan_rank.py`
-under `/nfs/research/juan/singj/pr654`, with copies in
+`eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
+`eval/d8a_win.py` (the window and slice mobility spans, job 62142861) under
+`/nfs/research/juan/singj/pr654`, with copies in
 `docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
 scripts and fail loudly when the keys do not match DIA-NN.
