@@ -261,6 +261,27 @@ A 6.9 % gain on one set at one seed is not a result yet. Jobs 62140845 (`pkeep-m
 D6 seed-7 replicate against the existing `retr-ms8-k300-s7`) and 62140847 (`pkeep-ms1-q1-k300` on
 CI-exploris, the Orbitrap cost check against `retr-ms1-k300`) are running.
 
+### The seed replicate agrees, and names a cost
+
+| Set | Seed | Arm | Prec/run at matched FDP | FDP at 1 % q | PG/run | PG FDP | Wall |
+|---|---|---|---|---|---|---|---|
+| D6 | default | retr-ms8-k300 | 20,628 | 1.01 % | 3,270 | 1.34 % | 66.6 |
+| D6 | default | pkeep-ms8-q1-k300 | 22,051 (+6.9 %) | 0.95 % | 2,935 | 0.95 % | 72.3 |
+| D6 | 7 | retr-ms8-k300-s7 | 20,103 | 1.02 % | 3,173 | 0.69 % | 66.1 |
+| D6 | 7 | pkeep-ms8-q1-k300-s7 | 21,844 (+8.7 %) | 0.97 % | 2,889 | 0.90 % | 73.2 |
+
+Two decoy seeds agree on sign and size: the peptide-centric keep is worth 7 to 9 % more precursors
+on sparse diaPASEF for about 10 % more wall time. That is a real gain, not a seed artefact.
+
+The replicate also exposes a cost the first arm hid. Protein groups per run fall by about 10 % in
+both seeds (2,935 against 3,270, and 2,889 against 3,173), and the protein-group FDP moves in
+different directions in the two seeds, so the protein layer is not simply better. More precursors
+and fewer protein groups means the extra precursors concentrate in proteins that already had
+evidence, while the rule costs some protein its single supporting row. Anything that proposes this
+flag as a default has to answer for the protein count, not only the precursor count.
+
+The CI-exploris arm (62140847, the Orbitrap cost check) is still running.
+
 ## The next lever: nominate by predicted mobility
 
 The MS1 gate already carries a mobility term. `dia_slice_mobility` in
