@@ -333,6 +333,10 @@ id-aware `keep`, and a hidden `--dia-pred-mobility-sigmas K` that is off by defa
 starts fixed and can later be learned from the calibration anchors the way the MS1 gate's 0.0199
 1/K0 margin already is.
 
+The search crate needs no ONNX dependency for this. `FormRtModel` is
+`dyn Fn(&Peptide) -> f32 + Send + Sync`, a closure the andes binary supplies, so the mobility
+version is `dyn Fn(&Peptide, u8) -> f32` over a table `andesccs` has already filled.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
