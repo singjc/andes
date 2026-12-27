@@ -263,6 +263,23 @@ The recommendation that follows from this table:
    The series over depths 100, 300 and 1000 has not converged, so something other than depth has to
    carry the rest.
 
+## The residual hole has no geometry
+
+The 20,824 DIA-NN precursors that andes still never scores at depth 300 and eight slices were binned
+over the three axes DIA-NN reports, in deciles of its own identified set (job 61922496):
+
+| Axis | Never-scored share, lowest decile | Highest decile | Range |
+|---|---|---|---|
+| Precursor m/z | 0.164 | 0.239 | 0.164 to 0.244 |
+| Ion mobility 1/K0 | 0.180 | 0.210 | 0.180 to 0.230 |
+| Retention time | 0.203 | 0.172 | 0.172 to 0.219 |
+
+No axis has an edge. A misplaced isolation window, a mobility band that clips, or a gradient end
+that the RT model mistimes would all show as one or two deciles far above the rest, and none does.
+The hole is spread flat over the acquisition space, so what is left is not geometric: it is the same
+nomination limit everywhere, and the next hypotheses have to be about how candidates are nominated
+and scored rather than about where they sit in the run.
+
 ## Still open
 
 A cheaper way to spend the depth: the right pool is per spectrum, which is what the gains and the
