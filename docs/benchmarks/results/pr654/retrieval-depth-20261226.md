@@ -224,22 +224,60 @@ byte-identical. Measured as slot `retr4` (binary `4b2675b0ed194f70`):
 | adaptive r50, reserved pool (`retr3`) | 77,970 | 118.2 | 373.8 |
 | adaptive r50, lazy pool (`retr4`) | 77,970 | 124.7 | 371.5 |
 
-Identical precursors at an identical FDP, which is the proof that the change is behaviour-neutral,
-and no memory back at all. So the 374 GB is not reservation slack: on a crowded, mobility-sliced
-diaPASEF window the pool genuinely fills with retained PSMs. The hypothesis that the memory was
-mostly unused reserved slots was wrong, and the measurement says so plainly.
+| CI-exploris, Orbitrap | Prec/run at FDP <= 1 % | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|
+| adaptive r50, reserved pool (`retr3`) | 49,018 | 281.9 | 107.0 |
+| adaptive r50, lazy pool (`retr4`) | 49,018 | 286.3 | 107.5 |
+
+Identical precursors at an identical FDP on both sets, which is the proof that the change is
+behaviour-neutral, and no memory back on either. So the 374 GB is not reservation slack: at a vote
+ratio of 0.50 the pool fills with real retained PSMs even in an Orbitrap window. The hypothesis that
+the memory was mostly unused reserved slots was wrong, the measurement says so plainly, and commit
+`e1b5b661` reverts the change rather than keep code that buys nothing.
+
+## Where this leaves the depth
+
+Every arm, at matched paired entrapment FDP <= 1 %, against the same-commit depth 100 baseline:
+
+| Set | Depth 100 | Fixed 300 | Adaptive r50 | Cost of the winner |
+|---|---|---|---|---|
+| D8a, 1 slice | 36,547 | 46,425 (+27.0 %) | 47,680 (+30.5 %) | 1.75x wall, 1.67x memory |
+| D8a, 8 slices | 67,579 | 75,947 (+12.4 %) | 77,970 (+15.4 %) | 2.7x wall, 3.9x memory |
+| D6, 8 slices | 18,676 | 20,628 (+10.5 %) | 20,749 (+11.1 %) | 2.2x wall, 1.9x memory |
+| D1, 1 slice | 30,871 | 35,580 (+15.3 %) | not measured | 1.5x wall |
+| CI-exploris | 48,578 | 48,305 (-0.6 %) | 49,018 (+0.9 %) | 2.2x wall, 2.0x memory |
+| CI-astral | 204,050 | 204,764 (+0.3 %) | not measured | 1.26x wall |
+
+The recommendation that follows from this table:
+
+1. **The fixed depth is the lever worth having.** `--fragment-index-top-k 300` buys 10 to 27 % on
+   every diaPASEF set at an unchanged or better FDP, is flat on both Orbitrap classes, and costs
+   about 1.5x wall time. It stays hidden and off by default until multi-seed and cross-species runs
+   agree.
+2. **The adaptive rule is not a default candidate as it stands.** It adds only 0.6 to 2.7 % over the
+   fixed depth and costs 2x time and up to 374 GB, which is the whole node. Its depth rule is right;
+   its pool is the wrong shape, and the lazy-reservation attempt at that showed the pool is full
+   rather than slack.
+3. **Depth does not close the diaPASEF gap by itself.** At eight slices andes reaches 77,970 against
+   DIA-NN's 112,128, so 70 %, with about 20,000 DIA-NN precursors andes still never scores at any q.
+   The series over depths 100, 300 and 1000 has not converged, so something other than depth has to
+   carry the rest.
 
 ## Still open
 
-Whether one rule can get the diaPASEF gain and leave Orbitrap alone. The reason to prefer it is in
-the tables above: the right depth is 300 or more where a window is crowded and 100 where it is not,
-and a build-time constant cannot know which it is looking at. Multi-seed and cross-species
-validation come before any default change.
+A cheaper way to spend the depth: the right pool is per spectrum, which is what the gains and the
+costs above both point at. Until that exists, a fixed 300 is the honest recommendation for diaPASEF
+and the ratio flag stays a diagnostic. Any default change still needs multi-seed, cross-species and
+entrapment validation.
 
 ## Jobs
 
-Builds 61679627 (slot `retr`, commit `06bf126f`), 61788542 (slot `retr2`, commit `95d9c5e3`) and
-61811295 (slot `retr3`, commit `428aae69`).
-Benchmark 61680430 to 61680433, 61690615 to 61690618, 61733969, 61733971, 61790337 to 61790339.
+Builds 61679627 (slot `retr`, commit `06bf126f`), 61788542 (slot `retr2`, commit `95d9c5e3`),
+61811295 (slot `retr3`, commit `428aae69`) and 61871450 (slot `retr4`, commit `35c30c81`, reverted
+in `e1b5b661`).
+Benchmark 61680430 to 61680433, 61690615 to 61690618, 61733969, 61733971, 61790337 to 61790339,
+61821959, 61821960 (failed on a missing argument), 61825394, 61825395, 61825744, 61847139, 61878335,
+61878336.
 Grading 61688113, 61689080, 61689713, 61742976, 61778200, 61787223, 61798577, 61806620, 61806621,
-into `r96/eval/retr/` and `r96/eval/r2/`.
+61844478, 61851472, 61868780, 61895809, 61908060, 61921220, 61921221, into `r96/eval/retr/`,
+`r96/eval/r2/` and `r96/eval/r3/`. Diagnostics 61809523, 61810409, 61826529, 61829655, 61878889.
