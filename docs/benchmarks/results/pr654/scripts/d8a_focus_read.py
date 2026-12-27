@@ -49,19 +49,42 @@ print(out.to_string(float_format=lambda v: f"{v:.3f}"))
 
 if pin:
     hdr = pd.read_csv(pin, sep="\t", nrows=0).columns.tolist()
-    spare = [f"extra{i}" for i in range(64)]
     want = set(f["PSMId"].dropna())
     keep_cols = ["SpecId"] + [
         c
         for c in hdr
         if c.endswith(("dia_n_frag", "dia_apex_frac", "dia_sum_frac2", "dia_frag_log_int"))
     ]
+
+    # A PIN row lists every protein of the peptide, so rows can carry more fields than the header.
+    # The reader needs a name for each of those spare fields, and with `usecols` it also rejects
+    # more names than the widest row holds, so the width is probed here instead of guessed.
+    def names_for(path, hdr):
+        for extra in (0, 2, 4, 8, 16, 32, 64):
+            names = hdr + [f"extra{i}" for i in range(extra)]
+            try:
+                pd.read_csv(
+                    path,
+                    sep="\t",
+                    header=0,
+                    names=names,
+                    usecols=keep_cols,
+                    index_col=False,
+                    nrows=50_000,
+                    low_memory=False,
+                )
+                return names
+            except (ValueError, pd.errors.ParserError):
+                continue
+        raise SystemExit(f"{path}: cannot find a column layout that parses")
+
+    names = names_for(pin, hdr)
     rows = []
     for chunk in pd.read_csv(
         pin,
         sep="\t",
         header=0,
-        names=hdr + spare,
+        names=names,
         usecols=keep_cols,
         index_col=False,
         chunksize=400_000,

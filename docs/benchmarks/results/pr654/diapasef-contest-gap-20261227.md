@@ -1,4 +1,4 @@
-# The D8a gap is an abundance gap: andes scores one diaPASEF frame at a time
+# The D8a gap: the dim precursors are in the file and lose the nomination contest
 
 Date 2026-12-27. Set D8a of the PR 654 benchmark, a single diaPASEF run
 (`20210507_TIMS01_LC01_PaSk_SA_HeLa_400ng_diaPASEF_high_speed_A1_1_7546.d`, 400 ng HeLa).
@@ -50,6 +50,10 @@ Peak shape is not the difference. The three groups have the same FWHM and the sa
 within 5 %, so the dropped precursors are not broad, smeared or badly integrated. They are faint.
 
 ## Why one frame is the suspect
+
+This section states the reading that motivated the frame-merge experiment below. The focused search
+at the end of this page shows it is wrong, and it is kept here because the measurement that refuted
+it only makes sense next to it.
 
 andes builds one diaPASEF MS2 spectrum per frame, per isolation window and per mobility slice: see
 `assemble` in `crates/input/src/timstof.rs`, which pools the selections of one `PasefPrecursor`,
@@ -115,8 +119,37 @@ least three mechanisms could explain the loss, and the first two are testable wi
 The cheap reading of the D6 FDP (1.01 % to 1.24 %) favours 2 or 3 over 1, because a pool shortage
 would drop precursors without making the surviving scores less separable.
 
+## The focused search: the evidence is in the file, and the contest loses it
+
+Job 62021628. Same run, same binary, same settings (eight slices, depth 300), but the database
+holds only 27,650 peptides: 12,000 of the dropped group, 12,000 shared ones as a positive control
+and all 3,650 never-scored ones that end in K or R. Nothing else competes for the per-spectrum
+pool. `d8a_focus.py` writes it and `d8a_focus_read.py` reads the result.
+
+| Group | peptides | any PSM | q <= 0.01 (PSM) | q <= 0.01 (precursor) |
+|---|---|---|---|---|
+| shared (control) | 12,000 | 0.999 | 0.982 | 0.886 |
+| dropped | 12,000 | 0.985 | 0.553 | 0.256 |
+| never scored | 3,650 | 0.940 | 0.499 | 0.387 |
+
+In the full search every one of these dropped precursors sat at q near 1 and every never-scored one
+had no PSM at all. With nothing competing, 55 % of the dropped group and 50 % of the never-scored
+group reach 1 % q at PSM level. The fragments are in the spectra andes builds. What loses them is
+the per-spectrum contest and the score, not extraction.
+
+The q values in a 27,650-peptide database are optimistic, because the decoy space shrinks with the
+target space and the 1 % cut therefore sits at a much lower score than in the full search. So the
+right reading of the number is a floor on what evidence exists, not a forecast of what a full
+search could reach. Even read that way it settles the question the intensity split left open: for
+more than half of the dropped group the signal is there to be found.
+
+That also explains why frame merging failed. It made each spectrum deeper in a run where depth was
+not the limit at the extraction stage. The limit is which candidate wins the slot, and merging
+halves the number of slots.
+
 ## Scripts
 
-`eval/d8a_intensity.py` under `/nfs/research/juan/singj/pr654`, with a copy in
-`docs/benchmarks/results/pr654/scripts/`. It keys peptides the same way as the other `d8a_*`
-scripts and fails loudly when the keys do not match DIA-NN.
+`eval/d8a_intensity.py`, `eval/d8a_focus.py` and `eval/d8a_focus_read.py` under
+`/nfs/research/juan/singj/pr654`, with copies in `docs/benchmarks/results/pr654/scripts/`. They key
+peptides the same way as the other `d8a_*` scripts and fail loudly when the keys do not match
+DIA-NN.
