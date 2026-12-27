@@ -77,6 +77,7 @@ const HIDDEN: &[&str] = &[
     "strategy_sample",
     "rescore_memory_gb",
     "fragment_index_top_k",
+    "dia_keep_per_peptide",
 ];
 
 #[test]
