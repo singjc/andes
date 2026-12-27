@@ -5,13 +5,14 @@ nine matched fragments. This asks what happened at that same scan in the full-da
 reads the same file with the same slicing, so scan numbers mean the same thing in both.
 
 For each dropped precursor it reports whether its peptide appears at that scan in the full run's
-PIN at all, and how its focused matched-ion count compares with the counts that did make the
-spectrum's pool. Three outcomes, and they call for different fixes:
+PIN at all, and how its focused matched-ion count compares with the counts that did survive to the
+PIN. The PIN is written after the per-scan cut (`rerank_pin` keeps `--top-n` rows per spectrum), so
+these rows are the survivors of the contest, not the 300-deep pool:
 
-  present        the candidate was nominated and the score or the rescoring dropped it
-  lost on votes  absent, and every pooled candidate matched at least as many ions
-  gated out      absent although its count beats the weakest pooled candidate, so something other
-                 than the vote (the MS1 gate, the retention-time cut) removed it
+  present          the candidate survived the cut and the score or the rescoring dropped it later
+  cut, fewer ions  absent, and every surviving row matched at least as many ions
+  cut, more ions   absent although its count beats the weakest surviving row, so the cut dropped it
+                   on score rather than on matched ions
 
 Usage: d8a_scan_rank.py FOCUS.tsv FOCUS.psms FOCUS.pin FULL.pin [GROUP]
 """
@@ -24,7 +25,7 @@ import pandas as pd
 focus_tsv, focus_psms, focus_pin, full_pin = sys.argv[1:5]
 group = sys.argv[5] if len(sys.argv) > 5 else "dropped"
 
-NFRAG = "p1_NumMatchedMainIons"
+NFRAG = "NumMatchedMainIons"
 
 
 def names_for(path, hdr, usecols):
@@ -104,20 +105,26 @@ by_scan = gp.groupby("ScanNr")[NFRAG].agg(["size", "min", "max"])
 present = set(zip(gp["ScanNr"], gp["seq"]))
 
 f = f.join(by_scan, on="ScanNr")
-f["pooled"] = f["size"].fillna(0)
+f["kept_rows"] = f["size"].fillna(0)
 f["in_full"] = [(s, q) in present for s, q in zip(f["ScanNr"], f["seq"])]
 f["beats_weakest"] = f[NFRAG] > f["min"]
 f["outcome"] = np.where(
     f["in_full"],
     "present",
-    np.where(f["pooled"] == 0, "scan not in pool", np.where(f["beats_weakest"], "gated out", "lost on votes")),
+    np.where(
+        f["kept_rows"] == 0,
+        "scan absent from the PIN",
+        np.where(f["beats_weakest"], "cut, more ions", "cut, fewer ions"),
+    ),
 )
 print("\n== what happened at the focused scan in the full run")
 print(f["outcome"].value_counts().to_string())
 print("\n== medians by outcome")
 print(
-    f.groupby("outcome")[[NFRAG, "min", "max", "pooled"]]
+    f.groupby("outcome")[[NFRAG, "min", "max", "kept_rows"]]
     .median()
-    .rename(columns={NFRAG: "focused matched ions", "min": "weakest pooled", "max": "best pooled"})
+    .rename(
+        columns={NFRAG: "focused matched ions", "min": "weakest kept", "max": "best kept"}
+    )
     .to_string(float_format=lambda v: f"{v:,.1f}")
 )

@@ -147,9 +147,37 @@ That also explains why frame merging failed. It made each spectrum deeper in a r
 not the limit at the extraction stage. The limit is which candidate wins the slot, and merging
 halves the number of slots.
 
+## Where in the contest they are lost: the per-scan cut
+
+`d8a_scan_rank.py` takes the scan where each focused PSM matched and asks what the full run wrote
+at that same scan. Both runs read the same file with the same slicing, so the scan numbers mean the
+same thing. Job 62035115:
+
+| Group | with a focused PSM | present at that scan in the full run | cut, fewer ions | cut, more ions |
+|---|---|---|---|---|
+| shared (control) | 11,990 | 7,860 (66 %) | 1,208 | 2,922 |
+| dropped | 11,825 | 1,282 (11 %) | 4,961 | 5,582 |
+| never scored | 3,432 | 27 (1 %) | 2,174 | 1,231 |
+
+Medians at those scans for the dropped group: the focused PSM matches 9 to 11 ions, the weakest row
+the full run kept at the same scan matches 9 to 10, and the best row matches 16. So the true
+precursor is a real but middling interpretation of its own spectrum: something else in the same
+25 Th window and mobility slice matches half again as many ions.
+
+The decisive structural fact is the row count. The full run's PIN holds about ten rows per scan,
+not the 300 the fragment index retrieved. `retained_top_n` in
+`crates/andes/src/bin/andes/search/resolve.rs` keeps 300 PSMs per spectrum through the MS2
+re-rank, and then `rerank_pin` in `crates/andes/src/bin/andes/dia.rs` cuts every spectrum down to
+`--top-n` rows (2 by default on high-resolution MS2) before the co-elution columns and the
+rescoring ever see them. A precursor that is the third-best interpretation of its spectrum is
+discarded before anything that could recognise it runs.
+
+That is a different bottleneck from retrieval depth, and it is cheap to test: arm
+`retr-ms8-n10-k300` raises the written rows per spectrum to ten at the same retrieval depth.
+
 ## Scripts
 
-`eval/d8a_intensity.py`, `eval/d8a_focus.py` and `eval/d8a_focus_read.py` under
-`/nfs/research/juan/singj/pr654`, with copies in `docs/benchmarks/results/pr654/scripts/`. They key
-peptides the same way as the other `d8a_*` scripts and fail loudly when the keys do not match
-DIA-NN.
+`eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py` and `eval/d8a_scan_rank.py`
+under `/nfs/research/juan/singj/pr654`, with copies in
+`docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
+scripts and fail loudly when the keys do not match DIA-NN.
