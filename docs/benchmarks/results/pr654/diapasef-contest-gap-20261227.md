@@ -255,6 +255,32 @@ slice and the predicted retention time.
 D6 is the opposite case and that is why the same flag pays there: 0.75 to 15 ng, sparse windows, so
 the true precursor is nominated and the per-scan cut was what dropped it.
 
+### Validation in flight
+
+A 6.9 % gain on one set at one seed is not a result yet. Jobs 62140845 (`pkeep-ms8-q1-k300-s7`, the
+D6 seed-7 replicate against the existing `retr-ms8-k300-s7`) and 62140847 (`pkeep-ms1-q1-k300` on
+CI-exploris, the Orbitrap cost check against `retr-ms1-k300`) are running.
+
+## The next lever: nominate by predicted mobility
+
+The MS1 gate already carries a mobility term. `dia_slice_mobility` in
+`crates/search/src/engine/ms1.rs` widens the slice's 1/K0 range by a learned margin and
+`dia_ms1_has_at` requires the candidate's monoisotopic MS1 peak to sit inside it. That is a gate on
+**measured** mobility, and on a 400 ng HeLa run almost every m/z has some MS1 peak inside the band,
+so it hardly narrows the candidate set.
+
+What has never been tried is the **predicted** 1/K0 of the candidate peptidoform as a nomination
+gate: a peptide whose predicted mobility lies outside the slice's band cannot be in that spectrum,
+whatever peaks the window holds. `main-diapasef-20261226.md` reports that `--predict im` changes
+nothing, and that is not the same claim: there the CCS prediction only feeds the two `p2_im_*`
+rescoring columns. Using it to cut candidates before the vote is a different use of the same
+number, and the vote is the stage the D8a null result points at.
+
+The RT model already prices 6.1 million peptidoforms in 2.4 s, so an IM model over the same space is
+affordable. The open questions are the prediction's spread against the band width, which has to be
+measured on the entrapment anchors before anything is gated, and whether the gate has to be
+one-sided to stay safe.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py` and `eval/d8a_scan_rank.py`
