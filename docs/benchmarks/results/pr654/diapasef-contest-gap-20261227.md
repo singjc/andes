@@ -471,10 +471,58 @@ mobility test and the question is which precursors fall far outside their slice.
 precursors, the gate's presence costs them through some other path and the mobility test is
 innocent.
 
+### The control acquits the code and convicts the idea
+
+| Set | Arm | Prec/run at matched FDP | FDP at 1 % q | Wall | RSS |
+|---|---|---|---|---|---|
+| D8a | retr-ms8-k300 | 75,947 | 0.92 % | 67.7 | 177.7 |
+| D8a | predim-ms8-g1000-k300 (admit all) | 75,825 (-0.2 %) | 0.82 % | 67.0 | 176.1 |
+| D6 | retr-ms8-k300 | 20,628 | 1.01 % | 66.6 | 67.6 |
+| D6 | predim-ms8-g1000-k300 (admit all) | 20,208 (-2.0 %) | 1.21 % | 66.6 | 63.5 |
+
+With a 1.000 1/K0 margin, wider than the whole acquisition range, D8a returns to the baseline within
+0.2 %. The gate's machinery costs nothing. What costs 7 % is the mobility test itself, so the
+rejected precursors really do sit far outside their slice.
+
+### Why: the prediction's error is the size of a slice
+
+`eval/d8a_im_err.py` (job 62304607) reads the `main-ms8-im` study PIN, where `p2_im_err` is each
+row's `|measured apex 1/K0 - calibrated predicted 1/K0|` in units of the run's own spread
+(0.0420 Vs/cm2), and keeps the 55,037 confident target rows at q <= 0.01.
+
+| Quantile of confident identifications | Distance from its own prediction |
+|---|---|
+| 50 % | 0.0275 1/K0 |
+| 75 % | 0.0536 1/K0 |
+| 90 % | 0.1006 1/K0 |
+| 95 % | 0.1464 1/K0 |
+| 99 % | 0.3231 1/K0 |
+
+6.7 % of confident identifications are more than 0.1 1/K0 from their own calibrated prediction,
+which is the 7.2 % the gate cost on D8a. The loss is explained.
+
+The median error, 0.0275, is already two thirds of a mobility slice (0.040), and one in ten real
+identifications is two and a half slices away. A gate that keeps 97 % of real identifications needs a
+band of about plus or minus 0.15, which admits roughly four slices of eight and so cuts almost
+nothing. There is no setting of this flag that both keeps the evidence and narrows the contest.
+
+This also withdraws the "inflated sigma" claim made earlier in this file. The pass-2 fit's 0.042 was
+not bent by bad anchors: it is the spread the identifications actually show. The extract-stage
+0.0177 describes a different apex measurement on a smaller anchor set, and taking it as the honest
+one was the mistake that made this lever look affordable.
+
+### Verdict
+
+`--dia-pred-mobility-margin` is a negative result end to end and stays off. The branch is kept for
+the measurement, and for the `form_k0` plumbing, which would become useful the day the CCS
+prediction is about three times sharper. The D8a nomination problem is still open, and the next idea
+for it has to come from evidence sharper than a mobility slice.
+
 ## Scripts
 
-`eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
-`eval/d8a_win.py` (the window and slice mobility spans, job 62142861) under
+`eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
+`eval/d8a_win.py` (the window and slice mobility spans, job 62142861) and `eval/d8a_im_err.py` (how
+far a confident identification is from its predicted 1/K0, job 62304607) under
 `/nfs/research/juan/singj/pr654`, with copies in
 `docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
 scripts and fail loudly when the keys do not match DIA-NN.
