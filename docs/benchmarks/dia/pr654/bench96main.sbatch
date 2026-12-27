@@ -8,7 +8,7 @@
 # resources and search space of bench96.sbatch, so a new build's row is comparable with the rows
 # already in r96/eval.
 #   TOOL: output name under r96, "<name>-ms<N>", "<name>-ms<N>-im" or either with a -fim or
-#         a -p<PPM>, -n<N>, -k<N>, -m<K>, -r<PCT> or -s<SEED> suffix. -s<SEED> sets both the andes decoy
+#         a -p<PPM>, -n<N>, -k<N>, -m<K>, -q<K>, -r<PCT> or -s<SEED> suffix. -s<SEED> sets both the andes decoy
 #         seed and the quant finalize seed, so a seed replicate of any arm is "<arm>-s<SEED>".
 #         -p<PPM> suffix. ms<N> sets --dia-mobility-slices N; the -im suffix adds im to --predict
 #         (diaPASEF ion mobility, needs pass 2, so --predict stays rt,ms2[,im]); the -fim suffix
@@ -20,9 +20,10 @@
 #         spectrum (default 100), which also raises the DIA re-rank pool to N; the -r<PCT> suffix
 #         sets --fragment-index-vote-ratio PCT/100, which lets retrieval go deeper in a crowded
 #         spectrum than in a sparse one; the -m<K> suffix sets --dia-frame-merge K, which pools
-#         every K consecutive frames of a diaPASEF window into one spectrum. A -m<K> suffix is
-#         written before -k<N>, as in "fmerge-ms8-m2-k300", because the suffixes are stripped
-#         from the end.
+#         every K consecutive frames of a diaPASEF window into one spectrum; the -q<K> suffix sets
+#         --dia-keep-per-peptide K, which keeps each peptidoform's best K PIN rows on top of the
+#         per-scan cut. A -m<K> or -q<K> suffix is written before -k<N>, as in
+#         "pkeep-ms8-q1-k300", because the suffixes are stripped from the end.
 #   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
 #   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
 # Everything else is bench96.sbatch's andes arm unchanged: 96 CPUs and 96 threads in every step,
@@ -76,8 +77,13 @@ case $TOOL_K in
 esac
 case $MERGE in ''|*[!0-9]*) echo "bad frame merge in $TOOL"; exit 2 ;; esac
 case $TOOL_M in
-  *-n[0-9]*) TOPN=${TOOL_M##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_M%-n*} ;;
-  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_M ;;
+  *-q[0-9]*) PKEEP=${TOOL_M##*-q}; KEEPP=(--dia-keep-per-peptide $PKEEP); TOOL_Q=${TOOL_M%-q*} ;;
+  *) PKEEP=0; KEEPP=(); TOOL_Q=$TOOL_M ;;
+esac
+case $PKEEP in ''|*[!0-9]*) echo "bad peptide keep in $TOOL"; exit 2 ;; esac
+case $TOOL_Q in
+  *-n[0-9]*) TOPN=${TOOL_Q##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_Q%-n*} ;;
+  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_Q ;;
 esac
 case $TOPN in ''|*[!0-9]*) echo "bad top-n in $TOOL"; exit 2 ;; esac
 case $TOOL_TOP in
@@ -103,8 +109,8 @@ SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nseed=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $SEEDN > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\nseed=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $SEEDN > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
@@ -118,7 +124,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
