@@ -7,10 +7,22 @@
 # bench96main.sbatch TOOL DS LABEL COMMIT: one andes build on one dataset, with the PR 654 benchmark
 # resources and search space of bench96.sbatch, so a new build's row is comparable with the rows
 # already in r96/eval.
-#   TOOL: output name under r96, "<name>-ms<N>", "<name>-ms<N>-im" or either with a -fim suffix.
-#         ms<N> sets --dia-mobility-slices N; the -im suffix adds im to --predict (diaPASEF
-#         ion mobility, needs pass 2, so --predict stays rt,ms2[,im]); the -fim suffix adds
-#         --dia-fragment-mobility, which keeps the 1/K0 of each fragment peak.
+#   TOOL: output name under r96, "<name>-ms<N>", "<name>-ms<N>-im" or either with a -fim or
+#         a -p<PPM>, -n<N>, -k<N>, -m<K>, -r<PCT> or -s<SEED> suffix. -s<SEED> sets both the andes decoy
+#         seed and the quant finalize seed, so a seed replicate of any arm is "<arm>-s<SEED>".
+#         -p<PPM> suffix. ms<N> sets --dia-mobility-slices N; the -im suffix adds im to --predict
+#         (diaPASEF ion mobility, needs pass 2, so --predict stays rt,ms2[,im]); the -fim suffix
+#         adds --dia-fragment-mobility, which keeps the 1/K0 of each fragment peak; the -p<PPM>
+#         suffix sets --dia-ms1-tol-ppm PPM (the MS1 gate, default 5, which the option's own help
+#         says is too tight for timsTOF MS1); the -n<N> suffix sets --top-n N, which in DIA also
+#         raises the re-rank pool the fragment index keeps per spectrum (default 100); the -k<N>
+#         suffix sets --fragment-index-top-k N, the candidates the fragment-ion index returns per
+#         spectrum (default 100), which also raises the DIA re-rank pool to N; the -r<PCT> suffix
+#         sets --fragment-index-vote-ratio PCT/100, which lets retrieval go deeper in a crowded
+#         spectrum than in a sparse one; the -m<K> suffix sets --dia-frame-merge K, which pools
+#         every K consecutive frames of a diaPASEF window into one spectrum. A -m<K> suffix is
+#         written before -k<N>, as in "fmerge-ms8-m2-k300", because the suffixes are stripped
+#         from the end.
 #   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
 #   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
 # Everything else is bench96.sbatch's andes arm unchanged: 96 CPUs and 96 threads in every step,
@@ -44,8 +56,38 @@ case $DS in
 esac
 for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
 case $TOOL in
-  *-fim) FIM=(--dia-fragment-mobility); TOOL_BASE=${TOOL%-fim} ;;
-  *) FIM=(); TOOL_BASE=$TOOL ;;
+  *-s[0-9]*) SEEDN=${TOOL##*-s}; TOOL_S=${TOOL%-s*} ;;
+  *) SEEDN=42; TOOL_S=$TOOL ;;
+esac
+case $SEEDN in ''|*[!0-9]*) echo "bad seed in $TOOL"; exit 2 ;; esac
+case $TOOL_S in
+  *-r[0-9]*) RPCT=${TOOL_S##*-r}; RATIO=(--fragment-index-vote-ratio "0.$RPCT"); TOOL_R=${TOOL_S%-r*} ;;
+  *) RPCT=0; RATIO=(); TOOL_R=$TOOL_S ;;
+esac
+case $RPCT in ''|*[!0-9]*) echo "bad vote ratio in $TOOL"; exit 2 ;; esac
+case $TOOL_R in
+  *-k[0-9]*) TOPK=${TOOL_R##*-k}; IDXK=(--fragment-index-top-k $TOPK); TOOL_K=${TOOL_R%-k*} ;;
+  *) TOPK=0; IDXK=(); TOOL_K=$TOOL_R ;;
+esac
+case $TOPK in ''|*[!0-9]*) echo "bad index top-k in $TOOL"; exit 2 ;; esac
+case $TOOL_K in
+  *-m[0-9]*) MERGE=${TOOL_K##*-m}; FMERGE=(--dia-frame-merge $MERGE); TOOL_M=${TOOL_K%-m*} ;;
+  *) MERGE=1; FMERGE=(); TOOL_M=$TOOL_K ;;
+esac
+case $MERGE in ''|*[!0-9]*) echo "bad frame merge in $TOOL"; exit 2 ;; esac
+case $TOOL_M in
+  *-n[0-9]*) TOPN=${TOOL_M##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_M%-n*} ;;
+  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_M ;;
+esac
+case $TOPN in ''|*[!0-9]*) echo "bad top-n in $TOOL"; exit 2 ;; esac
+case $TOOL_TOP in
+  *-p[0-9]*) MS1P=${TOOL_TOP##*-p}; GATE=(--dia-ms1-tol-ppm $MS1P); TOOL_GATE=${TOOL_TOP%-p*} ;;
+  *) MS1P=5; GATE=(); TOOL_GATE=$TOOL_TOP ;;
+esac
+case $MS1P in ''|*[!0-9.]*) echo "bad MS1 ppm in $TOOL"; exit 2 ;; esac
+case $TOOL_GATE in
+  *-fim) FIM=(--dia-fragment-mobility); TOOL_BASE=${TOOL_GATE%-fim} ;;
+  *) FIM=(); TOOL_BASE=$TOOL_GATE ;;
 esac
 case $TOOL_BASE in
   *-ms*-im) SLICES=${TOOL_BASE##*-ms}; SLICES=${SLICES%-im}; PREDICT=rt,ms2,im ;;
@@ -61,10 +103,10 @@ SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nseed=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $SEEDN > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
-echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} runs ${#IN[@]} node $(hostname) cpu $CPU"
+echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
 export DOTNET_ROOT=/homes/pst_prd/.dotnet DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 SPACE=(--enzyme trypsin --max-missed-cleavages 1 --min-length 7 --max-length 30 --charge 2..4
@@ -76,7 +118,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
@@ -85,7 +127,7 @@ for f in "${IN[@]}"; do
   echo "> $O/$r.extract.log 2>&1" >> $SC/andes_job.sh
 done
 printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
-  --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed 42 --threads $T >> $SC/andes_job.sh
+  --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed $SEEDN --threads $T >> $SC/andes_job.sh
 echo "> $O/finalize.log 2>&1" >> $SC/andes_job.sh
 cp $SC/andes_job.sh $O/andes_job.sh
 /usr/bin/time -v -o $O.time bash $SC/andes_job.sh
