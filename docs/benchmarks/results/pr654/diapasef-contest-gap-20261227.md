@@ -309,6 +309,30 @@ in exactly that position, so the stage order supports it. Second, the sizing abo
 400 ng HeLa set; D6 has a sharper prediction (sigma 0.0097 to 0.0126) and is not where the gate is
 needed.
 
+### Where it goes: the vote already has the hook and a template
+
+The code reading says this is a copy of a path that already works, not new machinery.
+
+- `ChunkFragmentIndex::query_where` takes `keep: &dyn Fn(f64) -> bool` and applies it as
+  `keep(self.form_mass[id])` **before** `select_top_k`, so a gate there cuts candidates before the
+  depth cut rather than after it. Widening that closure to take the form id as well is all the
+  plumbing the gate needs.
+- The vote already carries a per-form predicted retention time:
+  `form_rt_min: Vec<OnceLock<f32>>`, filled lazily on first use by `form_rt`, which recovers the
+  peptide from `form_record` and prices it through a `FormRtSource` (ONNX session plus cache). A
+  `form_k0` built the same way is a direct analogue, and the RT version is proof the lazy per-form
+  cost is affordable.
+- The RT term only **ranks** the vote cut (`rt_key` adds a penalty to the vote count). A mobility
+  gate can **exclude**, because a predicted 1/K0 three sigma outside the slice is a statement about
+  physics, not a preference.
+- `Predictors::predict_k0(forms, items)` already prices (peptidoform, charge) pairs and
+  `has_ccs()` already reports whether `--predict im` gave a CCS model.
+
+So the branch is: a `FormK0Source` beside `FormRtSource`, a `form_k0` table beside `form_rt_min`, an
+id-aware `keep`, and a hidden `--dia-pred-mobility-sigmas K` that is off by default. The margin
+starts fixed and can later be learned from the calibration anchors the way the MS1 gate's 0.0199
+1/K0 margin already is.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
