@@ -327,6 +327,21 @@ So the flag now has three sets and a clear shape: a large gain on Orbitrap DIA, 
 diaPASEF over two seeds, nothing on dense diaPASEF, with a protein-group cost on D6 and a ratio-error
 cost on CI-exploris.
 
+### D1, the third diaPASEF set: andes passes DIA-NN with the flag on
+
+| Set | Arm | Prec/run at matched FDP | FDP at 1 % q | PG/run | PG FDP | Wall | RSS |
+|---|---|---|---|---|---|---|---|
+| D1 | pkeep-ms8-q1-k300 | **73,927** | 0.97 % | 10,148 | 1.41 % | 210.9 | 165.8 |
+| D1 | DIA-NN 2.7.0 | 69,267 | 0.31 % | 8,021 | 0.68 % | 79.2 | 44.9 |
+
+D1 is three diaPASEF runs and had never been measured at eight slices, so this arm is both the
+first eight-slice D1 row and the first andes diaPASEF arm to pass DIA-NN: 6.7 % more precursors and
+27 % more protein groups, for 2.7 times the wall time and 3.7 times the memory. DIA-NN's FDP is much
+lower, so it is leaving headroom at the same nominal cut, which is its own finding.
+
+The flag's **increment** on D1 is not measured: there is no eight-slice D1 baseline to subtract.
+Job 62352798 is running `retr-ms8-k300` on D1 to supply it.
+
 ### Does the keep rule replace the expensive depth? No
 
 The same flag at the default depth 100, so the only change against the Dec-25 baseline is the keep
