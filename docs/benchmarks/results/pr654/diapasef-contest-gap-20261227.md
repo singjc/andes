@@ -337,6 +337,29 @@ The search crate needs no ONNX dependency for this. `FormRtModel` is
 `dyn Fn(&Peptide) -> f32 + Send + Sync`, a closure the andes binary supplies, so the mobility
 version is `dyn Fn(&Peptide, u8) -> f32` over a table `andesccs` has already filled.
 
+### Built: `--dia-pred-mobility-margin`
+
+Branch `exp/dia-pred-mobility` (singjc/andes), commit `a54f0680`, worktree `andes-predim`, cluster
+slot `predim`. The flag is hidden and off by default.
+
+- `FormK0Model` is the bundled andes-ccs net (`ANDES_CCS_WEIGHTS`, already in the binary), priced
+  per peptidoform and charge and converted with `ccs_to_k0`, so the gate needs no `--predict im`
+  and no ONNX session.
+- `ChunkFragmentIndex::form_k0` caches a form's predicted 1/K0 in a `OnceLock` exactly as
+  `form_rt_min` caches its predicted RT, and `query_where`'s keep closure now reads the form id.
+- The gate widens the scan's own mobility slice (`slice_k0`, no learned margin) by the flag's
+  value. A form the model cannot price keeps its place, so the gate never spends evidence it
+  cannot judge.
+- One test, `predicted_mobility_gate_keeps_only_the_forms_inside_the_band`: a form inside the band
+  survives, a form outside it is not nominated, a NaN prediction survives.
+- The runner takes the margin as a `-g<MIL>` suffix in thousandths, so `predim-ms8-g50-k300` is a
+  0.050 Vs/cm2 margin at depth 300.
+
+The first arm is D8a at depth 300 with a 0.050 margin, against `retr-ms8-k300` (75,947 at 0.92 %).
+The prediction is for more precursors at a lower cost, because the gate removes candidates rather
+than adding work, but the same reasoning predicted a gain for frame merging and was wrong, so the
+number decides.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
