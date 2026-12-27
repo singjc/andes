@@ -218,6 +218,43 @@ row per nominated peptidoform.
 It is a peptide-centric safety net over a spectrum-centric search, which is what a trace-based tool
 does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
 
+### Result: it pays on D6 and does nothing on D8a
+
+Jobs 62082803 and 62082804, slot `pkeep`, binary `dba854c95a10347d`, against `retr-ms8-k300` at the
+same depth and slices.
+
+| Set | Arm | Prec/run at matched FDP | Paired FDP at 1 % q | PG/run | PG FDP | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|---|---|---|
+| D6 | retr-ms8-k300 | 20,628 | 1.01 % | 3,270 | 1.34 % | 66.6 | 67.6 |
+| D6 | pkeep-ms8-q1-k300 | **22,051 (+6.9 %)** | 0.95 % | 2,935 | 0.95 % | 72.3 | 72.9 |
+| D8a | retr-ms8-k300 | 75,947 | 0.92 % | 7,421 | 1.60 % | 67.7 | 177.7 |
+| D8a | pkeep-ms8-q1-k300 | 76,356 (+0.5 %) | 0.91 % | 7,420 | 1.50 % | 75.8 | 178.0 |
+
+On D6 the rule adds 6.9 % precursors at a better measured FDP for 9 % more wall time and 8 % more
+memory, and it also tightens the protein-group FDP from 1.34 % to 0.95 % while reporting 10 % fewer
+groups. On D8a it is noise.
+
+The cut log says the rule fires hard in both: on D8a it keeps 19,876,278 of 295,811,340 PIN rows,
+8,776,316 of them only because they are a peptidoform's best row.
+
+### What the D8a null result rules out
+
+The scan-rank diagnostic could not tell "cut after nomination" from "never nominated at that scan",
+because the PIN it reads is written after the cut. This arm answers it. If the good row were in the
+pre-cut PIN, keeping every peptidoform's best row would have recovered it. It did not, so on D8a
+the good row is mostly not in the pre-cut PIN at all: the fragment-index vote never nominated the
+true precursor at the scan where it matches nine to eleven fragments.
+
+That fits the depth series on the same set: 100 to 300 was +12.4 %, 300 to 600 only +1.4 %. A
+25 Th diaPASEF window at 400 ng holds on the order of a hundred thousand candidates per charge, and
+ranking them by matched-ion count cannot float a ten-ion true match into the top 300 when thousands
+of wrong peptides match more. Depth alone will not reach it; the candidate set has to be narrowed
+by evidence the vote does not use yet, which on diaPASEF means the predicted ion mobility of the
+slice and the predicted retention time.
+
+D6 is the opposite case and that is why the same flag pays there: 0.75 to 15 ng, sparse windows, so
+the true precursor is nominated and the per-scan cut was what dropped it.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py` and `eval/d8a_scan_rank.py`
