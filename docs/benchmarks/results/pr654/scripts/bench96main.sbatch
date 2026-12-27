@@ -8,6 +8,8 @@
 # resources and search space of bench96.sbatch, so a new build's row is comparable with the rows
 # already in r96/eval.
 #   TOOL: output name under r96, "<name>-ms<N>", "<name>-ms<N>-im" or either with a -fim or
+#         a -p<PPM>, -n<N>, -k<N>, -r<PCT> or -s<SEED> suffix. -s<SEED> sets both the andes decoy
+#         seed and the quant finalize seed, so a seed replicate of any arm is "<arm>-s<SEED>".
 #         -p<PPM> suffix. ms<N> sets --dia-mobility-slices N; the -im suffix adds im to --predict
 #         (diaPASEF ion mobility, needs pass 2, so --predict stays rt,ms2[,im]); the -fim suffix
 #         adds --dia-fragment-mobility, which keeps the 1/K0 of each fragment peak; the -p<PPM>
@@ -51,8 +53,13 @@ case $DS in
 esac
 for f in "${IN[@]}"; do [ -e "$f" ] || { echo "missing input $f"; exit 2; }; done
 case $TOOL in
-  *-r[0-9]*) RPCT=${TOOL##*-r}; RATIO=(--fragment-index-vote-ratio "0.$RPCT"); TOOL_R=${TOOL%-r*} ;;
-  *) RPCT=0; RATIO=(); TOOL_R=$TOOL ;;
+  *-s[0-9]*) SEEDN=${TOOL##*-s}; TOOL_S=${TOOL%-s*} ;;
+  *) SEEDN=42; TOOL_S=$TOOL ;;
+esac
+case $SEEDN in ''|*[!0-9]*) echo "bad seed in $TOOL"; exit 2 ;; esac
+case $TOOL_S in
+  *-r[0-9]*) RPCT=${TOOL_S##*-r}; RATIO=(--fragment-index-vote-ratio "0.$RPCT"); TOOL_R=${TOOL_S%-r*} ;;
+  *) RPCT=0; RATIO=(); TOOL_R=$TOOL_S ;;
 esac
 case $RPCT in ''|*[!0-9]*) echo "bad vote ratio in $TOOL"; exit 2 ;; esac
 case $TOOL_R in
@@ -88,8 +95,8 @@ SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nseed=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $SEEDN > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
@@ -103,7 +110,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
@@ -112,7 +119,7 @@ for f in "${IN[@]}"; do
   echo "> $O/$r.extract.log 2>&1" >> $SC/andes_job.sh
 done
 printf '%q ' $B quant finalize --quant-dir $O/q -o $O/study --database $FA --enzyme trypsin \
-  --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed 42 --threads $T >> $SC/andes_job.sh
+  --fixed-mods "Carbamidomethyl (C)" --variable-mods "Oxidation (M)" --seed $SEEDN --threads $T >> $SC/andes_job.sh
 echo "> $O/finalize.log 2>&1" >> $SC/andes_job.sh
 cp $SC/andes_job.sh $O/andes_job.sh
 /usr/bin/time -v -o $O.time bash $SC/andes_job.sh
