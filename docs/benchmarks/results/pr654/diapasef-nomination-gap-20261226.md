@@ -82,10 +82,37 @@ does not nearly identify these precursors: for most of them its score treats the
 a decoy.
 
 The group is also faint. Its median DIA-NN quantity is log10 4.56 against 5.03 for the shared set,
-about 3x lower, so part of this is a real sensitivity limit at the faint end. Faintness alone does
-not put a true precursor at q = 0.9, though, so the next place to look is the DIA scoring path: how
-well the extracted signal and the MS2 model separate a faint true precursor from a decoy, rather
-than how candidates are nominated or how q is calibrated.
+about 3x lower, so part of this is a real sensitivity limit at the faint end.
+
+## The dropped precursors have no fragment evidence at all
+
+Taking andes's best-scoring PSM for each DIA-NN precursor and reading its PIN features, split by
+whether andes keeps it (job 61976601, 97,890 PSMs matched):
+
+| Feature | Kept (median) | Dropped (median) | Gap in IQRs |
+|---|---|---|---|
+| `p1_dia_n_frag` | 14 | **1** | 1.30 |
+| `p1_NumMatchedMainIons` | 14 | **1** | 1.30 |
+| `p1_dia_ion_frac` | 1.00 | 0.17 | 5.00 |
+| `p1_andesms2_dia_sum3_explained` | 0.99 | 0.14 | 5.06 |
+| `p1_andesms2_pred_explained` | 0.99 | 0.12 | 2.87 |
+| `p1_FragTopKObserved` | 0.83 | 0.00 | 1.67 |
+| `p1_dia_apex_frac` | 0.91 | 0.21 | 1.24 |
+
+The dropped group's best PSM matches **one** fragment. Its predicted spectrum explains 12 % of the
+signal against 99 % for the kept group, and its top predicted fragments are not observed at all.
+
+That changes what the remaining gap is. andes is not weighing good fragment evidence badly: for these
+34,684 precursors it holds no row anywhere in the table with real fragment evidence, since a row with
+14 matched ions would have scored better and been the best-q row instead. A stronger discriminant or
+a better FDR model cannot rescue a PSM with one matched ion. Either the right retention time was
+never scored for that precursor, or the fragments were not extracted where it was scored.
+
+So the honest statement of the residual is: about 38,000 of DIA-NN's 101,598 D8a precursors (3,708
+never scored plus 34,684 scored with no fragment evidence) have no usable evidence in andes's output
+at all. The next hypothesis has to be about DIA extraction and which scans get scored, not about
+scoring or calibration. That is a different investigation from this one, and it is where the gap now
+lives.
 
 ## The cause: a fixed 5 ppm MS1 gate against a 9 ppm MS1 error
 
