@@ -13,6 +13,27 @@ near q = 1, and `d8a_features.py` showed the best PSM of such a precursor matche
 not in the file, the signal is in the file but not in the spectra andes builds, or the scan that
 holds it is never scored.
 
+## The answer, in one place
+
+What carries the rest of the D8a gap is the **nomination contest inside the fragment-index vote**.
+The chain of measurements in this file, in the order they were made:
+
+| Reading | Test | Outcome |
+|---|---|---|
+| The signal is not in the file | DIA-NN's own quantities for the three groups | Refuted: the dropped precursors are dim (median quantity 36,680 against 107,100) but present, and their peak shape is the same |
+| The spectra are too thin, one frame at a time | `--dia-frame-merge 2`, both sets | Refuted: -4.0 % on D8a, -11.6 % on D6, and a worse FDP |
+| The candidate pool is too small | depth 600 under the merge, and depth 600 plain | Refuted: 421 of 3,035 recovered, and the plain depth series has flattened (+1.4 % from 300 to 600) |
+| The evidence is not there at all | focused search over a 27,650-peptide database | Refuted: 55 % of the dropped precursors reach 1 % q with nothing competing |
+| The row is in the table but cut per scan | join the focused PSM's scan back into the full PIN | 11 % of dropped precursors appear at that scan, against 66 % for the shared control |
+| The good row is in the pre-cut PIN | `--dia-keep-per-peptide 1`, which keeps each peptidoform's best row | Refuted on D8a: +0.5 %, so the row is not there to keep |
+| Predicted ion mobility can narrow the contest | `--dia-pred-mobility-margin` at 0.05, 0.1 and 1.0 | Refuted: -7.3 %, and the reason is measured, the CCS prediction's error is the width of a mobility slice |
+
+So on D8a the vote never nominates the true precursor at the scan where it matches nine to eleven
+fragments, and neither a deeper pool nor a cleaner spectrum nor a second ranking pass reaches it.
+The same `--dia-keep-per-peptide 1` that does nothing here is worth 13.7 % on Orbitrap DIA and 7 to
+9 % on sparse diaPASEF, which is the clearest statement of the difference: those sets lose rows at
+the per-scan cut, D8a loses them at the vote.
+
 ## What DIA-NN's own intensities say
 
 `d8a_intensity.py` splits DIA-NN's 101,598 precursors at 1 % q by what andes did with each one and
