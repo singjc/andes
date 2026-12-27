@@ -84,11 +84,19 @@ fn spectrum_key<'a>(spec_id: &'a str, scan: &str) -> &'a str {
 }
 
 /// Keeps the best `keep` rows of every scan of the PIN (by RawScore, the MS2 spectral angle and
-/// the RT term) and returns the SpecIds of the dropped rows when `want_dropped`; an empty set
-/// otherwise, which saves holding every dropped id when no output needs them.
+/// the RT term) and, when `keep_per_peptide` is above zero, also the best that many rows of every
+/// peptidoform anywhere in the run; returns the SpecIds of the dropped rows when `want_dropped`,
+/// an empty set otherwise, which saves holding every dropped id when no output needs them.
+///
+/// The per-scan cut alone prefers a peptide's emptiest spectra: a candidate is kept where it has
+/// few competitors, which on diaPASEF is often a scan off the elution peak where it matches one
+/// fragment, and dropped at the crowded scan where it matches ten. Keeping each peptidoform's best
+/// row as well gives the rescoring one row per peptide that is not chosen by how crowded its
+/// spectrum was.
 pub(crate) fn rerank_pin(
     pin: &Path,
     keep: usize,
+    keep_per_peptide: usize,
     want_dropped: bool,
 ) -> Result<std::collections::HashSet<String>, String> {
     use std::io::{BufRead, BufReader, BufWriter, Write};
@@ -108,17 +116,33 @@ pub(crate) fn rerank_pin(
     let c_rt = at(RERANK_RT_DIFF).zip(at(RERANK_RT_MISSING));
     let c_label = at("Label");
     let c_run = at("FileName");
+    // The peptidoform key of a row: its residues with modifications, and the charge one-hot
+    // columns, so the same sequence at two charges stays two precursors.
+    let c_pep = (keep_per_peptide > 0).then(|| at("Peptide")).flatten();
+    let c_charges: Vec<usize> = c_pep
+        .map(|_| {
+            ["charge2", "charge3", "charge4"]
+                .iter()
+                .filter_map(|n| at(n))
+                .collect()
+        })
+        .unwrap_or_default();
     let need = c_scan
         .max(c_raw)
         .max(c_ms2)
         .max(c_rt.map_or(0, |(a, b)| a.max(b)))
         .max(c_label.unwrap_or(0))
         .max(c_run.unwrap_or(0))
+        .max(c_pep.unwrap_or(0))
+        .max(c_charges.iter().copied().max().unwrap_or(0))
         + 1;
     let mut group_of: rustc_hash::FxHashMap<String, u32> = rustc_hash::FxHashMap::default();
+    let mut pep_of: rustc_hash::FxHashMap<String, u32> = rustc_hash::FxHashMap::default();
     let mut key = String::new();
+    let mut pep_key = String::new();
     let mut run_of: rustc_hash::FxHashMap<String, u32> = rustc_hash::FxHashMap::default();
     let mut group = Vec::new();
+    let mut pep: Vec<u32> = Vec::new();
     let mut raw = Vec::new();
     let mut ms2 = Vec::new();
     let mut rt_diff = Vec::new();
@@ -127,6 +151,7 @@ pub(crate) fn rerank_pin(
     struct Row<'a> {
         spectrum: &'a str,
         scan: &'a str,
+        peptide: Option<(&'a str, [&'a str; 3])>,
         raw: f64,
         ms2: f64,
         rt_diff: f64,
@@ -163,6 +188,13 @@ pub(crate) fn rerank_pin(
                     Some(Row {
                         spectrum: spectrum_key(x[0], x[c_scan]),
                         scan: x[c_scan],
+                        peptide: c_pep.map(|c| {
+                            let mut z = ["", "", ""];
+                            for (k, &ci) in c_charges.iter().enumerate().take(3) {
+                                z[k] = x[ci];
+                            }
+                            (x[c], z)
+                        }),
                         raw: r.unwrap_or(f64::NAN),
                         ms2: m.unwrap_or(f64::NAN),
                         rt_diff,
@@ -188,6 +220,23 @@ pub(crate) fn rerank_pin(
                     }
                 };
                 group.push(g);
+                if let Some((peptide, charges)) = r.peptide {
+                    pep_key.clear();
+                    pep_key.push_str(peptide);
+                    for z in charges {
+                        pep_key.push('\t');
+                        pep_key.push_str(z);
+                    }
+                    let p = match pep_of.get(&pep_key) {
+                        Some(&p) => p,
+                        None => {
+                            let p = pep_of.len() as u32;
+                            pep_of.insert(pep_key.clone(), p);
+                            p
+                        }
+                    };
+                    pep.push(p);
+                }
                 raw.push(r.raw);
                 ms2.push(r.ms2);
                 if c_rt.is_some() {
@@ -253,7 +302,32 @@ pub(crate) fn rerank_pin(
         }
         i = j;
     }
-    drop((order, score, group));
+    drop((order, group));
+    // The same rows ranked by peptidoform instead of by spectrum: each peptidoform keeps its best
+    // `keep_per_peptide` rows anywhere in the run, whatever the crowding of those spectra was.
+    let mut per_peptide = 0usize;
+    if keep_per_peptide > 0 && pep.len() == n_rows {
+        let mut order: Vec<usize> = (0..n_rows).collect();
+        order.par_sort_unstable_by(|&a, &b| {
+            pep[a]
+                .cmp(&pep[b])
+                .then(score[b].total_cmp(&score[a]))
+                .then(a.cmp(&b))
+        });
+        let mut i = 0;
+        while i < order.len() {
+            let mut j = i;
+            while j < order.len() && pep[order[j]] == pep[order[i]] {
+                if j - i < keep_per_peptide && !keep_row[order[j]] {
+                    keep_row[order[j]] = true;
+                    per_peptide += 1;
+                }
+                j += 1;
+            }
+            i = j;
+        }
+    }
+    drop((pep, score));
     let kept = keep_row.iter().filter(|k| **k).count();
     let mut dropped =
         std::collections::HashSet::with_capacity(if want_dropped { n_rows - kept } else { 0 });
@@ -313,7 +387,12 @@ pub(crate) fn rerank_pin(
         return Err(e);
     }
     log::info!(
-        "kept {kept} of {n_rows} PIN rows, {keep} per scan by RawScore + {RERANK_FEATURE} [{:.2}s]",
+        "kept {kept} of {n_rows} PIN rows, {keep} per scan by RawScore + {RERANK_FEATURE}{} [{:.2}s]",
+        if keep_per_peptide > 0 {
+            format!(", plus {per_peptide} as the best {keep_per_peptide} of a peptidoform")
+        } else {
+            String::new()
+        },
         t0.elapsed().as_secs_f64()
     );
     Ok(dropped)

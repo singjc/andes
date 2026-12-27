@@ -76,6 +76,7 @@ const HIDDEN: &[&str] = &[
     "xl_oracle",
     "strategy_sample",
     "rescore_memory_gb",
+    "dia_keep_per_peptide",
 ];
 
 #[test]
