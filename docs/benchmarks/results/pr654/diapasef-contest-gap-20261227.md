@@ -360,6 +360,47 @@ The prediction is for more precursors at a lower cost, because the gate removes 
 than adding work, but the same reasoning predicted a gain for frame merging and was wrong, so the
 number decides.
 
+### Result at a 0.050 margin: NEGATIVE on both sets
+
+Jobs 62187117 (D8a) and 62187161 (D6), same binary, same resources, graded into `r96/eval/predim/`.
+
+| Set | Arm | Prec/run at matched FDP | FDP at 1 % q | PG/run | PG FDP | Wall | RSS |
+|---|---|---|---|---|---|---|---|
+| D8a | retr-ms8-k300 | 75,947 | 0.92 % | 7,421 | 1.60 % | 67.7 | 177.7 |
+| D8a | predim-ms8-g50-k300 | 70,406 (-7.3 %) | 0.93 % | 7,394 | 1.42 % | 61.1 | 169.6 |
+| D6 | retr-ms8-k300 | 20,628 | 1.01 % | 3,270 | 1.34 % | 66.6 | 67.6 |
+| D6 | predim-ms8-g50-k300 | 18,540 (-10.1 %) | 1.03 % | 3,221 | 1.11 % | 60.9 | 57.1 |
+
+Cheaper and worse, on both sets. The gate fires (the run log carries
+`mobility gate: ... widened by 0.0500 Vs/cm2`) and the search is about 10 % faster, so it is
+removing candidates, but it removes real precursors with them.
+
+### What the loss says, and the design error it exposes
+
+The PIN after the per-scan cut is almost the same size (11.02 M rows against 11.10 M on D8a, 0.7 %
+fewer), and the whole run is only 10 % faster, so the gate did **not** cut the candidate pool two to
+three times as the sizing predicted. A small cut that costs 7 to 10 % of the identifications is the
+signature of a gate aimed slightly off target, not of a contest that was too crowded to judge.
+
+The design error is visible in the code as written: the gate compares the **raw** predicted 1/K0 to
+the measured mobility slice. Every other consumer of this prediction calibrates it per run first
+(`K0Calibration`, `a * pred + b`), and the pass-2 fit on this very run reports a slope of 0.865 with
+an offset of +0.164. A slope that far from 1 shifts a prediction by up to about 0.1 1/K0 at the
+ends of the mobility range, which is more than twice the margin and more than two slices. The gate
+was therefore rejecting correct precursors whose raw prediction sat outside a band their calibrated
+prediction would have landed in.
+
+The sizing section above took the extract-stage slope of 1.0027 as the honest one. On the question
+it was asked, the width of the prediction's spread, that was right. For the question the gate asks,
+where the prediction sits relative to the slice, it was the wrong number: that fit is made after
+pass 1 on the run's own confident targets, so it cannot describe where an uncalibrated prediction
+falls before pass 1.
+
+Arms 62256719 (D8a) and 62256720 (D6) widen the margin to 0.100, which is wide enough to swallow the
+bias. If the loss goes away there, the diagnosis is confirmed: the gate needs a calibration, not a
+different idea. If a 0.100 margin still loses precursors, the physics assumption itself is wrong and
+the branch is a negative result end to end.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py` and
