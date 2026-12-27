@@ -187,12 +187,36 @@ The decisive structural fact is the row count. The full run's PIN holds about te
 not the 300 the fragment index retrieved. `retained_top_n` in
 `crates/andes/src/bin/andes/search/resolve.rs` keeps 300 PSMs per spectrum through the MS2
 re-rank, and then `rerank_pin` in `crates/andes/src/bin/andes/dia.rs` cuts every spectrum down to
-`--top-n` rows (2 by default on high-resolution MS2) before the co-elution columns and the
-rescoring ever see them. A precursor that is the third-best interpretation of its spectrum is
-discarded before anything that could recognise it runs.
+`--top-n` rows (ten in DIA) before the co-elution columns and the rescoring ever see them. A
+precursor that is the eleventh-best interpretation of its spectrum is discarded before anything
+that could recognise it runs.
 
 That is a different bottleneck from retrieval depth, and it is cheap to test: arm
 `retr-ms8-n10-k300` raises the written rows per spectrum to ten at the same retrieval depth.
+
+### A wasted arm, and what it did show
+
+That arm was a no-op. `resolve_top_n` already sets `--top-n` to ten for `--dia`, so
+`--top-n 10` asks for the default. I should have read the resolver before spending a run on it.
+
+It did return something: byte-for-byte the same numbers as the baseline (75,947 precursors, 7,421
+protein groups, 0.92 % paired FDP, 67.2 against 67.7 min), which is a clean determinism check of
+the whole pipeline at a fixed decoy seed.
+
+So the cut keeps ten rows per spectrum, not two. The dropped precursors are not eleventh; they are
+not in the ten, and the shape of the problem stands: the rule picks per spectrum, so it keeps a
+peptide where it has no competition and drops it where it matches best.
+
+## The lever that follows: keep each peptidoform's best row
+
+Branch `exp/dia-peptide-keep` (commit `f946d28e`) adds a hidden `--dia-keep-per-peptide K`. After
+the per-scan cut it ranks the same rows a second time by peptidoform (the peptide column with the
+charge one-hot columns) and keeps each one's best K rows wherever they are. The extra rows are
+bounded by the search space rather than by the number of spectra, so the PIN grows by at most one
+row per nominated peptidoform.
+
+It is a peptide-centric safety net over a spectrum-centric search, which is what a trace-based tool
+does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
 
 ## Scripts
 
