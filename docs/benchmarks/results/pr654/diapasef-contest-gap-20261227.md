@@ -327,6 +327,18 @@ So the flag now has three sets and a clear shape: a large gain on Orbitrap DIA, 
 diaPASEF over two seeds, nothing on dense diaPASEF, with a protein-group cost on D6 and a ratio-error
 cost on CI-exploris.
 
+### Where the quant cost comes from, and the obvious thing to try next
+
+The cut runs in `search/finish.rs` before rescoring, and its dropped set is handed to the quant and
+parquet writers, so a row the rule keeps becomes an identified **and quantified** precursor. The
+extra rows are by construction each peptidoform's single best-scoring row anywhere in the run, which
+is the row most likely to have been flattered by a co-eluting interference, so the quantity that
+follows from it is the one most likely to be wrong. That is a mechanism, not yet a measurement.
+
+The thing to try is to split the two uses: let the rule add the row for identification, but let the
+quant keep choosing the precursor's row by the per-scan rule. If the ratio error returns to 0.497
+while the 13.7 % stays, the flag becomes a much easier argument.
+
 ## The next lever: nominate by predicted mobility
 
 The MS1 gate already carries a mobility term. `dia_slice_mobility` in
