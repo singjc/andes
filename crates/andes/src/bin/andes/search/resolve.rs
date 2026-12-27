@@ -186,6 +186,7 @@ pub(super) fn resolve_search_params(
         }
         params.dia = true;
         params.dia_ms1_tol_ppm = cli.dia_ms1_tol_ppm;
+        params.dia_pred_mobility_margin = cli.dia_pred_mobility_margin.filter(|m| *m > 0.0);
     }
     params.require_nxst_sequon = cli.glyco && cli.glyco_index_sequon_only;
     if params.require_nxst_sequon {

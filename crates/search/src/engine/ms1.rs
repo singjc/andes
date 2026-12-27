@@ -219,7 +219,7 @@ impl<'a> PreparedSearch<'a> {
     }
 
     /// The 1/K0 range of `spec`'s mobility slice (no margin), when the run has a mobility table.
-    fn slice_k0(&self, spec: &model::Spectrum) -> Option<(f32, f32)> {
+    pub(super) fn slice_k0(&self, spec: &model::Spectrum) -> Option<(f32, f32)> {
         dia_scan_mobility_range(&self.dia_scan_mobility, spec)
     }
 

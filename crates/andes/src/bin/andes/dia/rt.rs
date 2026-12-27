@@ -89,6 +89,37 @@ pub(crate) fn andes_rt_form_model() -> Result<std::sync::Arc<search::dia::FormRt
     }))
 }
 
+/// The bundled andes-ccs model as the per-form 1/K0 predictor of the diaPASEF mobility gate:
+/// the CCS of a peptidoform at one charge, converted to 1/K0 at its precursor m/z. NaN when the
+/// model cannot encode the peptidoform or does not support the charge.
+pub(crate) fn andes_ccs_form_model() -> Result<std::sync::Arc<search::dia::FormK0Model>, String> {
+    use onnx_infer::ccs::CcsModel;
+    use onnx_infer::predictors::ccs_to_k0;
+    use onnx_infer::rt::{RtPeptide, Scratch};
+    thread_local! {
+        static CCS_SCRATCH: std::cell::RefCell<Scratch> =
+            std::cell::RefCell::new(Scratch::default());
+    }
+    let model =
+        CcsModel::from_bytes(ANDES_CCS_WEIGHTS).map_err(|e| format!("andes-ccs weights: {e}"))?;
+    Ok(std::sync::Arc::new(
+        move |p: &model::peptide::Peptide, z: u8| {
+            let Some(ccs) = RtPeptide::from_andes(&p.to_string())
+                .and_then(|f| CCS_SCRATCH.with(|s| model.predict_with(&f, z, &mut s.borrow_mut())))
+            else {
+                return f32::NAN;
+            };
+            let mz = p.mass() / f64::from(z) + onnx_infer::predictors::form::PROTON;
+            let k0 = ccs_to_k0(f64::from(ccs), mz, z);
+            if k0.is_finite() && k0 > 0.0 {
+                k0 as f32
+            } else {
+                f32::NAN
+            }
+        },
+    ))
+}
+
 struct Source {
     pred: Box<dyn Predictor>,
     sessions: Vec<OnnxSession>,

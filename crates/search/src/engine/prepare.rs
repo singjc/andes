@@ -154,6 +154,7 @@ impl<'a> PreparedSearch<'a> {
             open_index: None,
             per_scan: None,
             form_rt_model: None,
+            form_k0_model: None,
             dia_rt_prior: RwLock::new(None),
             form_rt_cache: crate::dia::FormRtCache::default(),
             frag_pred_cache: crate::fragments::predictions::FragPredCache::default(),

@@ -323,6 +323,7 @@ pub struct PreparedSearch<'a> {
     open_index: Option<Box<ChunkFragmentIndex>>,
     per_scan: Option<PerScanScorers>,
     form_rt_model: Option<Arc<crate::dia::FormRtModel>>,
+    form_k0_model: Option<Arc<crate::dia::FormK0Model>>,
     dia_rt_prior: RwLock<Option<Arc<crate::dia::DiaRtPrior>>>,
     form_rt_cache: crate::dia::FormRtCache,
     frag_pred_cache: crate::fragments::predictions::FragPredCache,

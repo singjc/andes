@@ -954,3 +954,77 @@ fn fragment_index_open_mass_query_ignores_the_precursor() {
         }
     }
 }
+
+/// The diaPASEF mobility gate of the vote cut: a form whose predicted 1/K0 is outside the
+/// scan's widened mobility slice is not nominated, one inside it is, and a form the model
+/// cannot price (NaN) keeps its place.
+#[test]
+fn predicted_mobility_gate_keeps_only_the_forms_inside_the_band() {
+    use model::tolerance::Tolerance;
+    use search::fragments::index::{ChunkFragmentIndex, FormK0Source};
+    let (spectra, idx, params) = small_search_fixture();
+    let scorer = make_scorer(0.05);
+    let tmp = tempfile::NamedTempFile::new().unwrap();
+    let prepared = PreparedSearch::prepare_mmap(&idx, &params, &scorer, 0.05, "XXX", tmp.path())
+        .expect("prepare_mmap");
+    let build = || {
+        let mut fi = ChunkFragmentIndex::build(
+            prepared.mmap_index.records(),
+            &idx,
+            &params,
+            Tolerance::Da(0.05),
+            0.0,
+            5000.0,
+        );
+        assert!(!fi.has_pred_k0());
+        fi.enable_pred_k0();
+        assert!(fi.has_pred_k0());
+        fi
+    };
+
+    let spec = &spectra[0];
+    let z = spec.precursor_charge.unwrap() as u8;
+    let ungated = build().query(spec, &[z], &params, Tolerance::Da(0.05), 50, 1, 0);
+    assert!(!ungated.is_empty(), "fixture spectrum has no votes");
+
+    // Each case needs its own index: a form's predicted 1/K0 is cached on first use.
+    let gated = |k0: f32, lo: f32, hi: f32| {
+        let fi = build();
+        let model: std::sync::Arc<search::dia::FormK0Model> =
+            std::sync::Arc::new(move |_: &model::peptide::Peptide, _: u8| k0);
+        let src = FormK0Source {
+            db: &idx,
+            params: &params,
+            model: model.as_ref(),
+        };
+        fi.query_where(
+            spec,
+            &[z],
+            &params,
+            Tolerance::Da(0.05),
+            50,
+            1,
+            0,
+            &|id, _| {
+                let v = fi.form_k0(id, &src);
+                !v.is_finite() || (lo..=hi).contains(&v)
+            },
+            None,
+        )
+    };
+
+    assert_eq!(
+        gated(1.0, 0.9, 1.1),
+        ungated,
+        "a form inside the band stays"
+    );
+    assert!(
+        gated(1.0, 0.5, 0.6).is_empty(),
+        "a form outside the band is not nominated"
+    );
+    assert_eq!(
+        gated(f32::NAN, 0.5, 0.6),
+        ungated,
+        "a form the model cannot price keeps its place"
+    );
+}

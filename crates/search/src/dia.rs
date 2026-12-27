@@ -41,6 +41,11 @@ const TRIM_SIGMAS: f64 = 3.0;
 /// The prediction is a function of the peptide's text (`Display`): [`FormRtCache`] keys it so.
 pub type FormRtModel = dyn Fn(&Peptide) -> f32 + Send + Sync;
 
+/// Predicts the 1/K0 (Vs/cm2) of one peptidoform at one precursor charge; NaN when the model
+/// cannot encode it. Used by the diaPASEF mobility gate of the vote cut, which asks only
+/// whether the value is inside the scan's mobility slice.
+pub type FormK0Model = dyn Fn(&Peptide, u8) -> f32 + Send + Sync;
+
 /// Shards of [`FormRtCache`]; a power of two well above the thread count keeps lock waits rare.
 const FORM_RT_CACHE_SHARDS: usize = 64;
 

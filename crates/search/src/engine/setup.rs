@@ -27,6 +27,12 @@ impl<'a> PreparedSearch<'a> {
         self.form_rt_model.as_deref()
     }
 
+    /// Installs the per-form 1/K0 predictor of the diaPASEF mobility gate; without it the gate
+    /// stays off whatever `dia_pred_mobility_margin` says.
+    pub fn set_form_k0_model(&mut self, model: Arc<crate::dia::FormK0Model>) {
+        self.form_k0_model = Some(model);
+    }
+
     /// Sets (or with `None` clears) the run's RT prior; while set, every DIA chunk index
     /// carries calibrated per-form RTs and its vote cut uses the RT term.
     /// Clearing also drops the cached per-form RT predictions.

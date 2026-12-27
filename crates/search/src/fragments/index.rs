@@ -65,6 +65,9 @@ pub struct ChunkFragmentIndex {
     block_first_id: Vec<u32>,
     block_off: Vec<u32>,
     form_rt_min: Vec<std::sync::OnceLock<f32>>,
+    /// Predicted 1/K0 (Vs/cm2) per form for the mobility gate, filled on first use;
+    /// empty while the gate is off.
+    form_k0: Vec<std::sync::OnceLock<f32>>,
     rt_sigma_min: f64,
 }
 
@@ -76,6 +79,14 @@ pub struct FormRtSource<'a> {
     pub model: &'a crate::dia::FormRtModel,
     pub cache: &'a crate::dia::FormRtCache,
     pub prior: &'a crate::dia::DiaRtPrior,
+}
+
+/// What a query needs to compute a form's predicted 1/K0 on first use: the andes-ccs model and
+/// the database the form's peptide is expanded from.
+pub struct FormK0Source<'a> {
+    pub db: &'a SearchIndex,
+    pub params: &'a SearchParams,
+    pub model: &'a crate::dia::FormK0Model,
 }
 
 /// Mean ion entries per (bin, form-id block) cell; sets the block granularity a query's
@@ -431,6 +442,7 @@ impl ChunkPlan {
             block_first_id,
             block_off,
             form_rt_min: Vec::new(),
+            form_k0: Vec::new(),
             rt_sigma_min: f64::NAN,
         }
     }
@@ -446,6 +458,38 @@ impl ChunkFragmentIndex {
             .map(|_| std::sync::OnceLock::new())
             .collect();
         self.rt_sigma_min = prior.sigma_min();
+    }
+
+    /// Makes the DIA queries gate the vote on predicted 1/K0: a form's 1/K0 is predicted from
+    /// its own sequence and charge the first time a query reads it.
+    pub fn enable_pred_k0(&mut self) {
+        self.form_k0 = (0..self.form_mass.len())
+            .map(|_| std::sync::OnceLock::new())
+            .collect();
+    }
+
+    /// Whether the index can answer [`Self::form_k0`].
+    pub fn has_pred_k0(&self) -> bool {
+        !self.form_k0.is_empty()
+    }
+
+    /// The predicted 1/K0 (Vs/cm2) of form `id`, NaN when the model cannot encode it.
+    pub fn form_k0(&self, id: u32, src: &FormK0Source<'_>) -> f32 {
+        *self.form_k0[id as usize].get_or_init(|| {
+            let z = self.form_k[id as usize];
+            let cands = expand_base_record_bounded(
+                src.db,
+                src.params,
+                &self.tables,
+                &self.records[self.form_record[id as usize] as usize],
+                self.mass_lo,
+                self.mass_hi,
+                &[z],
+            );
+            cands
+                .first()
+                .map_or(f32::NAN, |c| (src.model)(&c.peptide, z as u8))
+        })
     }
 
     /// The calibrated RT (minutes) of form `id`.
@@ -497,7 +541,7 @@ impl ChunkFragmentIndex {
             top_k,
             min_matched,
             vote_peaks,
-            &|_| true,
+            &|_, _| true,
             None,
         )
     }
@@ -512,7 +556,7 @@ impl ChunkFragmentIndex {
         top_k: usize,
         min_matched: u16,
         vote_peaks: usize,
-        keep: &dyn Fn(f64) -> bool,
+        keep: &dyn Fn(u32, f64) -> bool,
         rt: Option<&FormRtSource<'_>>,
     ) -> Vec<(u32, u16)> {
         let shift_ppm = params.precursor_mass_shift_ppm;
@@ -562,12 +606,12 @@ impl ChunkFragmentIndex {
                 select_top_k_kept_by(
                     &mut sel,
                     top_k,
-                    |id| keep(self.form_mass[id as usize]),
+                    |id| keep(id, self.form_mass[id as usize]),
                     |id, v| self.rt_key(id, v, scan_rt_min, rt),
                 );
             }
             _ => {
-                sel.retain(|&(id, _, _)| keep(self.form_mass[id as usize]));
+                sel.retain(|&(id, _, _)| keep(id, self.form_mass[id as usize]));
                 select_top_k(&mut sel, top_k)
             }
         }

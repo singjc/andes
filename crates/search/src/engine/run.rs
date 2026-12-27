@@ -95,6 +95,7 @@ const BYTES_PER_GIB: f64 = (1u64 << 30) as f64;
 struct ChunkScoring<'c> {
     scorer_set: &'c ScorerSet<'c>,
     rt_source: &'c Option<crate::fragments::index::FormRtSource<'c>>,
+    k0_source: &'c Option<crate::fragments::index::FormK0Source<'c>>,
     record_cache: &'c Option<MmapRecordCache>,
     frag_index: Option<&'c ChunkFragmentIndex>,
     params: &'c SearchParams,
@@ -500,6 +501,18 @@ impl<'a> PreparedSearch<'a> {
             }),
             _ => None,
         };
+        let k0_source = match (
+            params.dia,
+            params.dia_pred_mobility_margin,
+            self.form_k0_model.as_deref(),
+        ) {
+            (true, Some(_), Some(model)) => Some(crate::fragments::index::FormK0Source {
+                db: self.idx,
+                params,
+                model,
+            }),
+            _ => None,
+        };
         let owned_index: Option<ChunkFragmentIndex>;
         let (record_cache, frag_index): (Option<MmapRecordCache>, Option<&ChunkFragmentIndex>) = {
             let mi = &self.mmap_index;
@@ -600,6 +613,9 @@ impl<'a> PreparedSearch<'a> {
                     if let Some(src) = &rt_source {
                         index.enable_rt(src.prior);
                     }
+                    if k0_source.is_some() {
+                        index.enable_pred_k0();
+                    }
                     index
                 });
                 (Some(MmapRecordCache::default()), owned_index.as_ref())
@@ -633,6 +649,7 @@ impl<'a> PreparedSearch<'a> {
         let chunk = ChunkScoring {
             scorer_set: &scorer_set,
             rt_source: &rt_source,
+            k0_source: &k0_source,
             record_cache: &record_cache,
             frag_index,
             params,
@@ -1013,14 +1030,23 @@ impl<'a> PreparedSearch<'a> {
     ) -> Vec<Candidate> {
         let ChunkScoring {
             rt_source,
+            k0_source,
             record_cache,
             frag_index,
             params,
             ..
         } = *chunk;
         let mut mmap_cands_owned: Vec<Candidate> = if let Some(fi) = &frag_index {
-            let gate = |mass: f64| {
-                ms1_gate.is_none_or(|g| {
+            let k0_band = k0_source.as_ref().and_then(|src| {
+                let margin = params.dia_pred_mobility_margin?;
+                let (lo, hi) = self.slice_k0(spec)?;
+                fi.has_pred_k0().then_some((src, lo - margin, hi + margin))
+            });
+            let gate = |id: u32, mass: f64| {
+                k0_band.is_none_or(|(src, lo, hi)| {
+                    let k0 = fi.form_k0(id, src);
+                    !k0.is_finite() || (lo..=hi).contains(&k0)
+                }) && ms1_gate.is_none_or(|g| {
                     dia_windows.iter().any(|&(z, lo, hi)| {
                         (lo..=hi).contains(&mass)
                             && self.dia_ms1_gate_has(

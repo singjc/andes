@@ -71,6 +71,10 @@ pub struct SearchParams {
     pub dia: bool,
     pub dia_ms1_tol_ppm: f64,
     pub dia_vote_filter: Option<(f64, usize)>,
+    /// diaPASEF mobility gate of the vote cut: a candidate is nominated only when its predicted
+    /// 1/K0 is inside the scan's mobility slice widened by this margin (Vs/cm2). `None` keeps
+    /// every candidate the m/z gate passes.
+    pub dia_pred_mobility_margin: Option<f32>,
     pub chimeric_isolation_halfwidth_da: f64,
     pub chimeric_max_coisolated: usize,
     pub chimeric_max_kl: f32,
@@ -110,6 +114,7 @@ impl SearchParams {
             dia: false,
             dia_ms1_tol_ppm: 5.0,
             dia_vote_filter: None,
+            dia_pred_mobility_margin: None,
             chimeric_isolation_halfwidth_da: 1.5,
             chimeric_max_coisolated: 4,
             chimeric_max_kl: 0.3,

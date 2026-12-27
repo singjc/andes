@@ -376,6 +376,15 @@ pub(super) fn finish_index_open(
 ) -> Result<(), Box<dyn std::error::Error>> {
     if cli.dia {
         prepared.set_form_rt_model(crate::dia::rt::andes_rt_form_model()?);
+        if cli.dia_pred_mobility_margin.is_some_and(|m| m > 0.0) {
+            prepared.set_form_k0_model(crate::dia::rt::andes_ccs_form_model()?);
+            log::info!(
+                target: "dia",
+                "mobility gate: a candidate joins the vote only with its predicted 1/K0 inside \
+                 its scan's mobility slice widened by {:.4} Vs/cm2",
+                cli.dia_pred_mobility_margin.unwrap_or_default()
+            );
+        }
     }
     log::info!(
         target: "candidate_index_open",

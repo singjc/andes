@@ -409,6 +409,15 @@ pub(crate) struct SearchArgs {
           help_heading = H_MODES)]
     pub(crate) dia_ms1_tol_ppm: f64,
 
+    /// --dia diaPASEF mobility gate: 1/K0 margin (Vs/cm2) around the scan's mobility slice
+    ///
+    /// A candidate joins the vote cut only when its predicted 1/K0 (andes-ccs) is inside the
+    /// scan's mobility slice widened by this margin. A slice at --dia-mobility-slices 8 is about
+    /// 0.04 Vs/cm2 wide and the prediction's spread is about 0.018, so 0.05 is roughly three
+    /// sigma. Unset keeps every candidate the m/z gate passes. Experimental.
+    #[arg(long, value_name = "K0", hide = true, help_heading = H_MODES)]
+    pub(crate) dia_pred_mobility_margin: Option<f32>,
+
     /// Search strategy: standard, advanced, open, or a strategy YAML file [default: standard]
     ///
     /// Presets are stage lists. `standard` runs the configured search (`main`). `advanced`
