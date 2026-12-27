@@ -387,6 +387,13 @@ The thing to try is to split the two uses: let the rule add the row for identifi
 quant keep choosing the precursor's row by the per-scan rule. If the ratio error returns to 0.497
 while the 13.7 % stays, the flag becomes a much easier argument.
 
+### Branch state
+
+`exp/dia-peptide-keep` at `f946d28e` passes the whole workspace test suite (30 test binaries, no
+failures), the andes structure ratchets, and clippy both with the benchmark features and with the
+default ones (the slot build runs both, the two lint runs GitHub CI does). The flag is hidden and
+off by default, so the branch is ready to propose as soon as the quant trade is settled.
+
 ## The next lever: nominate by predicted mobility
 
 The MS1 gate already carries a mobility term. `dia_slice_mobility` in
