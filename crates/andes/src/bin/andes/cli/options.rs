@@ -399,6 +399,15 @@ pub(crate) struct SearchArgs {
           help_heading = H_MODES)]
     pub(crate) dia_mobility_slices: usize,
 
+    /// --dia: also keep each peptidoform's best K PIN rows, not only the best per spectrum
+    ///
+    /// The per-scan cut keeps `--top-n` rows of every spectrum, so a precursor that is only the
+    /// third-best reading of its own crowded spectrum is dropped before the co-elution columns and
+    /// the rescoring see it, while the same precursor survives at an empty scan off its peak.
+    /// Experimental; 0 keeps the per-scan cut alone.
+    #[arg(long, value_name = "K", default_value = "0", hide = true, help_heading = H_MODES)]
+    pub(crate) dia_keep_per_peptide: usize,
+
     /// --dia MS1 gate: ppm tolerance for a candidate's monoisotopic peak in the survey scans
     ///
     /// A DIA candidate is scored only when its monoisotopic m/z has an MS1 peak within this

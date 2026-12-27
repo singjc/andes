@@ -812,6 +812,7 @@ pub(super) fn write_pin_and_rescore(
         rerank_dropped = crate::dia::rerank_pin(
             &output_pin_path,
             top_n as usize,
+            cli.dia_keep_per_peptide,
             cli.output_parquet.is_some() || quant.is_some(),
         )?;
         crate::memory::release_free_memory();
