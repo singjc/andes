@@ -399,6 +399,15 @@ pub(crate) struct SearchArgs {
           help_heading = H_MODES)]
     pub(crate) dia_mobility_slices: usize,
 
+    /// diaPASEF (.d) only: pool every K consecutive frames of a window into one spectrum
+    ///
+    /// A window is revisited once per cycle, so one frame holds one point of the elution peak and
+    /// a dim precursor's fragments stay under the noise of a single frame. Pooling sums the
+    /// frames, as a trace-based tool does, at the cost of retention-time resolution.
+    /// Experimental; 1 keeps one spectrum per frame.
+    #[arg(long, value_name = "K", default_value = "1", hide = true, help_heading = H_MODES)]
+    pub(crate) dia_frame_merge: usize,
+
     /// --dia MS1 gate: ppm tolerance for a candidate's monoisotopic peak in the survey scans
     ///
     /// A DIA candidate is scored only when its monoisotopic m/z has an MS1 peak within this

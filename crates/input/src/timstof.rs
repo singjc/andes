@@ -24,8 +24,8 @@ use crate::timstof::ms1::{
     REFINE_SIGMAS, WIDE_WINDOW_PPM,
 };
 use crate::timstof::ms2::{
-    has_table, ms2_peaks, push_scans, read_dia_windows, read_frame_rows, read_pasef_precursors,
-    slice_dia_windows, FrameRow, PasefPrecursor,
+    has_table, merge_dia_frames, ms2_peaks, push_scans, read_dia_windows, read_frame_rows,
+    read_pasef_precursors, slice_dia_windows, FrameRow, PasefPrecursor,
 };
 use crate::timstof::mzcal::{frame_temperatures, read_tdf_mz_models, TdfMzModel, TdfMzModels};
 use crate::{Ms1Link, Spectrum};
@@ -670,10 +670,15 @@ impl Ms2Source {
             Vec::new()
         };
         let rt_seconds = parent_rt.or_else(|| {
-            p.selections
-                .first()
-                .and_then(|s| self.rows.get(&s.frame_id))
+            // A merged DIA spectrum pools several frames, so its retention time is their mean.
+            let times: Vec<f64> = p
+                .selections
+                .iter()
+                .filter_map(|s| self.rows.get(&s.frame_id))
                 .map(|r| r.time)
+                .filter(|t| t.is_finite())
+                .collect();
+            (!times.is_empty()).then(|| times.iter().sum::<f64>() / times.len() as f64)
         });
         let spec = to_spectrum(p, rt_seconds, peaks)?;
         let mobility_frame = p
@@ -803,6 +808,14 @@ impl TimsTofReader {
     pub fn with_dia_mobility_slices(mut self, n: usize) -> Self {
         let p = std::mem::take(&mut self.ms2.precursors);
         self.ms2.precursors = slice_dia_windows(p, n);
+        self
+    }
+
+    /// Pools every `k` consecutive frames of one DIA window into one spectrum. Call after
+    /// [`Self::with_dia_mobility_slices`], which needs one selection per precursor.
+    pub fn with_dia_frame_merge(mut self, k: usize) -> Self {
+        let p = std::mem::take(&mut self.ms2.precursors);
+        self.ms2.precursors = merge_dia_frames(p, k);
         self
     }
 

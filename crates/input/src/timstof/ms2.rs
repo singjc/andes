@@ -158,6 +158,54 @@ pub(crate) fn read_dia_windows(
     Ok(out)
 }
 
+/// Pools every `k` consecutive frames of one DIA window into one spectrum.
+///
+/// A diaPASEF window is revisited once per cycle, so one frame holds one point of the elution
+/// peak. A dim precursor's fragments stay under the noise of a single frame but rise above it
+/// once the frames of the peak are summed, which is what a trace-based tool reads. Merging keeps
+/// the window key (isolation target, width and mobility range), so the windows and cycles the
+/// co-elution features are built from are unchanged apart from being `k` times coarser.
+pub(crate) fn merge_dia_frames(precursors: Vec<PasefPrecursor>, k: usize) -> Vec<PasefPrecursor> {
+    if k <= 1 || !precursors.iter().all(|p| p.dia && p.selections.len() == 1) {
+        return precursors;
+    }
+    // Key by the window a spectrum belongs to; the input is already in frame order, so pushing in
+    // order keeps each window's frames in time order.
+    let key = |p: &PasefPrecursor| {
+        let s = p.selections[0];
+        (
+            (p.mz * 1000.0).round() as i64,
+            (p.isolation_width * 1000.0).round() as i64,
+            s.scan_begin,
+            s.scan_end,
+        )
+    };
+    let mut order: Vec<(i64, i64, usize, usize)> = Vec::new();
+    let mut by_window: HashMap<(i64, i64, usize, usize), Vec<PasefPrecursor>> = HashMap::new();
+    for p in precursors {
+        let kk = key(&p);
+        let group = by_window.entry(kk).or_default();
+        if group.is_empty() {
+            order.push(kk);
+        }
+        group.push(p);
+    }
+    let mut out = Vec::new();
+    for kk in order {
+        let group = by_window.remove(&kk).unwrap_or_default();
+        for chunk in group.chunks(k) {
+            let selections: Vec<Selection> =
+                chunk.iter().flat_map(|p| p.selections.clone()).collect();
+            out.push(PasefPrecursor {
+                id: out.len() + 1,
+                selections,
+                ..chunk[0].clone()
+            });
+        }
+    }
+    out
+}
+
 pub(crate) fn slice_dia_windows(precursors: Vec<PasefPrecursor>, n: usize) -> Vec<PasefPrecursor> {
     if n <= 1 || !precursors.iter().all(|p| p.dia) {
         return precursors;
@@ -506,6 +554,88 @@ mod tests {
             ..w[0].clone()
         }];
         assert_eq!(slice_dia_windows(dda.clone(), 4), dda);
+    }
+
+    #[test]
+    fn merge_dia_frames_pools_consecutive_frames_of_each_window() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE Frames (Id INTEGER, Time REAL, NumPeaks INTEGER, MsMsType INTEGER);
+             INSERT INTO Frames VALUES (1, 0.1, 10, 0), (2, 0.2, 10, 9), (3, 0.3, 10, 9),
+               (4, 0.4, 10, 9), (5, 0.5, 10, 9), (6, 0.6, 10, 9);
+             CREATE TABLE DiaFrameMsMsInfo (Frame INTEGER, WindowGroup INTEGER);
+             INSERT INTO DiaFrameMsMsInfo VALUES (2, 1), (3, 1), (4, 1), (5, 1), (6, 1);
+             CREATE TABLE DiaFrameMsMsWindows (WindowGroup INTEGER, ScanNumBegin INTEGER, \
+               ScanNumEnd INTEGER, IsolationMz REAL, IsolationWidth REAL, CollisionEnergy REAL);
+             INSERT INTO DiaFrameMsMsWindows VALUES (1, 100, 300, 417.0, 35.0, 25.0),
+               (1, 400, 600, 745.0, 45.0, 40.0);",
+        )
+        .unwrap();
+        let w = read_dia_windows(&conn).unwrap();
+        assert_eq!(w.len(), 10);
+
+        let m = merge_dia_frames(w.clone(), 2);
+        // Five frames of two windows pool into three spectra each, the last holding one frame.
+        let got: Vec<(f64, Vec<usize>)> = m
+            .iter()
+            .map(|p| (p.mz, p.selections.iter().map(|s| s.frame_id).collect()))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                (417.0, vec![2, 3]),
+                (417.0, vec![4, 5]),
+                (417.0, vec![6]),
+                (745.0, vec![2, 3]),
+                (745.0, vec![4, 5]),
+                (745.0, vec![6]),
+            ]
+        );
+        assert_eq!(
+            m.iter().map(|p| p.id).collect::<Vec<_>>(),
+            (1..=6).collect::<Vec<_>>()
+        );
+        assert!(m
+            .iter()
+            .all(|p| p.selections.iter().all(|s| (s.scan_begin, s.scan_end)
+                == (p.selections[0].scan_begin, p.selections[0].scan_end))));
+
+        // K of 1, a merged input and DDA precursors are all left alone.
+        assert_eq!(merge_dia_frames(w.clone(), 1), w);
+        assert_eq!(merge_dia_frames(m.clone(), 2), m);
+        let dda = vec![PasefPrecursor {
+            dia: false,
+            ..w[0].clone()
+        }];
+        assert_eq!(merge_dia_frames(dda.clone(), 2), dda);
+    }
+
+    #[test]
+    fn merge_dia_frames_keeps_the_mobility_slices_apart() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE Frames (Id INTEGER, Time REAL, NumPeaks INTEGER, MsMsType INTEGER);
+             INSERT INTO Frames VALUES (1, 0.1, 10, 0), (2, 0.2, 10, 9), (3, 0.3, 10, 9);
+             CREATE TABLE DiaFrameMsMsInfo (Frame INTEGER, WindowGroup INTEGER);
+             INSERT INTO DiaFrameMsMsInfo VALUES (2, 1), (3, 1);
+             CREATE TABLE DiaFrameMsMsWindows (WindowGroup INTEGER, ScanNumBegin INTEGER, \
+               ScanNumEnd INTEGER, IsolationMz REAL, IsolationWidth REAL, CollisionEnergy REAL);
+             INSERT INTO DiaFrameMsMsWindows VALUES (1, 100, 400, 417.0, 35.0, 25.0);",
+        )
+        .unwrap();
+        let sliced = slice_dia_windows(read_dia_windows(&conn).unwrap(), 2);
+        let m = merge_dia_frames(sliced, 2);
+        let got: Vec<(usize, usize, Vec<usize>)> = m
+            .iter()
+            .map(|p| {
+                (
+                    p.selections[0].scan_begin,
+                    p.selections[0].scan_end,
+                    p.selections.iter().map(|s| s.frame_id).collect(),
+                )
+            })
+            .collect();
+        assert_eq!(got, vec![(100, 300, vec![2, 3]), (200, 400, vec![2, 3])]);
     }
 
     #[test]

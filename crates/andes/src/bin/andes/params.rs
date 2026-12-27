@@ -204,6 +204,7 @@ pub const PARAMS: &[ParamSpec] = &[
     row("dia_mobility_slices", Section::Search, "dia_mobility_slices", Unit::Count, None, Unset::ClapDefault, None),
     row("dia_ms1_tol_ppm", Section::Search, "dia_ms1_tol_ppm", Unit::Ppm, None, Unset::ClapDefault, None),
     row("fragment_index_top_k", Section::CliOnly, "fragment_index_top_k", Unit::Count, None, Unset::Auto("100"), None),
+    row("dia_frame_merge", Section::CliOnly, "dia_frame_merge", Unit::Count, None, Unset::ClapDefault, None),
     row("fragment_index_vote_ratio", Section::CliOnly, "fragment_index_vote_ratio", Unit::Fraction, None, Unset::Off, None),
     with_example(row("localize", Section::Search, "localize", Unit::None, None, Unset::Off, None), "ipf"),
     with_block(with_example(row("xl", Section::Search, "xl", Unit::None, None, Unset::Off, None), "DSSO (K, Protein N-term)"), XL_BLOCK),
