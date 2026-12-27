@@ -318,14 +318,12 @@ on this set to pass DIA-NN on precursors. Protein groups rise too, by 4.6 %, whi
 of what the same flag does on D6.
 
 The cost is in the quantitative column. The mixed-species ratio error rises from 0.497 to 0.555,
-about 12 % worse, against DIA-NN's 0.221. Keeping a peptidoform's best row over the whole run means
-some of those rows are the ones an interfering co-eluter made look best, and the quantity then comes
-from a worse apex. A flag that buys identifications with accuracy is not automatically a good
-default, and this is the number that has to be argued about before it becomes one.
+about 12 % worse, against DIA-NN's 0.221. The section below shows that this is composition and not
+a regression: on the same precursors in the same runs the two arms quantify identically.
 
-So the flag now has three sets and a clear shape: a large gain on Orbitrap DIA, 7 to 9 % on sparse
-diaPASEF over two seeds, nothing on dense diaPASEF, with a protein-group cost on D6 and a ratio-error
-cost on CI-exploris.
+So the flag now has four sets and a clear shape: a large gain on Orbitrap DIA, 7 to 9 % on sparse
+diaPASEF over two seeds, almost nothing on dense diaPASEF, with a protein-group cost on D6 and no
+quantitative cost once the comparison is matched precursor by precursor.
 
 ### D1, the third diaPASEF set: eight slices pass DIA-NN, the flag adds 1.4 %
 
@@ -385,24 +383,41 @@ levers do not substitute for each other: the depth is still what buys the 12 % o
 is what buys the 7 % on D6 on top of it. The D6 depth-100 row crosses a binary boundary (the
 Dec-25 `main` build against the `pkeep` slot), so read it as indicative only.
 
-### Where the quant cost comes from, and the obvious thing to try next
+### The quant cost is composition, not degradation
 
-The cut runs in `search/finish.rs` before rescoring, and its dropped set is handed to the quant and
-parquet writers, so a row the rule keeps becomes an identified **and quantified** precursor. The
-extra rows are by construction each peptidoform's single best-scoring row anywhere in the run, which
-is the row most likely to have been flattered by a co-eluting interference, so the quantity that
-follows from it is the one most likely to be wrong. That is a mechanism, not yet a measurement.
+`eval/pkeep_quant_shared.py` (jobs 62408519 and 62409224) recomputes `eval_bench.quant` for both
+arms over the **same cells** of the ratio matrix, the 289,268 (run, precursor) pairs that both arms
+quantify at q <= 0.01, so neither arm can gain or lose from finding a precursor in more runs.
 
-The thing to try is to split the two uses: let the rule add the row for identification, but let the
-quant keep choosing the precursor's row by the per-scan rule. If the ratio error returns to 0.497
-while the 13.7 % stays, the flag becomes a much easier argument.
+| Arm | Precursors in the matched matrix | Ratio abs err | CV | Human median log2 | Yeast | E. coli |
+|---|---|---|---|---|---|---|
+| pkeep-ms1-q1-k300 | 44,013 | **0.4885** | 0.1970 | 0.123 | -2.610 | 1.846 |
+| retr-ms1-k300 | 44,108 | **0.4932** | 0.1968 | 0.129 | -2.605 | 1.813 |
+
+On the same precursors in the same runs the two arms are the same, and the keep arm is marginally
+better on the error. So the headline rise from 0.497 to 0.555 is **composition**: the extra 13.7 %
+of precursors are dimmer, their ratios are noisier, and a median over a larger and harder set is
+higher. It is not a quantitative regression.
+
+An earlier draft of this section guessed a mechanism instead of measuring one: that the rule keeps
+rows flattered by a co-eluting interference, so their quantities would be worse. The cell-matched
+test refutes that. The guess also pointed at a code change (split identification from
+quantification) that is now unnecessary, which is the useful part of checking first.
+
+The first attempt at this test intersected on the precursor key alone and reported 0.537 against
+0.497, which looked like a real degradation. It was not: the arm that finds a precursor in more runs
+fills more cells of the same key's row, so the composition difference came back through the runs
+axis. Only the cell intersection answers the question.
 
 ### Branch state
 
 `exp/dia-peptide-keep` at `f946d28e` passes the whole workspace test suite (30 test binaries, no
 failures), the andes structure ratchets, and clippy both with the benchmark features and with the
 default ones (the slot build runs both, the two lint runs GitHub CI does). The flag is hidden and
-off by default, so the branch is ready to propose as soon as the quant trade is settled.
+off by default.
+
+What is left before proposing it: the CI-exploris seed replicate (jobs 62408283 and 62408284, at
+decoy seed 7) and an answer for the D6 protein-group drop.
 
 ## The next lever: nominate by predicted mobility
 
@@ -619,8 +634,10 @@ for it has to come from evidence sharper than a mobility slice.
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
-`eval/d8a_win.py` (the window and slice mobility spans, job 62142861) and `eval/d8a_im_err.py` (how
-far a confident identification is from its predicted 1/K0, job 62304607) under
+`eval/d8a_win.py` (the window and slice mobility spans, job 62142861), `eval/d8a_im_err.py` (how
+far a confident identification is from its predicted 1/K0, job 62304607) and
+`eval/pkeep_quant_shared.py` (the cell-matched ratio accuracy of two arms, jobs 62408519 and
+62409224) under
 `/nfs/research/juan/singj/pr654`, with copies in
 `docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
 scripts and fail loudly when the keys do not match DIA-NN.
