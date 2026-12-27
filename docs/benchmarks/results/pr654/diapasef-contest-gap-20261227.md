@@ -327,6 +327,27 @@ So the flag now has three sets and a clear shape: a large gain on Orbitrap DIA, 
 diaPASEF over two seeds, nothing on dense diaPASEF, with a protein-group cost on D6 and a ratio-error
 cost on CI-exploris.
 
+### Does the keep rule replace the expensive depth? No
+
+The same flag at the default depth 100, so the only change against the Dec-25 baseline is the keep
+rule (jobs 62306074, 62306075):
+
+| Set | Arm | Depth | Prec/run at matched FDP | FDP at 1 % q | Wall | RSS |
+|---|---|---|---|---|---|---|
+| D8a | main-ms8 | 100 | 67,579 | 1.03 % | 43.9 | 96.6 |
+| D8a | pkeep-ms8-q1 | 100 | 69,352 (+2.6 %) | 0.98 % | 46.7 | 96.6 |
+| D8a | retr-ms8-k300 | 300 | 75,947 | 0.92 % | 67.7 | 177.7 |
+| D8a | pkeep-ms8-q1-k300 | 300 | 76,356 (+0.5 %) | 0.91 % | 75.8 | 178.0 |
+| D6 | main-ms8 (Dec 25 binary) | 100 | 18,676 | 1.24 % | 44.0 | 44.9 |
+| D6 | pkeep-ms8-q1 | 100 | 19,194 | 1.10 % | 44.9 | 46.9 |
+| D6 | retr-ms8-k300 | 300 | 20,628 | 1.01 % | 66.6 | 67.6 |
+| D6 | pkeep-ms8-q1-k300 | 300 | 22,051 (+6.9 %) | 0.95 % | 72.3 | 72.9 |
+
+At depth 100 the rule is worth 2.6 % on D8a for 6 % more wall time and no extra memory, and the two
+levers do not substitute for each other: the depth is still what buys the 12 % on D8a, and the rule
+is what buys the 7 % on D6 on top of it. The D6 depth-100 row crosses a binary boundary (the
+Dec-25 `main` build against the `pkeep` slot), so read it as indicative only.
+
 ### Where the quant cost comes from, and the obvious thing to try next
 
 The cut runs in `search/finish.rs` before rescoring, and its dropped set is handed to the quant and
