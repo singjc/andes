@@ -119,6 +119,25 @@ least three mechanisms could explain the loss, and the first two are testable wi
 The cheap reading of the D6 FDP (1.01 % to 1.24 %) favours 2 or 3 over 1, because a pool shortage
 would drop precursors without making the surviving scores less separable.
 
+The capacity arms settle it. Jobs 62020855 and 62020856 run D8a at depth 600, with and without the
+merge, so the merged arm has the same total number of pool slots as the unmerged depth-300 arm:
+
+| Arm | Prec/run at matched FDP | Paired FDP at 1 % q | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|
+| retr-ms8-k300 (merge 1, depth 300) | 75,947 | 0.92 % | 67.7 | 177.7 |
+| fmerge-ms8-k600 (merge 1, depth 600) | 77,026 (+1.4 %) | 0.93 % | 98.0 | 295.0 |
+| fmerge-ms8-m2-k300 (merge 2, depth 300) | 72,912 (-4.0 %) | 0.99 % | 53.4 | 106.9 |
+| fmerge-ms8-m2-k600 (merge 2, depth 600) | 73,333 (-3.4 %) | 1.08 % | 77.8 | 166.7 |
+
+Doubling the depth under the merge recovers 421 precursors of the 3,035 the merge lost, so pool
+capacity is not the explanation. Interference, feature dilution or both are. The merge is parked:
+the flag stays on `exp/dia-frame-merge` and is not worth another arm until something else explains
+why a deeper spectrum scores worse.
+
+The unmerged depth-600 arm is a useful by-product. It adds 1.4 % over depth 300 for 45 % more wall
+time and 66 % more memory, so the depth series on D8a has flattened: 100 to 300 was +12.4 %, and
+300 to 600 is noise.
+
 ## The focused search: the evidence is in the file, and the contest loses it
 
 Job 62021628. Same run, same binary, same settings (eight slices, depth 300), but the database
