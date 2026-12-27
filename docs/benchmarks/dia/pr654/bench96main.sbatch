@@ -22,7 +22,9 @@
 #         spectrum than in a sparse one; the -m<K> suffix sets --dia-frame-merge K, which pools
 #         every K consecutive frames of a diaPASEF window into one spectrum; the -q<K> suffix sets
 #         --dia-keep-per-peptide K, which keeps each peptidoform's best K PIN rows on top of the
-#         per-scan cut. A -m<K> or -q<K> suffix is written before -k<N>, as in
+#         per-scan cut; the -g<MIL> suffix sets --dia-pred-mobility-margin MIL/1000 (Vs/cm2), the
+#         diaPASEF mobility gate of the vote cut, so -g50 is a 0.050 margin around the scan's
+#         mobility slice. A -m<K>, -q<K> or -g<MIL> suffix is written before -k<N>, as in
 #         "pkeep-ms8-q1-k300", because the suffixes are stripped from the end.
 #   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
 #   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
@@ -82,8 +84,18 @@ case $TOOL_M in
 esac
 case $PKEEP in ''|*[!0-9]*) echo "bad peptide keep in $TOOL"; exit 2 ;; esac
 case $TOOL_Q in
-  *-n[0-9]*) TOPN=${TOOL_Q##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_Q%-n*} ;;
-  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_Q ;;
+  *-g[0-9]*) GMIL=${TOOL_Q##*-g}; TOOL_G=${TOOL_Q%-g*} ;;
+  *) GMIL=0; TOOL_G=$TOOL_Q ;;
+esac
+case $GMIL in ''|*[!0-9]*) echo "bad mobility margin in $TOOL"; exit 2 ;; esac
+if [ "$GMIL" -gt 0 ]; then
+  PREDIM=(--dia-pred-mobility-margin "$(awk -v m="$GMIL" 'BEGIN{printf "%.3f", m/1000}')")
+else
+  PREDIM=()
+fi
+case $TOOL_G in
+  *-n[0-9]*) TOPN=${TOOL_G##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_G%-n*} ;;
+  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_G ;;
 esac
 case $TOPN in ''|*[!0-9]*) echo "bad top-n in $TOOL"; exit 2 ;; esac
 case $TOOL_TOP in
@@ -109,8 +121,8 @@ SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\nseed=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $SEEDN > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\npred_mobility_margin_milli=%s\nseed=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $GMIL $SEEDN > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
@@ -124,7 +136,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
