@@ -1,0 +1,91 @@
+# The D8a gap is an abundance gap: andes scores one diaPASEF frame at a time
+
+Date 2026-12-27. Set D8a of the PR 654 benchmark, a single diaPASEF run
+(`20210507_TIMS01_LC01_PaSk_SA_HeLa_400ng_diaPASEF_high_speed_A1_1_7546.d`, 400 ng HeLa).
+Arms `main-ms8` (depth 100) and `retr-ms8-k300` (depth 300), both at `--dia-mobility-slices 8`,
+against DIA-NN 2.7.0 with the same search space.
+
+## The question this answers
+
+`diapasef-nomination-gap-20261226.md` left 34,684 DIA-NN precursors that andes scores and ranks
+near q = 1, and `d8a_features.py` showed the best PSM of such a precursor matches one fragment
+(`p1_dia_n_frag` median 1 against 14 for the shared ones). Three readings were open: the signal is
+not in the file, the signal is in the file but not in the spectra andes builds, or the scan that
+holds it is never scored.
+
+## What DIA-NN's own intensities say
+
+`d8a_intensity.py` splits DIA-NN's 101,598 precursors at 1 % q by what andes did with each one and
+reads DIA-NN's quantities for the three groups. At depth 300:
+
+| | never scored | scored, not kept | shared |
+|---|---|---|---|
+| precursors | 3,708 | 34,684 | 63,206 |
+| median Precursor.Quantity | 36,650 | 36,680 | 107,100 |
+| median Ms1.Area | 28,380 | 30,660 | 84,380 |
+| median FWHM (min) | 0.0894 | 0.0891 | 0.1025 |
+| median peak width (s) | 12.7 | 12.7 | 13.3 |
+
+The share of each intensity decile that andes keeps rises monotonically with intensity:
+
+| Decile (1 = dimmest) | kept, depth 100 | kept, depth 300 |
+|---|---|---|
+| 1 | 0.277 | 0.285 |
+| 2 | 0.352 | 0.371 |
+| 3 | 0.417 | 0.456 |
+| 4 | 0.486 | 0.525 |
+| 5 | 0.557 | 0.611 |
+| 6 | 0.615 | 0.681 |
+| 7 | 0.663 | 0.735 |
+| 8 | 0.724 | 0.803 |
+| 9 | 0.785 | 0.857 |
+| 10 | 0.841 | 0.897 |
+
+Two readings follow. The precursors andes drops are DIA-NN's dim ones, by a factor of 2.9 at the
+median. And retrieval depth lifts the bright half (decile 10 from 0.841 to 0.897) while the dimmest
+decile barely moves (0.277 to 0.285), which is what a deeper candidate list should do: it cannot
+find signal that is not in the spectrum it searches.
+
+Peak shape is not the difference. The three groups have the same FWHM and the same peak width to
+within 5 %, so the dropped precursors are not broad, smeared or badly integrated. They are faint.
+
+## Why one frame is the suspect
+
+andes builds one diaPASEF MS2 spectrum per frame, per isolation window and per mobility slice: see
+`assemble` in `crates/input/src/timstof.rs`, which pools the selections of one `PasefPrecursor`,
+and `read_dia_windows`, which gives every DIA window exactly one selection, one frame. A window is
+revisited once per cycle, so one spectrum holds one point of the elution peak. DIA-NN instead reads
+each fragment as a trace over the cycles of the peak.
+
+With a median FWHM of 5.4 s on this high-speed method, the elution peak covers roughly five to six
+cycles. A precursor whose fragments give a handful of ion counts per frame has those counts spread
+over five frames and detected in none; summed over the frames of the peak the same ion is well
+above the noise. That is the mechanism that fits all three observations: dim precursors, normal
+peak shape, one matched fragment at the best-scoring scan.
+
+andes does read neighbouring cycles, but only after the fact: the co-elution columns in
+`crates/andes/src/bin/andes/dia.rs` trace the fragments that the centre scan already matched
+(`row_features` starts from `scans[center]`). A precursor with one matched fragment in its centre
+scan gets one trace, and `frag_corr` needs two. The trace stage cannot rescue what the single-frame
+match did not find.
+
+## The experiment this motivates
+
+Branch `exp/dia-frame-merge` (commit `bb1b739e`) adds a hidden `--dia-frame-merge K` that pools
+every K consecutive frames of one window and one mobility slice into one spectrum, which the
+reader's `PasefPrecursor` already supports through multiple selections. The spectrum's retention
+time becomes the mean of its frames.
+
+K = 2 is the first arm. The co-elution span stays at `HALF_CYCLES` = 5, so it widens to ten frames,
+about 9.5 s against a 13 s peak width; K = 3 would widen it past the peak, so it needs
+`HALF_CYCLES` to scale with K before it is worth measuring.
+
+Expected cost and risk, to be checked rather than assumed: half as many spectra (so the search
+should be faster), twice the peaks per spectrum (so more candidates survive the index), coarser
+retention time, and quantification reading half as many trace points.
+
+## Scripts
+
+`eval/d8a_intensity.py` under `/nfs/research/juan/singj/pr654`, with a copy in
+`docs/benchmarks/results/pr654/scripts/`. It keys peptides the same way as the other `d8a_*`
+scripts and fails loudly when the keys do not match DIA-NN.
