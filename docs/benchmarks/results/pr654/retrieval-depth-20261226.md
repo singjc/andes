@@ -229,6 +229,28 @@ ratio of 0.50 the pool fills with real retained PSMs even in an Orbitrap window.
 the memory was mostly unused reserved slots was wrong, the measurement says so plainly, and commit
 `e1b5b661` reverts the change rather than keep code that buys nothing.
 
+## Seed replicate: D8a holds, D6 does not
+
+The same `retr` binary at decoy and finalize seed 7 instead of 42, depth 100 against depth 300
+(jobs 61922141, 61922143, 61923507, 61923508):
+
+| Set | Seed | Depth 100 at FDP <= 1 % | Depth 300 at FDP <= 1 % | Change | Baseline FDP |
+|---|---|---|---|---|---|
+| D8a, 1 slice | 42 | 36,547 | 46,425 | +27.0 % | 0.95 % |
+| D8a, 1 slice | 7 | 37,576 | 45,464 | +21.0 % | 0.95 % |
+| D6, 8 slices | 42 | 18,676 | 20,628 | +10.5 % | 1.24 % |
+| D6, 8 slices | 7 | 20,154 | 20,103 | -0.3 % | 0.96 % |
+
+D8a replicates: a fifth to a quarter more precursors either way. D6 does not, and the reason is in
+the last column. At seed 42 the depth 100 baseline measured 1.24 % FDP, so the matched-FDP cut
+pulled its count down to 18,676 from a raw 20,638; at seed 7 the same arm measured 0.96 % and kept
+20,154. The raw per-run counts at a nominal 1 % q tell a steadier story on D6: 20,638 against 21,440
+at seed 42 (+3.9 %) and 20,154 against 21,102 at seed 7 (+4.7 %).
+
+So the honest reading is that depth 300 buys about 4 % on low-input D6, not 10.5 %, and most of the
+headline D6 gain was the seed-42 baseline's own FDP overshoot. On D8a the gain is large and
+replicates. One seed is not enough to call anything, which is exactly why this arm was run.
+
 ## Where this leaves the depth
 
 Every arm, at matched paired entrapment FDP <= 1 %, against the same-commit depth 100 baseline:
@@ -236,18 +258,20 @@ Every arm, at matched paired entrapment FDP <= 1 %, against the same-commit dept
 | Set | Depth 100 | Fixed 300 | Adaptive r50 | Cost of the winner |
 |---|---|---|---|---|
 | D8a, 1 slice | 36,547 | 46,425 (+27.0 %) | 47,680 (+30.5 %) | 1.75x wall, 1.67x memory |
+| D8a, 1 slice, seed 7 | 37,576 | 45,464 (+21.0 %) | not measured | 1.5x wall |
 | D8a, 8 slices | 67,579 | 75,947 (+12.4 %) | 77,970 (+15.4 %) | 2.7x wall, 3.9x memory |
 | D6, 8 slices | 18,676 | 20,628 (+10.5 %) | 20,749 (+11.1 %) | 2.2x wall, 1.9x memory |
+| D6, 8 slices, seed 7 | 20,154 | 20,103 (-0.3 %) | not measured | 1.6x wall |
 | D1, 1 slice | 30,871 | 35,580 (+15.3 %) | not measured | 1.5x wall |
 | CI-exploris | 48,578 | 48,305 (-0.6 %) | 49,018 (+0.9 %) | 2.2x wall, 2.0x memory |
 | CI-astral | 204,050 | 204,764 (+0.3 %) | not measured | 1.26x wall |
 
 The recommendation that follows from this table:
 
-1. **The fixed depth is the lever worth having.** `--fragment-index-top-k 300` buys 10 to 27 % on
-   every diaPASEF set at an unchanged or better FDP, is flat on both Orbitrap classes, and costs
-   about 1.5x wall time. It stays hidden and off by default until multi-seed and cross-species runs
-   agree.
+1. **The fixed depth is the lever worth having, mostly on crowded diaPASEF.** D8a gains 21 to 27 %
+   across two seeds at one slice and 12.4 % at eight, D1 15.3 %, and both Orbitrap classes are flat.
+   On low-input D6 the gain is about 4 % at a nominal 1 % q and inside seed noise at matched FDP. It
+   stays hidden and off by default until cross-species runs agree.
 2. **The adaptive rule is not a default candidate as it stands.** It adds only 0.6 to 2.7 % over the
    fixed depth and costs 2x time and up to 374 GB, which is the whole node. Its depth rule is right;
    its pool is the wrong shape, and the lazy-reservation attempt at that showed the pool is full
