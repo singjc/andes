@@ -84,6 +84,37 @@ Expected cost and risk, to be checked rather than assumed: half as many spectra 
 should be faster), twice the peaks per spectrum (so more candidates survive the index), coarser
 retention time, and quantification reading half as many trace points.
 
+## Result: merging two frames loses precursors
+
+Jobs 62005586 (D8a) and 62005587 (D6), slot `fmerge`, binary `3946fd2b1b0d0381`, against the
+`retr-ms8-k300` arms of the same depth. Both arms are eight mobility slices and depth 300, so the
+merge is the only difference. The spectrum count halves exactly as intended: 712,320 against
+1,424,520 on D8a.
+
+| Set | Arm | Prec/run at matched FDP | Paired FDP at 1 % q | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|---|
+| D8a | retr-ms8-k300 | 75,947 | 0.92 % | 67.7 | 177.7 |
+| D8a | fmerge-ms8-m2-k300 | 72,912 (-4.0 %) | 0.99 % | 53.4 | 106.9 |
+| D6 | retr-ms8-k300 | 20,628 | 1.01 % | 66.6 | 67.6 |
+| D6 | fmerge-ms8-m2-k300 | 18,240 (-11.6 %) | 1.24 % | 56.7 | 53.8 |
+
+The merge is cheaper (21 % less wall time and 40 % less memory on D8a) and worse on both sets, and
+the measured FDP gets worse with it, which says the features lost discrimination rather than that
+the cut moved. So the abundance reading above does not imply that pooling frames is the fix. At
+least three mechanisms could explain the loss, and the first two are testable without new code:
+
+1. Pool capacity. The re-rank pool is per spectrum, so halving the spectra halves the total number
+   of candidate slots in the run. Arms `fmerge-ms8-m2-k600` and `fmerge-ms8-k600` separate this
+   from the merge itself.
+2. Interference. Summing two frames doubles the co-isolated peptides as well as the wanted one, so
+   a crowded window gains nothing in ratio. This is the same effect that makes eight mobility
+   slices beat one, running in the opposite direction.
+3. Feature dilution. `HALF_CYCLES` stays at 5, so the co-elution window now spans ten frames
+   against a 13 s peak, and the apex columns are measured over a window wider than the peak.
+
+The cheap reading of the D6 FDP (1.01 % to 1.24 %) favours 2 or 3 over 1, because a pool shortage
+would drop precursors without making the surviving scores less separable.
+
 ## Scripts
 
 `eval/d8a_intensity.py` under `/nfs/research/juan/singj/pr654`, with a copy in
