@@ -41,8 +41,23 @@ best["grp"] = np.where(best["q-value"] <= 0.01, "shared", "scored only")
 want = dict(zip(best["PSMId"], best["grp"]))
 print(best["grp"].value_counts().to_string(), "\n")
 
+# A PIN row lists every protein of the peptide, so rows can carry more fields than the header. Name
+# the header columns, add spare names for the overflow, and keep only the ones that are wanted.
+hdr = pd.read_csv(pin, sep="\t", nrows=0).columns.tolist()
+spare = [f"extra{i}" for i in range(64)]
+skip = {"Label", "ScanNr", "FileName", "Peptide", "Proteins", "grp", *spare}
+usecols = ["SpecId"] + [c for c in hdr if c not in skip and c != "SpecId"]
 rows = []
-for chunk in pd.read_csv(pin, sep="\t", chunksize=400_000, low_memory=False):
+for chunk in pd.read_csv(
+    pin,
+    sep="\t",
+    header=0,
+    names=hdr + spare,
+    usecols=usecols,
+    index_col=False,
+    chunksize=400_000,
+    low_memory=False,
+):
     keep = chunk[chunk["SpecId"].isin(want)].copy()
     if not keep.empty:
         keep["grp"] = keep["SpecId"].map(want)
@@ -50,8 +65,7 @@ for chunk in pd.read_csv(pin, sep="\t", chunksize=400_000, low_memory=False):
 f = pd.concat(rows, ignore_index=True)
 print(f"PIN rows matched: {len(f):,}\n")
 
-skip = {"SpecId", "Label", "ScanNr", "FileName", "Peptide", "Proteins", "grp"}
-feats = [c for c in f.columns if c not in skip and pd.api.types.is_numeric_dtype(f[c])]
+feats = [c for c in f.columns if c not in {"SpecId", "grp"} and pd.api.types.is_numeric_dtype(f[c])]
 g = f.groupby("grp")[feats].median()
 if len(g) < 2:
     raise SystemExit("one group has no PIN rows")
