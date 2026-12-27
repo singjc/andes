@@ -1,4 +1,4 @@
-# Where the diaPASEF gap is: andes does not nominate half of DIA-NN's precursors
+# Where the diaPASEF gap is: andes scores DIA-NN's precursors and ranks them badly
 
 Date 2026-12-26. Set D8a of the PR 654 benchmark, a single diaPASEF run
 (`20210507_TIMS01_LC01_PaSk_SA_HeLa_400ng_diaPASEF_high_speed_A1_1_7546.d`, 400 ng HeLa). andes
@@ -23,33 +23,43 @@ Keyed on (stripped sequence, charge), at each tool's own 1 % precursor q:
 |---|---|
 | DIA-NN precursors | 101,598 |
 | andes precursors | 70,955 |
-| shared | 46,657 |
-| DIA-NN only | 54,941 |
-| andes only | 24,298 |
+| shared | 58,094 |
+| DIA-NN only | 43,504 |
 
-Of the 54,941 DIA-NN-only precursors, andes scores 27,475 somewhere in its output and **never scores
-the other 27,466 at all**: those keys have no row in the run's PSM table at any q. Every one of the
-27,466 sequences is in the FASTA andes was given, and only 9 of them were scored at another charge,
-so this is not a digestion difference.
+Of the 43,504 DIA-NN-only precursors, andes scores 31,733 somewhere in its output and never scores
+the other **11,771** at all: those keys have no row in the run's PSM table at any q. So three in
+four of the precursors andes misses are ones it did look at and rank badly, and only one in four
+never reached the scorer.
 
-Of the 27,475 that andes does score, only 1,100 sit at q <= 0.02 and most sit above q = 0.5, so once
-a row exists it is usually scored badly rather than near the cut.
+## Correction: the first version of this page said 27,466 were never scored
 
-These counts were re-measured after a reader bug was found in the diagnostic (a row that names two
-proteins carries one tab more than the header, which made pandas treat the first column as an index
-and shift every later column). The eight-slice files hold no such rows, so the numbers here are
-unchanged; the one-slice files do, and any one-slice overlap read before the fix was wrong.
+That number was wrong, and so was the headline it produced. The diagnostic keyed andes's peptides
+with a regex that removed bracket modification tags, but andes writes a modification as
+`C+57.02146`. The mass stayed inside the sequence, so every modified peptide failed to match
+DIA-NN's stripped sequence and was counted as never scored. Carbamidomethyl (C) is a fixed
+modification here, so that silently moved every cysteine peptide, and every oxidised methionine
+peptide, into the never-scored group.
 
-## This is a nomination hole, not a sensitivity limit
+With the keying fixed (commit in `docs/.../scripts/d8a_*.py`, re-run as jobs 61925439 to 61925441),
+the never-scored group at eight slices falls from 27,466 to 11,771 and the shared group rises from
+46,657 to 58,094. A second, earlier bug in the same reader (a row naming two proteins carries one tab
+more than the header, which shifted every later column) was fixed first and did not change the
+eight-slice counts.
 
-Grouping DIA-NN's precursors by its own reported quantity decile, the share andes never scores falls
-only from 36 % in the lowest decile to 19 % in the highest, while the share andes scores but does not
-identify falls from 44 % to 9 %. The second curve is what a sensitivity limit looks like. The first
-is flat enough that nearly one in five of the most abundant precursors DIA-NN reports never reaches
-andes's scorer.
+The conclusion changes with the numbers. This is mostly **not** a nomination hole. It is a ranking
+problem: andes sees most of what DIA-NN reports and does not score it well enough to keep.
 
-Short peptides are hit hardest: 34 % of the never-scored set is 9 residues or shorter against 14 %
-of the shared set.
+## What is left of the nomination hole
+
+The 11,771 that andes never scores are still a real population and they still have a shape: 58.5 %
+are nine residues or shorter against 13.7 % of the shared set, and their median DIA-NN quantity is
+the lowest of the three groups. A short peptide has few fragments, so it ranks low on matched-ion
+count in a crowded diaPASEF window. Retrieval depth moves exactly this group: at depth 300 it falls
+from 11,771 to 3,708 while the shared set rises from 58,094 to 63,206 (see
+`retrieval-depth-20261226.md`).
+
+That leaves the 34,684 precursors that andes scores at depth 300 and does not identify as the whole
+remaining gap, which is a scoring and FDR question rather than a retrieval one.
 
 ## The cause: a fixed 5 ppm MS1 gate against a 9 ppm MS1 error
 
@@ -120,13 +130,14 @@ Branch `exp/dia-ms1-gate` (commit `241e47aa`, lint and tests clean) is therefore
 
 ## What this points at instead
 
-That the gate trades true precursors against pool slots says the **pool depth is the binding
-constraint**, which is the same conclusion the never-scored set points at: a 7 to 9 residue peptide
-has few fragments, so it ranks low on matched-fragment count in a crowded diaPASEF window and never
-reaches the top 100. Arms 61677915 (`main-ms1-n300`) and 61677916 (`main-ms8-n200`) raise `--top-n`,
-which in DIA also raises that pool, with everything else unchanged.
+The gate trading true precursors against pool slots says the pool depth binds, and retrieval depth
+then confirmed it: depth 300 at eight slices takes the never-scored group from 11,771 to 3,708 and
+adds 12.4 % precursors at a better FDP. See `retrieval-depth-20261226.md`. What depth does not fix is
+the 34,684 precursors andes scores and ranks badly, which is where the rest of this gap lives.
 
 ## Scripts
 
-`eval/d8a_overlap.py`, `eval/d8a_missing.py`, `eval/d8a_profile.py` under
-`/nfs/research/juan/singj/pr654`.
+`eval/d8a_overlap.py`, `eval/d8a_missing.py`, `eval/d8a_profile.py`, `eval/d8a_space.py` and
+`eval/d8a_axes.py` under `/nfs/research/juan/singj/pr654`, with copies in
+`docs/benchmarks/results/pr654/scripts/`. Every one of them keys peptides the same way, so the
+modification-stripping fix applies to all five.

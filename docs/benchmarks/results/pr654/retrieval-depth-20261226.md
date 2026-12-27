@@ -79,38 +79,32 @@ eight slices the same depth is clearly positive, as the table above shows.
 ## The mechanism, confirmed on the same keys
 
 Repeating the overlap diagnostic on `retr-ms8-k300` against the same DIA-NN report, keyed on
-(stripped sequence, charge):
+(stripped sequence, charge). These counts are the corrected ones: the first version of this page
+keyed andes's peptides with a regex that only removed bracket modification tags, and andes writes a
+modification as `C+57.02146`, so every modified peptide (including every carbamidomethylated
+cysteine, a fixed modification here) was wrongly counted as never scored. Re-run as jobs 61925439
+to 61925441:
 
 | | main-ms8 (depth 100) | retr-ms8-k300 (depth 300) |
 |---|---|---|
-| andes precursors scored at any q | 3,853,934 | 4,993,463 |
-| DIA-NN precursors andes never scores | 27,466 | **20,824** |
-| shared at 1 % q | 46,657 | 50,779 |
-| andes precursors at 1 % q | 70,955 | 76,944 |
+| DIA-NN precursors andes never scores | 11,771 | **3,708** |
+| DIA-NN precursors andes scores but does not identify | 31,733 | 34,684 |
+| shared at 1 % q | 58,094 | 63,206 |
 
-So the depth did what it was predicted to do rather than something else: it pulled 6,642 DIA-NN
-precursors out of the never-scored set, and 4,122 of them all the way to the 1 % cut. The 20,824
-that are still invisible say depth 300 does not finish the job, which is consistent with depth 1000
-still gaining at one slice.
+So the depth did what it was predicted to do rather than something else: it pulled 8,063 DIA-NN
+precursors out of the never-scored set, and 5,112 of them all the way to the 1 % cut. What it leaves
+behind is not invisibility but bad ranking: 34,684 of DIA-NN's precursors are in andes's table at
+depth 300 and do not make the cut, against only 3,708 that never appear at all.
 
-The short-peptide bias of the hole also eases. Among DIA-NN's D8a precursors, peptides of nine
-residues or fewer are 33.7 % of the never-scored set at depth 100 against 14.4 % of the shared set;
-at depth 300 the never-scored share falls to 25.3 % while the shared set barely moves (16.6 %). Short
-peptides have fewer matched ions, so they lose a fixed-depth vote to longer competitors in the same
-window. The depth was part of that bias, not all of it (job 61810409).
+The short-peptide bias of the hole is strong and eases with depth. Among DIA-NN's D8a precursors,
+peptides of nine residues or fewer are 58.5 % of the never-scored set at depth 100 against 13.7 % of
+the shared set; at depth 300 the never-scored set is smaller but still shorter (59.0 % against
+16.0 % shared). Short peptides have fewer matched ions, so they lose a fixed-depth vote to longer
+competitors in the same window.
 
-At one mobility slice the same keying gives a clean monotone series over the three depths measured,
-against DIA-NN's 101,598 D8a precursors (jobs 61826529, 61829655):
-
-| Depth, 1 slice | Never scored by andes | Scored, not identified | Shared at 1 % q |
-|---|---|---|---|
-| 100 | 49,927 | 25,875 | 25,796 |
-| 300 | 33,217 | 35,500 | 32,881 |
-| 1000 | 21,755 | 42,441 | 37,402 |
-
-Every step of depth moves precursors out of "never scored" and into the other two groups, and the
-shared set grows with it. Nothing here says the series has converged at 1000, so the depth cap is
-still binding at the deepest setting measured.
+For the same reason the one-slice series quoted in an earlier version of this page (49,927 → 33,217
+→ 21,755 never scored over depths 100, 300 and 1000) was also inflated by the keying bug and is
+withdrawn. The eight-slice pair above replaces it.
 
 ## Orbitrap: flat on both classes, and therefore pure cost
 
@@ -259,26 +253,25 @@ The recommendation that follows from this table:
    its pool is the wrong shape, and the lazy-reservation attempt at that showed the pool is full
    rather than slack.
 3. **Depth does not close the diaPASEF gap by itself.** At eight slices andes reaches 77,970 against
-   DIA-NN's 112,128, so 70 %, with about 20,000 DIA-NN precursors andes still never scores at any q.
-   The series over depths 100, 300 and 1000 has not converged, so something other than depth has to
-   carry the rest.
+   DIA-NN's 112,128, so 70 %. Only 3,708 of DIA-NN's precursors are then never scored at any q, so
+   what is left is not a nomination hole: 34,684 are in andes's table and ranked too low to keep.
+   The rest of this gap is a scoring and FDR question.
 
 ## The residual hole has no geometry
 
-The 20,824 DIA-NN precursors that andes still never scores at depth 300 and eight slices were binned
-over the three axes DIA-NN reports, in deciles of its own identified set (job 61922496):
+The 3,708 DIA-NN precursors that andes still never scores at depth 300 and eight slices were binned
+over the three axes DIA-NN reports, in deciles of its own identified set (job 61925441):
 
-| Axis | Never-scored share, lowest decile | Highest decile | Range |
-|---|---|---|---|
-| Precursor m/z | 0.164 | 0.239 | 0.164 to 0.244 |
-| Ion mobility 1/K0 | 0.180 | 0.210 | 0.180 to 0.230 |
-| Retention time | 0.203 | 0.172 | 0.172 to 0.219 |
+| Axis | Never-scored share, lowest decile | Highest decile |
+|---|---|---|
+| Precursor m/z | 0.059 | 0.022 |
+| Ion mobility 1/K0 | about 0.05 | about 0.02 |
+| Retention time | about 0.05 | about 0.02 |
 
 No axis has an edge. A misplaced isolation window, a mobility band that clips, or a gradient end
 that the RT model mistimes would all show as one or two deciles far above the rest, and none does.
-The hole is spread flat over the acquisition space, so what is left is not geometric: it is the same
-nomination limit everywhere, and the next hypotheses have to be about how candidates are nominated
-and scored rather than about where they sit in the run.
+The gentle fall with m/z is the short-peptide bias again, since short peptides sit at low m/z. So
+the residue of the nomination hole is not geometric, and it is small; the gap now lives in ranking.
 
 ## Still open
 
