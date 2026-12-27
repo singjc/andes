@@ -49,6 +49,9 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 | CI-astral | main-ms1 | 100 | 204,050 | 0.96 % | 197.3 | 118.0 |
 | CI-astral | retr-ms1-k300 | 300 | 204,764 (+0.3 %) | 1.00 % | 249.3 | 128.3 |
 | CI-astral | DIA-NN 2.7.0 | n/a | 215,086 | 0.24 % | 39.1 | 43.0 |
+| CI-diapasef | retr-ms1 | 100 | 31,322 | 1.10 % | 290.7 | 87.9 |
+| CI-diapasef | retr-ms1-k300 | 300 | **33,663 (+7.5 %)** | 1.10 % | 398.3 | 112.9 |
+| CI-diapasef | DIA-NN 2.7.0 | n/a | 93,235 | 0.45 % | 162.1 | 46.3 |
 
 On D8a at one mobility slice, depth 300 buys 27 % more precursors at **exactly the same measured
 FDP** (0.95 %), and depth 1000 buys 39.5 % at a slightly worse one (1.08 %). This is the first
@@ -75,6 +78,13 @@ benchmark, 0.75 to 15 ng.
 On D6 the depth does not help at one slice. The raw count at a nominal 1 % q rises 11 % (11,271 to
 12,546), but the measured FDP rises from 0.99 % to 1.64 %, so at a matched FDP the arm is flat. With
 eight slices the same depth is clearly positive, as the table above shows.
+
+CI-diapasef is the second diaPASEF dataset and it agrees. Six runs at one mobility slice, both arms
+from the same binary (slot `retr`), both measuring the same 1.10 % paired FDP: depth 300 adds 7.5 %
+precursors for 37 % more wall time and 28 % more memory. It is the weakest diaPASEF gain of the
+three sets, which fits the reading above, because these runs are the least crowded diaPASEF windows
+in the benchmark. andes is furthest behind DIA-NN here (33,663 against 93,235), and depth closes
+none of that distance on its own.
 
 ## The mechanism, confirmed on the same keys
 
@@ -118,8 +128,9 @@ Orbitrap DIA window is not crowded enough for the depth cap to bind, so raising 
 costs time. Note that CI-astral already identifies 204,050 precursors per run at depth 100, so this
 is not a case of andes being starved of candidates in general.
 
-This settles the shape of any default. A global depth of 300 would pay on every diaPASEF set and tax
-every Orbitrap run. The depth has to follow the spectrum.
+This settles the shape of any default. A global depth of 300 would pay on all four diaPASEF sets
+(D8a, D1, D6 at eight slices and CI-diapasef) and tax every Orbitrap run. The depth has to follow
+the spectrum.
 
 ## Reading
 
