@@ -340,7 +340,9 @@ first eight-slice D1 row and the first andes diaPASEF arm to pass DIA-NN: 6.7 % 
 lower, so it is leaving headroom at the same nominal cut, which is its own finding.
 
 The flag's **increment** on D1 is not measured: there is no eight-slice D1 baseline to subtract.
-Job 62352798 is running `retr-ms8-k300` on D1 to supply it.
+Job 62354964 is running `retr-ms8-k300` on D1 to supply it. Two earlier attempts at that arm failed
+fast on the runner's commit check, which is the check doing its job: the `retr` slot holds
+`06bf126f`, not the worktree head the branch was cut from.
 
 ### Does the keep rule replace the expensive depth? No
 
