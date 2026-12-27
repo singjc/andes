@@ -61,6 +61,32 @@ from 11,771 to 3,708 while the shared set rises from 58,094 to 63,206 (see
 That leaves the 34,684 precursors that andes scores at depth 300 and does not identify as the whole
 remaining gap, which is a scoring and FDR question rather than a retrieval one.
 
+## And it is not a calibration problem either
+
+For those precursors, andes's best q over the whole PSM table (job 61943025):
+
+| andes best q | Depth 100 | Depth 300 | Share at depth 300 |
+|---|---|---|---|
+| 0.01 to 0.02 | 1,311 | 1,840 | 5.3 % |
+| 0.02 to 0.05 | 1,682 | 2,214 | 6.4 % |
+| 0.05 to 0.1 | 1,213 | 1,558 | 4.5 % |
+| 0.1 to 0.2 | 1,337 | 1,714 | 4.9 % |
+| 0.2 to 0.5 | 2,589 | 2,948 | 8.5 % |
+| 0.5 to 0.8 | 4,115 | 3,600 | 10.4 % |
+| 0.8 to 1.0 | 19,486 | 20,810 | 60.0 % |
+| median best q | 0.898 | 0.912 | |
+
+Six in ten sit at q >= 0.8 and the median is 0.91. Only one in twenty sits in the band just above the
+cut where a better FDR calibration or a slightly stronger rescoring model would win them. So andes
+does not nearly identify these precursors: for most of them its score treats the correct answer like
+a decoy.
+
+The group is also faint. Its median DIA-NN quantity is log10 4.56 against 5.03 for the shared set,
+about 3x lower, so part of this is a real sensitivity limit at the faint end. Faintness alone does
+not put a true precursor at q = 0.9, though, so the next place to look is the DIA scoring path: how
+well the extracted signal and the MS2 model separate a faint true precursor from a decoy, rather
+than how candidates are nominated or how q is calibrated.
+
 ## The cause: a fixed 5 ppm MS1 gate against a 9 ppm MS1 error
 
 `--dia` scores a candidate only when its monoisotopic m/z has an MS1 survey peak within
