@@ -22,7 +22,10 @@ a = pd.read_csv(
 a["charge"] = pd.to_numeric(a["charge"], errors="coerce")
 a = a.dropna(subset=["charge", "peptide"])
 a["charge"] = a["charge"].astype(int)
-strip = lambda p: re.sub(r"\[[^\]]*\]", "", re.sub(r"^.\.|\..$", "", p)).replace("-", "")
+# andes writes a modification as `C+57.02146`, not as a bracket tag, so dropping only `[...]`
+# left the mass inside the sequence and every modified peptide failed to match DIA-NN. Keep the
+# residues and nothing else.
+strip = lambda p: re.sub(r"[^A-Z]", "", re.sub(r"^[A-Z-]\.|\.[A-Z-]$", "", p))
 a["seq"] = a["peptide"].map(strip)
 a["key"] = list(zip(a["seq"], a["charge"]))
 best = a.groupby("key")["q-value"].min()
