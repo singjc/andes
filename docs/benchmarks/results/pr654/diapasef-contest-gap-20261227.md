@@ -327,22 +327,32 @@ So the flag now has three sets and a clear shape: a large gain on Orbitrap DIA, 
 diaPASEF over two seeds, nothing on dense diaPASEF, with a protein-group cost on D6 and a ratio-error
 cost on CI-exploris.
 
-### D1, the third diaPASEF set: andes passes DIA-NN with the flag on
+### D1, the third diaPASEF set: eight slices pass DIA-NN, the flag adds 1.4 %
 
-| Set | Arm | Prec/run at matched FDP | FDP at 1 % q | PG/run | PG FDP | Wall | RSS |
-|---|---|---|---|---|---|---|---|
-| D1 | pkeep-ms8-q1-k300 | **73,927** | 0.97 % | 10,148 | 1.41 % | 210.9 | 165.8 |
-| D1 | DIA-NN 2.7.0 | 69,267 | 0.31 % | 8,021 | 0.68 % | 79.2 | 44.9 |
+| Set | Arm | Slices | Prec/run at matched FDP | FDP at 1 % q | PG/run | PG FDP | Wall | RSS |
+|---|---|---|---|---|---|---|---|---|
+| D1 | retr-ms1-k300 | 1 | 35,580 | 1.11 % | 7,380 | 1.00 % | 186.2 | 81.6 |
+| D1 | retr-ms8-k300 | 8 | **72,932** | 0.97 % | 10,116 | 1.14 % | 198.8 | 166.1 |
+| D1 | pkeep-ms8-q1-k300 | 8 | 73,927 (+1.4 %) | 0.97 % | 10,148 | 1.41 % | 210.9 | 165.8 |
+| D1 | DIA-NN 2.7.0 | n/a | 69,267 | 0.31 % | 8,021 | 0.68 % | 79.2 | 44.9 |
 
-D1 is three diaPASEF runs and had never been measured at eight slices, so this arm is both the
-first eight-slice D1 row and the first andes diaPASEF arm to pass DIA-NN: 6.7 % more precursors and
-27 % more protein groups, for 2.7 times the wall time and 3.7 times the memory. DIA-NN's FDP is much
-lower, so it is leaving headroom at the same nominal cut, which is its own finding.
+D1 had never been measured at eight slices. Two findings come out of filling that hole (jobs
+62288111 and 62354964).
 
-The flag's **increment** on D1 is not measured: there is no eight-slice D1 baseline to subtract.
-Job 62354964 is running `retr-ms8-k300` on D1 to supply it. Two earlier attempts at that arm failed
-fast on the runner's commit check, which is the check doing its job: the `retr` slot holds
-`06bf126f`, not the worktree head the branch was cut from.
+First, eight slices **double** D1: 72,932 against 35,580 at one slice, for 7 % more wall time and
+twice the memory, and that alone passes DIA-NN's 69,267 with 26 % more protein groups. Slicing is
+worth more on D1 than on any other set measured.
+
+Second, the keep rule adds only 1.4 % on top, for 6 % more wall time. D1 behaves like D8a, not like
+D6, which completes the pattern: the rule pays where rows are lost at the per-scan cut and does
+nothing where they are lost at the vote.
+
+| Set | Class | Keep rule at depth 300 |
+|---|---|---|
+| CI-exploris | Orbitrap DIA | +13.7 % (and +7.0 % free at depth 100) |
+| D6 | sparse diaPASEF, 0.75 to 15 ng | +6.9 %, +8.7 % at a second seed |
+| D1 | dense diaPASEF | +1.4 % |
+| D8a | dense diaPASEF, 400 ng | +0.5 % |
 
 ### Does the keep rule replace the expensive depth? No
 

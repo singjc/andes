@@ -42,6 +42,7 @@ Precursors per run at the largest q cut whose paired entrapment FDP (FDRBench) i
 | D6 | DIA-NN 2.7.0 | n/a | 23,895 | 0.34 % | 20.3 | 24.7 |
 | D1 | main-ms1 | 100 | 30,871 | 1.00 % | 146.2 | 66.6 |
 | D1 | retr-ms1-k300 | 300 | **35,580 (+15.3 %)** | 1.11 % | 186.2 | 81.6 |
+| D1 | retr-ms8-k300 | 300 | 72,932 (2.05x the one-slice arm) | 0.97 % | 198.8 | 166.1 |
 | D1 | DIA-NN 2.7.0 | n/a | 69,267 | 0.31 % | 79.2 | 44.9 |
 | CI-exploris | main-ms1 | 100 | 48,578 | 1.02 % | 130.5 | 54.1 |
 | CI-exploris | retr-ms1-k300 | 300 | 48,305 (-0.6 %) | 1.04 % | 196.5 | 80.3 |
