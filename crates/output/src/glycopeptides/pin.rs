@@ -684,6 +684,7 @@ mod tests {
     fn make_glyco_params() -> SearchParams {
         let aa_set = AminoAcidSetBuilder::new_standard().build().unwrap();
         SearchParams {
+            dia_rt_penalty_weight: search::dia::RT_PENALTY_WEIGHT,
             aa_set,
             enzyme: model::enzyme::Enzyme::Trypsin,
             extra_enzymes: Vec::new(),

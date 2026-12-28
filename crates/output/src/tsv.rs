@@ -339,6 +339,7 @@ mod tests {
         use model::amino_acid::set::AminoAcidSetBuilder;
         let aa_set = AminoAcidSetBuilder::new_standard().build().unwrap();
         SearchParams {
+            dia_rt_penalty_weight: search::dia::RT_PENALTY_WEIGHT,
             aa_set,
             enzyme: model::enzyme::Enzyme::Trypsin,
             extra_enzymes: Vec::new(),
