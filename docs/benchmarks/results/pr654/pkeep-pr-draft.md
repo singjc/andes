@@ -38,6 +38,12 @@ the kind of constant that does not carry to other data. The switch turns the que
 the right K" into "is this the right behaviour", which a benchmark can answer honestly. The intent
 is to make it the default and delete the switch once one dataset outside this harness agrees.
 
+The switch is the count at `K = 1`, and a rerun shows it. Job 62772080 searched one D6 run with
+the switch build (`14b86b0b`, which is the benchmarked `f946d28e` plus the collapse, slot `pks`,
+binary `ea01b4965fc3e452`) on the same command line, the same decoy seed and the same 96 threads as
+the stored `pkeep-ms8-q1-k300` run. The two PIN files hold 3,918,221 rows each and have the same
+sha256 (`e93073fe89b567c5`), so the collapse changed the interface and not one output row.
+
 ## What and why
 
 A DIA search keeps the best rows of each spectrum. The cut is per spectrum, so it keeps a peptide
