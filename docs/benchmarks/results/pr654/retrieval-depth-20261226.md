@@ -369,7 +369,11 @@ keep rule on D8a: the depth adds 6,045 unreachable precursors there and the keep
 ## Still open
 
 A cheaper way to spend the depth: the right pool is per spectrum, which is what the gains and the
-costs above both point at. Until that exists, a fixed 300 is the honest recommendation for diaPASEF
+costs above both point at. The pool is not the same thing as the per-scan cut, and the two behave
+in opposite directions: a deeper pool with the cut left alone gains (this page), and a wider cut
+with the pool left alone loses (`diapasef-contest-gap-20261227.md`). So "spend the depth where the
+spectrum needs it" stays the open idea, and "write more rows for each spectrum" is closed.
+Until a per-spectrum pool exists, a fixed 300 is the honest recommendation for diaPASEF
 and the ratio flag stays a diagnostic. Any default change still needs multi-seed, cross-species and
 entrapment validation.
 

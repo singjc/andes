@@ -227,6 +227,13 @@ that could recognise it runs.
 That is a different bottleneck from retrieval depth, and it is cheap to test: arm
 `retr-ms8-n10-k300` raises the written rows per spectrum to ten at the same retrieval depth.
 
+**That framing is now refuted.** The arm below was a no-op, and the real test came later: arms
+`retr-ms8-n25-k300` raise the cut to 25 on D6 and D8a and lose 3.7 % and 1.6 % of the precursors
+(see "A bigger per-scan cut is not the same thing, and it is worse"). So the eleventh-best
+interpretation of a spectrum is discarded, and letting it through costs identifications rather than
+winning them. The cut is a structural fact about the PIN, and it is not a bottleneck that a bigger
+cut relieves.
+
 ### A wasted arm, and what it did show
 
 That arm was a no-op. `resolve_top_n` already sets `--top-n` to ten for `--dia`, so
