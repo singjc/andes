@@ -29,12 +29,21 @@ note that says which flag they used.
 
 ---
 
+## The parameter question, settled before proposing
+
+The flag was an integer `K`. It is now a switch. `K = 1` was never a tuned optimum: it is the
+structural minimum, keep each peptidoform's best row, and no arm ever tested `K > 1`. An integer
+advertises a tuning surface that has no evidence behind it, and a number chosen on one benchmark is
+the kind of constant that does not carry to other data. The switch turns the question from "what is
+the right K" into "is this the right behaviour", which a benchmark can answer honestly. The intent
+is to make it the default and delete the switch once one dataset outside this harness agrees.
+
 ## What and why
 
 A DIA search keeps the best rows of each spectrum. The cut is per spectrum, so it keeps a peptide
 where the peptide has no competition, and it drops the peptide where the peptide gives the best
-evidence of its own elution. This change adds a hidden `--dia-keep-per-peptide K`. After the
-per-scan cut, it ranks the same rows a second time by peptidoform, and it keeps the best K rows of
+evidence of its own elution. This change adds a hidden `--dia-keep-per-peptide`. After the
+per-scan cut, it ranks the same rows a second time by peptidoform, and it keeps the best row of
 each peptidoform. The extra rows have a limit from the search space, not from the count of spectra,
 so the PIN gets at most one more row for each nominated peptidoform.
 
@@ -53,7 +62,7 @@ All counts are precursors for each run at the same paired entrapment false disco
 not at a nominal 1 % q. Each pair of arms uses the same machine, the same resources and the same
 parameters.
 
-| Set | Instrument | Baseline | With `--dia-keep-per-peptide 1` | Change |
+| Set | Instrument | Baseline | With `--dia-keep-per-peptide` | Change |
 |---|---|---|---|---|
 | CI-exploris, depth 300, seed 42 | Orbitrap | 48,305 | 54,937 | +13.7 % |
 | CI-exploris, depth 300, seed 7 | Orbitrap | 47,365 | 52,540 | +10.9 % |
