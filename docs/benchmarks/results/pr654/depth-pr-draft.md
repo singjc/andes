@@ -49,12 +49,15 @@ Counts are precursors for each run at the largest q cut whose paired entrapment 
 | CI-diapasef | 1 | 31,322 | **33,663** | +7.5 % | 1.10 % / 1.10 % |
 
 On the two diaPASEF sets the depth raises the count and lowers the measured FDP at the same time.
-A row-level comparison of the stored outputs says what the depth does and does not do. For a row
-that both arms hold, the score does not move: 98.6 to 99.5 % of shared rows are bit-identical and
-the mean shift is 0.002 against a spread of 5.5 to 6.5. The two arms also write the same number of
-rows, within 0.1 to 0.3 %, because the per-scan cut and not the pool decides how many rows each
-spectrum keeps. So the depth substitutes rows rather than adds them, and the gain is the
-composition of the rows that win the cut.
+Two row-level comparisons of the stored outputs say what the depth does. First, for a row that both
+arms hold, the score does not move: 98.6 to 99.5 % of shared rows are bit-identical and the mean
+shift is 0.002 against a spread of 5.5 to 6.5. Second, the two arms write the same number of rows,
+within 0.1 to 0.3 %, because the per-scan cut and not the pool decides how many rows a spectrum
+keeps. So the depth substitutes rows rather than adds them.
+
+The substitution is worth it. Of the precursors the deeper arm accepts and the shallower one does
+not, the share that had no target row at all in the shallower PIN is 90.5 % on D1, 74.6 % on D6 and
+53.1 % on D8a. The depth reaches evidence that no q value could have recovered.
 
 The depth is for diaPASEF. On the three non-diaPASEF sets it does nothing or costs a little:
 CI-exploris -0.6 %, CI-astral +0.3 %, D6 at one slice -1.8 %. That is why the flag has no default.
@@ -100,6 +103,8 @@ Two checks say the cleanup kept the result:
   Both PIN files hold 400,538 rows and have the same sha256 (`7d34074bb8b4501c`).
 - Job 62779142: a row-level comparison of the depth-100 and depth-300 outputs on D6 and D8a, which
   is where the statement about substituted rows and unmoved scores comes from.
+- Job 62785038: the accepted precursors of the two depths on D1, D6 and D8a, which is where the
+  share of precursors absent from the shallower PIN comes from.
 
 ## Credit
 

@@ -346,6 +346,26 @@ with different ones. The identification gain is the composition of the rows that
 longer list. That also says where the keep rule fits: it is the one change in this series that adds
 rows, because it ranks a second time by peptidoform instead of by spectrum.
 
+### What the substituted rows are worth
+
+Job 62785038 asked the same question of the accepted precursors: how many of the ones the deeper
+arm gains had no target row at all in the shallower arm's PIN, so no q value there could have
+reached them (`scripts/depth_yield.sbatch`, report in `r96/eval/depthyield/`).
+
+| Quantity | D1 (1 slice) | D6 (8 slices) | D8a (8 slices) |
+|---|---|---|---|
+| accepted at depth 100 | 95,842 | 86,435 | 70,955 |
+| accepted at depth 300 | 110,938 | 88,489 | 76,944 |
+| gained at depth 300 | 32,461 | 9,799 | 11,384 |
+| lost at depth 300 | 17,365 | 7,745 | 5,395 |
+| **gained precursors absent from the depth-100 PIN** | **29,362 (90.5 %)** | **7,314 (74.6 %)** | **6,045 (53.1 %)** |
+| gain at a matched FDP, for reference | +15.3 % | +10.5 % | +12.4 % |
+
+So the substitution is worth it: between 53 and 91 % of what the deeper arm gains is a precursor the
+shallower search never wrote a row for. The depth reaches evidence that no q value could have
+recovered, on every set measured, D8a included. That is the difference between the depth and the
+keep rule on D8a: the depth adds 6,045 unreachable precursors there and the keep rule adds 1,043.
+
 ## Still open
 
 A cheaper way to spend the depth: the right pool is per spectrum, which is what the gains and the
