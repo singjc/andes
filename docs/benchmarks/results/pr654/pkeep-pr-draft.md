@@ -32,18 +32,19 @@ parameters.
 
 | Set | Instrument | Baseline | With `--dia-keep-per-peptide 1` | Change |
 |---|---|---|---|---|
-| CI-exploris, depth 300 | Orbitrap | 48,305 | 54,937 | +13.7 % |
+| CI-exploris, depth 300, seed 42 | Orbitrap | 48,305 | 54,937 | +13.7 % |
+| CI-exploris, depth 300, seed 7 | Orbitrap | 47,365 | 52,540 | +10.9 % |
 | CI-exploris, depth 100 | Orbitrap | 48,578 | 51,992 | +7.0 % |
 | D6, default decoy seed | diaPASEF, sparse | 20,628 | 22,051 | +6.9 % |
 | D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
 | D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
 | D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
 
-At depth 300 on CI-exploris the arm with the flag gives more precursors than DIA-NN 2.7.0 on the
-same search space (54,937 against 53,520).
+On CI-exploris the arm with the flag reaches the precursor count of DIA-NN 2.7.0 on the same search
+space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the other).
 
-Two decoy seeds on D6 agree on the direction and the size, so the gain on sparse diaPASEF is not an
-artefact of one seed.
+Two decoy seeds on D6 and two on CI-exploris agree on the direction and the size, so the gain is not
+an artefact of one seed.
 
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it
@@ -58,7 +59,8 @@ Protein groups for each run fall by about 10 % on D6. The union of the groups ov
 falls by 1.2 % (3,513 against 3,557), and 92 to 97 % of the groups that only one arm holds rest on
 two peptides or fewer. So the drop for each run is the protein FDR boundary that moves under a
 longer precursor list, not evidence that disappears. On CI-exploris the same comparison is a gain
-of 460 groups, and a quarter of the new groups rest on three peptides or more.
+of 460 groups, and a quarter of the new groups rest on three peptides or more. Protein groups for
+each run rise on CI-exploris at both seeds, by 4.6 % and 3.3 %.
 
 Ratio accuracy on the cells that both arms share (289,268 run and precursor cells, 44,013 against
 44,108 precursors) is the same, and marginally better with the flag: 0.4885 against 0.4932 absolute

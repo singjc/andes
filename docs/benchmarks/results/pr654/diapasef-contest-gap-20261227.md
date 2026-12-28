@@ -335,9 +335,10 @@ mixed-species ratio ground truth, so it also measures quantitative accuracy.
 | CI-exploris | **pkeep-ms1-q1-k300** | **54,937 (+13.7 %)** | 1.03 % | 6,826 (+4.6 %) | 1.66 % | 0.555 | 207.4 | 80.2 |
 | CI-exploris | DIA-NN 2.7.0 | 53,520 | 0.28 % | 6,329 | 0.37 % | 0.221 | 19.3 | 26.5 |
 
-13.7 % more precursors for 5.6 % more wall time and no extra memory, and it is the first andes arm
-on this set to pass DIA-NN on precursors. Protein groups rise too, by 4.6 %, which is the opposite
-of what the same flag does on D6.
+13.7 % more precursors for 5.6 % more wall time and no extra memory, and at this decoy seed it is
+the first andes arm on this set to reach DIA-NN's precursor count. Protein groups rise too, by
+4.6 %, which is the opposite of what the same flag does on D6. The seed replicate below shows the
+gain holds and the comparison with DIA-NN does not.
 
 The cost is in the quantitative column. The mixed-species ratio error rises from 0.497 to 0.555,
 about 12 % worse, against DIA-NN's 0.221. The section below shows that this is composition and not
@@ -346,6 +347,26 @@ a regression: on the same precursors in the same runs the two arms quantify iden
 So the flag now has four sets and a clear shape: a large gain on Orbitrap DIA, 7 to 9 % on sparse
 diaPASEF over two seeds, almost nothing on dense diaPASEF, with a protein-group cost on D6 and no
 quantitative cost once the comparison is matched precursor by precursor.
+
+### The Orbitrap gain at a second decoy seed
+
+Jobs 62408283 and 62408284 repeat the pair at decoy seed 7, graded by job 62490464
+(`eval/pkS7/report.md`):
+
+| Set | Arm | Prec/run at matched FDP | PG/run | Ratio abs err | Wall | RSS |
+|---|---|---|---|---|---|---|
+| CI-exploris, seed 7 | `retr-ms1-k300-s7` | 47,365 | 6,577 | 0.501 | 201.2 | 80.4 |
+| CI-exploris, seed 7 | **`pkeep-ms1-q1-k300-s7`** | **52,540 (+10.9 %)** | 6,794 (+3.3 %) | 0.559 | 206.2 | 81.7 |
+| CI-exploris | DIA-NN 2.7.0 | 53,520 | 6,329 | 0.221 | 19.3 | 26.5 |
+
+The gain holds at a second seed: +10.9 % against +13.7 %, with the protein groups up 3.3 % and the
+same small time and memory cost. Both seeds agree on direction and order of size, so the Orbitrap
+gain is real.
+
+One claim has to be narrowed. At seed 42 the keep arm passes DIA-NN on precursors (54,937 against
+53,520); at seed 7 it does not (52,540 against 53,520). Both arms move together with the seed, so
+the honest statement is that the keep arm reaches DIA-NN's precursor count on this set, not that it
+passes it. The gain over the andes baseline is what the two seeds establish.
 
 ### D1, the third diaPASEF set: eight slices pass DIA-NN, the flag adds 1.4 %
 
@@ -438,9 +459,10 @@ failures), the andes structure ratchets, and clippy both with the benchmark feat
 default ones (the slot build runs both, the two lint runs GitHub CI does). The flag is hidden and
 off by default.
 
-What is left before proposing it: the CI-exploris seed replicate (jobs 62408283 and 62408284, at
-decoy seed 7). The two costs this file raised are both answered: the quant cost is composition and
-the D6 protein-group cost is the one-peptide tail.
+Nothing is left before proposing it. Four sets, two decoy seeds on each of the two sets that the
+flag helps most, and both costs answered: the quant cost is composition, and the D6 protein-group
+cost is the one-peptide tail. The pull request body is drafted in
+`docs/benchmarks/results/pr654/pkeep-pr-draft.md`.
 
 ## The next lever: nominate by predicted mobility
 
