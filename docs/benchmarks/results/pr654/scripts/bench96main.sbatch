@@ -24,8 +24,10 @@
 #         --dia-keep-per-peptide K, which keeps each peptidoform's best K PIN rows on top of the
 #         per-scan cut; the -g<MIL> suffix sets --dia-pred-mobility-margin MIL/1000 (Vs/cm2), the
 #         diaPASEF mobility gate of the vote cut, so -g50 is a 0.050 margin around the scan's
-#         mobility slice. A -m<K>, -q<K> or -g<MIL> suffix is written before -k<N>, as in
-#         "pkeep-ms8-q1-k300", because the suffixes are stripped from the end.
+#         mobility slice; the -w<MILLI> suffix sets --dia-rt-penalty-weight MILLI/1000, the weight of
+#         the squared RT z-score in the vote cut and the per-scan cut (default 0.5), so -w0 ranks
+#         both cuts by their evidence alone. A -m<K>, -q<K>, -g<MIL> or -w<MILLI> suffix is written
+#         before -k<N>, as in "pkeep-ms8-q1-k300", because the suffixes are stripped from the end.
 #   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
 #   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
 # Everything else is bench96.sbatch's andes arm unchanged: 96 CPUs and 96 threads in every step,
