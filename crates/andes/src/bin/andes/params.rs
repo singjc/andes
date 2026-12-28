@@ -203,6 +203,7 @@ pub const PARAMS: &[ParamSpec] = &[
     row("dia", Section::Search, "dia", Unit::None, None, Unset::Off, None),
     row("dia_mobility_slices", Section::Search, "dia_mobility_slices", Unit::Count, None, Unset::ClapDefault, None),
     row("dia_ms1_tol_ppm", Section::Search, "dia_ms1_tol_ppm", Unit::Ppm, None, Unset::ClapDefault, None),
+    row("dia_pred_mobility_margin", Section::CliOnly, "dia_pred_mobility_margin", Unit::Number, None, Unset::Off, None),
     row("fragment_index_top_k", Section::CliOnly, "fragment_index_top_k", Unit::Count, None, Unset::Auto("100"), None),
     row("fragment_index_vote_ratio", Section::CliOnly, "fragment_index_vote_ratio", Unit::Fraction, None, Unset::Off, None),
     with_example(row("localize", Section::Search, "localize", Unit::None, None, Unset::Off, None), "ipf"),
