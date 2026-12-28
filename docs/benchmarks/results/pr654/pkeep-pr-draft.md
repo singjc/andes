@@ -114,6 +114,22 @@ This is a peptide-centric net below a spectrum-centric search. A trace-based too
 thing by construction. Credit OpenSWATH, mProphet and PyProphet for that model, and OpenDIA for the
 fragment-index search this builds on.
 
+### It is not a bigger per-scan cut
+
+A reviewer will ask whether `--top-n` does the same thing more simply. It does not. Arm
+`retr-ms8-n25-k300` raises the DIA per-scan cut from its default 10 to 25 at the same retrieval
+depth, on the same D6 data and the same resources:
+
+| Arm | Prec/run at matched FDP | Change |
+|---|---|---|
+| cut 10, depth 300 | 20,720 | |
+| cut 25, depth 300 | 19,951 | **-3.7 %** |
+| cut 10, depth 300, keep rule | 22,155 | **+6.9 %** |
+
+A bigger cut fills the extra places by the same ranking that chose the first ten, so it adds the
+11th to 25th candidate of each spectrum, which the rescorer has already seen reason to reject. The
+keep rule fills places by a different criterion. The criterion is the change, not the count.
+
 The commit before it moves the PIN cut into its own module and divides the cut into steps. That
 commit does not change any result.
 

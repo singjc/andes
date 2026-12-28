@@ -300,6 +300,34 @@ size it.
 It is a peptide-centric safety net over a spectrum-centric search, which is what a trace-based tool
 does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
 
+### A bigger per-scan cut is not the same thing, and it is worse
+
+The row-level work above says the per-scan cut and not the retrieval pool decides how many rows a
+spectrum keeps. The obvious reading is that the cut is the binding constraint, so raising it should
+help. Arm `retr-ms8-n25-k300` (job 62779532) sets `--top-n 25` against the default 10 at the same
+retrieval depth 300, and graded by job 62789724 it says the opposite.
+
+| Arm | What it changes | Prec/run at matched FDP | FDP there | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|---|
+| `retr-ms8-k300` | cut 10, depth 300 | 20,720 | 0.83 % | 66.6 | 67.6 |
+| `retr-ms8-n25-k300` | **cut 25**, depth 300 | **19,951 (-3.7 %)** | 0.79 % | 65.6 | 70.5 |
+| `pkeep-ms8-q1-k300` | cut 10 plus the keep rule | **22,155 (+6.9 %)** | 0.91 % | 72.3 | 72.9 |
+| DIA-NN 2.7.0 | | 23,991 | 0.77 % | 20.3 | 24.7 |
+
+(The three andes rows here are recomputed from `r96/eval/n25d6.json` with one rule for all of them,
+so they sit within 0.5 % of the numbers elsewhere on this page, which come from the grader's own
+sweep. The comparison between the rows is the point.)
+
+The reasoning error is worth naming. "The cut binds the PIN" is true, and it does not follow that a
+bigger cut helps. Raising the cut fills the extra places by the same spectrum-centric ranking that
+already chose the first ten, so it adds the 11th to 25th best candidate of each spectrum: more of
+what the rescorer already rejected. The keep rule fills places by a different criterion, the best
+row of each peptidoform, and that is why it gains where the bigger cut loses. The lesson is that
+the criterion matters and the number of places does not.
+
+This also answers a question the pull request has to answer: the keep rule is not a cheaper form of
+a bigger per-scan cut. The bigger cut was measured and it is worse.
+
 ### Result: it pays on D6 and does nothing on D8a
 
 Jobs 62082803 and 62082804, slot `pkeep`, binary `dba854c95a10347d`, against `retr-ms8-k300` at the
