@@ -309,6 +309,43 @@ that the RT model mistimes would all show as one or two deciles far above the re
 The gentle fall with m/z is the short-peptide bias again, since short peptides sit at low m/z. So
 the residue of the nomination hole is not geometric, and it is small; the gap now lives in ranking.
 
+## New rows or rescored rows? Measured row by row
+
+The strong score builds three of its four null terms from the spectrum's candidate pool
+(`fuse_strong_score`, `crates/scoring/src/psm/strong.rs`), so a deeper pool can in principle move
+the score of a row that both arms already hold. Job 62779142 read the stored PINs of the depth-100
+and depth-300 arms and matched every row on file, scan, label and peptide
+(`scripts/depth_rescore.sbatch`, report in `r96/eval/depthrescore/`).
+
+| Quantity | D6 (4 runs) | D8a (1 run) |
+|---|---|---|
+| rows at depth 100 | 2,012,868 | 11,071,660 |
+| rows at depth 300 | 2,010,688 | 11,099,962 |
+| rows both arms hold | 1,469,248 (73 %) | 6,426,693 (58 %) |
+| rows only at depth 100 | 543,620 | 4,644,967 |
+| rows only at depth 300 | 541,440 | 4,673,269 |
+| shared rows whose score moved at all | 20,494 (1.4 %) | 34,348 (0.5 %) |
+| median absolute score shift | 0.0000 | 0.0000 |
+| 90th percentile absolute shift | 0.0000 | 0.0000 |
+| mean score shift | +0.0020 | -0.0018 |
+| score spread at depth 100 (stdev) | 5.5216 | 6.4773 |
+
+Two things follow, and the second one corrects a guess that this page carried before.
+
+**The score does not move.** For a row both arms hold, the deeper pool leaves the score alone: 98.6
+to 99.5 % of shared rows are bit-identical, and the mean shift is 0.002 against a spread of 5.5 to
+6.5. So the pool dependence of the strong score, which makes a focused search unsound as a
+per-row score reference (a 27,650-peptide database is a different pool by orders of magnitude), does
+not matter between a 100-row pool and a 300-row pool. The depth is safe to read as a retrieval
+change and not as a scoring change.
+
+**The depth does not lengthen the PIN. It substitutes rows.** Both arms write the same number of
+rows, within 0.1 % on D6 and 0.3 % on D8a, because the per-scan cut and not the pool decides how
+many rows each spectrum keeps. Depth 300 replaces about 540,000 D6 rows and 4.6 million D8a rows
+with different ones. The identification gain is the composition of the rows that win the cut, not a
+longer list. That also says where the keep rule fits: it is the one change in this series that adds
+rows, because it ranks a second time by peptidoform instead of by spectrum.
+
 ## Still open
 
 A cheaper way to spend the depth: the right pool is per spectrum, which is what the gains and the
