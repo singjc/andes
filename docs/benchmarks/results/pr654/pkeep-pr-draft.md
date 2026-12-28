@@ -64,8 +64,27 @@ A DIA search keeps the best rows of each spectrum. The cut is per spectrum, so i
 where the peptide has no competition, and it drops the peptide where the peptide gives the best
 evidence of its own elution. This change adds a hidden `--dia-keep-per-peptide`. After the
 per-scan cut, it ranks the same rows a second time by peptidoform, and it keeps the best row of
-each peptidoform. The extra rows have a limit from the search space, not from the count of spectra,
-so the PIN gets at most one more row for each nominated peptidoform.
+each peptidoform.
+
+The rows it adds are bounded by the search space and not by the count of spectra: one row for each
+peptidoform, charge and run. Job 62779706 measured what that comes to.
+
+| Quantity | D6 (4 runs) | CI-exploris (6 runs) | D8a (1 run) |
+|---|---|---|---|
+| rows without the flag | 2,010,688 | 2,956,356 | 11,099,962 |
+| rows with the flag | 19,582,242 | 27,051,781 | 19,876,278 |
+| rows the flag adds | 17,571,554 | 24,095,425 | 8,776,316 |
+| rows the flag removes | 0 | 0 | 0 |
+| shared rows whose score moved | 0 | 0 | 0 |
+| added rows for each peptidoform, median | 2 | 4 | 1 |
+| added rows for each peptidoform, largest | 12 | 18 | 3 |
+
+So the PIN gets about ten times longer on the two sparse sets and about twice as long on the dense
+one. The largest count for a peptidoform is three times the number of runs on all three sets, which
+is the one row for each charge from 2 to 4. State this cost plainly: the flag writes a much longer
+PIN, and the run time and the memory above show that the rescoring absorbs it.
+
+The flag is purely additive. It removes no row, and no row that both arms hold changes its score.
 
 This is a peptide-centric net below a spectrum-centric search. A trace-based tool does the same
 thing by construction. Credit OpenSWATH, mProphet and PyProphet for that model, and OpenDIA for the

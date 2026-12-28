@@ -242,11 +242,34 @@ peptide where it has no competition and drops it where it matches best.
 
 ## The lever that follows: keep each peptidoform's best row
 
-Branch `exp/dia-peptide-keep` (commit `f946d28e`) adds a hidden `--dia-keep-per-peptide K`. After
-the per-scan cut it ranks the same rows a second time by peptidoform (the peptide column with the
-charge one-hot columns) and keeps each one's best K rows wherever they are. The extra rows are
-bounded by the search space rather than by the number of spectra, so the PIN grows by at most one
-row per nominated peptidoform.
+Branch `exp/dia-peptide-keep` (commit `f946d28e`) added a hidden `--dia-keep-per-peptide K`, since
+collapsed to a switch. After the per-scan cut it ranks the same rows a second time by peptidoform
+(the peptide column with the charge one-hot columns) and keeps each one's best row wherever it is.
+The extra rows are bounded by the search space rather than by the number of spectra, which means one
+row for each peptidoform, charge and run.
+
+That bound is much larger than this page first said. It read "at most one row per nominated
+peptidoform", which omitted the charge and the run, and it never gave a number. Job 62779706
+measured the stored PINs row by row:
+
+| Quantity | D6 (4 runs) | CI-exploris (6 runs) | D8a (1 run) |
+|---|---|---|---|
+| rows without the flag | 2,010,688 | 2,956,356 | 11,099,962 |
+| rows with the flag | 19,582,242 | 27,051,781 | 19,876,278 |
+| rows the flag adds | 17,571,554 | 24,095,425 | 8,776,316 |
+| rows the flag removes | 0 | 0 | 0 |
+| shared rows whose score moved | 0 | 0 | 0 |
+| added rows for each peptidoform, median | 2 | 4 | 1 |
+| added rows for each peptidoform, largest | 12 | 18 | 3 |
+
+The PIN gets 9.7 times longer on D6, 9.1 times on CI-exploris and 1.8 times on D8a, whose baseline
+PIN is already long. The largest count for one peptidoform is three times the run count on all
+three sets, which is one row for each charge from 2 to 4, so the bound behaves as the design says.
+The flag is purely additive: it removes no row, and not one row that both arms hold changes its
+score. The wall time and the memory in the tables below are measured with that longer PIN, so the
+rescoring absorbs the length; the cost is disk.
+
+(`scripts/keep_rows.sbatch`, report in `r96/eval/keeprows/`.)
 
 It is a peptide-centric safety net over a spectrum-centric search, which is what a trace-based tool
 does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
