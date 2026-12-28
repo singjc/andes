@@ -86,6 +86,27 @@ PIN, and the run time and the memory above show that the rescoring absorbs it.
 
 The flag is purely additive. It removes no row, and no row that both arms hold changes its score.
 
+### Do the added rows earn the gain?
+
+A longer precursor list moves the FDR boundary, so a count can rise for the wrong reason. Job
+62782219 asked where the gain comes from. It takes the precursors each arm accepts at a nominal 1 %
+q from the rescored target tables, and then asks how many of the keep arm's new precursors had no
+target row at all in the baseline PIN, so no q value could ever have accepted them there.
+
+| Quantity | D6 | CI-exploris |
+|---|---|---|
+| accepted without the flag | 88,489 | 301,168 |
+| accepted with the flag | 91,724 | 343,951 |
+| accepted by both | 84,069 | 290,998 |
+| gained with the flag | 7,655 | 52,953 |
+| lost with the flag | 4,420 | 10,170 |
+| **gained precursors absent from the baseline PIN** | **5,806 (75.8 %)** | **49,054 (92.6 %)** |
+
+So 76 to 93 % of what the flag gains is a precursor the baseline search never wrote a row for. The
+rule reaches evidence that no q value could have recovered, and it is not a rearrangement of the
+rows already there. The losses, 4,420 and 10,170, are the boundary moving under a longer list,
+which is the same effect the protein-group comparison shows.
+
 This is a peptide-centric net below a spectrum-centric search. A trace-based tool does the same
 thing by construction. Credit OpenSWATH, mProphet and PyProphet for that model, and OpenDIA for the
 fragment-index search this builds on.

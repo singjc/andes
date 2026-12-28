@@ -271,6 +271,29 @@ rescoring absorbs the length; the cost is disk.
 
 (`scripts/keep_rows.sbatch`, report in `r96/eval/keeprows/`.)
 
+### The gain is new precursors, not a moved boundary
+
+A longer list moves the FDR boundary, so a count can rise for the wrong reason. Job 62782219 takes
+the precursors each arm accepts at a nominal 1 % q from the rescored target tables, and asks how
+many of the keep arm's new precursors had no target row at all in the baseline PIN
+(`scripts/keep_yield.sbatch`, report in `r96/eval/keepyield/`).
+
+| Quantity | D6 | CI-exploris |
+|---|---|---|
+| accepted without the flag | 88,489 | 301,168 |
+| accepted with the flag | 91,724 | 343,951 |
+| accepted by both | 84,069 | 290,998 |
+| gained with the flag | 7,655 | 52,953 |
+| lost with the flag | 4,420 | 10,170 |
+| **gained precursors absent from the baseline PIN** | **5,806 (75.8 %)** | **49,054 (92.6 %)** |
+
+76 % of the D6 gain and 93 % of the CI-exploris gain is a precursor the baseline search never wrote
+a row for, so no q value there could have reached it. The rule finds evidence rather than reshuffles
+it. The losses, 4,420 and 10,170, are the boundary moving under the longer list, which is the same
+effect behind the per-run protein-group drop below. These counts are at a nominal 1 % q and pooled
+over the runs, so they are not the FDP-matched numbers in the tables; they locate the gain, they do
+not size it.
+
 It is a peptide-centric safety net over a spectrum-centric search, which is what a trace-based tool
 does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
 
