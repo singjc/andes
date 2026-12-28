@@ -649,6 +649,38 @@ the measurement, and for the `form_k0` plumbing, which would become useful the d
 prediction is about three times sharper. The D8a nomination problem is still open, and the next idea
 for it has to come from evidence sharper than a mobility slice.
 
+## The next lever: how much the RT term weighs in the two cuts
+
+Branch `exp/dia-rt-vote-weight` (commit `bb0cfbd5`) adds a hidden `--dia-rt-penalty-weight W`.
+This section states the reading before the arms run.
+
+The RT term is `-W * z^2` with `z = |measured - predicted RT| / sigma` capped at six sigma
+(`rt_penalty` in `crates/search/src/dia.rs`, `W = 0.5`), so it can cost a candidate up to 18 points.
+It is added in two places that both run before any rescoring:
+
+| Cut | Rank key | Scale of the evidence in that key |
+|---|---|---|
+| the vote cut (`rt_key`, `crates/search/src/fragments/index.rs`) | matched fragment count plus the RT term | the dropped D8a precursors match 9 to 11 fragments, the best row at their scan matches 16 |
+| the per-scan cut (`add_rt_term`, `crates/andes/src/bin/andes/dia.rs`) | `z(RawScore) + z(spectral angle)` plus the RT term | two z-scores, so the whole spread of the fragment evidence is about six points |
+
+That arithmetic is the reading. In the per-scan cut the RT term is larger than all the fragment
+evidence it competes with: a candidate three sigma from its predicted RT loses 4.5 points, and a
+candidate without a usable apex gets the full 18. In the vote cut it can outweigh a complete
+fragment match. `d8a_scan_rank.py` already showed 5,582 of the dropped precursors absent at their
+own best scan although their matched-ion count beats the weakest row that survived there, which is
+what a cut dominated by a non-evidence term looks like.
+
+The flag sets the weight in both cuts at once, so a single arm answers whether the RT term costs
+these rows anywhere. If it pays, a follow-up splits the two cuts to say which one. The arms are
+`retr-ms8-w0-k300` (no RT term in either cut) and `retr-ms8-w250-k300` (half of today's weight) on
+D8a, against `retr-ms8-k300`, and the same pair on D6, since the keep experiment showed the two
+sets lose rows in different places.
+
+This is also the test of the opposite reading. The RT term earns its keep in the scoring, which is
+the lesson of OpenSWATH and the mProphet line of work, so a large loss at `w0` would say the cuts
+need it as much as the scoring does, and that the dropped precursors are not where this file has
+been looking.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
