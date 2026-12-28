@@ -203,7 +203,7 @@ pub const PARAMS: &[ParamSpec] = &[
     row("dia", Section::Search, "dia", Unit::None, None, Unset::Off, None),
     row("dia_mobility_slices", Section::Search, "dia_mobility_slices", Unit::Count, None, Unset::ClapDefault, None),
     row("dia_ms1_tol_ppm", Section::Search, "dia_ms1_tol_ppm", Unit::Ppm, None, Unset::ClapDefault, None),
-    row("dia_keep_per_peptide", Section::CliOnly, "dia_keep_per_peptide", Unit::Count, None, Unset::ClapDefault, None),
+    row("dia_keep_per_peptide", Section::CliOnly, "dia_keep_per_peptide", Unit::None, None, Unset::Off, None),
     with_example(row("localize", Section::Search, "localize", Unit::None, None, Unset::Off, None), "ipf"),
     with_block(with_example(row("xl", Section::Search, "xl", Unit::None, None, Unset::Off, None), "DSSO (K, Protein N-term)"), XL_BLOCK),
     row("xl_linear_only", Section::Search, "xl_linear_only", Unit::None, None, Unset::Off, None),
