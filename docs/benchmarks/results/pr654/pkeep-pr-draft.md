@@ -1,0 +1,76 @@
+# Draft pull request body: `--dia-keep-per-peptide`
+
+Branch `exp/dia-peptide-keep`, head `f946d28e`, base `c86856b8`. Written in ASD-STE100. The numbers
+come from `docs/benchmarks/results/pr654/diapasef-contest-gap-20261227.md`, which holds the arms,
+the job identifiers and the binary hashes.
+
+---
+
+## What and why
+
+A DIA search keeps the best rows of each spectrum. The cut is per spectrum, so it keeps a peptide
+where the peptide has no competition, and it drops the peptide where the peptide gives the best
+evidence of its own elution. This change adds a hidden `--dia-keep-per-peptide K`. After the
+per-scan cut, it ranks the same rows a second time by peptidoform, and it keeps the best K rows of
+each peptidoform. The extra rows have a limit from the search space, not from the count of spectra,
+so the PIN gets at most one more row for each nominated peptidoform.
+
+This is a peptide-centric net below a spectrum-centric search. A trace-based tool does the same
+thing by construction. Credit OpenSWATH, mProphet and PyProphet for that model, and OpenDIA for the
+fragment-index search this builds on.
+
+The commit before it moves the PIN cut into its own module and divides the cut into steps. That
+commit does not change any result.
+
+## Results changed?
+
+Yes, when the flag is on. The flag is hidden and off, so a default run gives the same results.
+
+All counts are precursors for each run at the same paired entrapment false discovery proportion,
+not at a nominal 1 % q. Each pair of arms uses the same machine, the same resources and the same
+parameters.
+
+| Set | Instrument | Baseline | With `--dia-keep-per-peptide 1` | Change |
+|---|---|---|---|---|
+| CI-exploris, depth 300 | Orbitrap | 48,305 | 54,937 | +13.7 % |
+| CI-exploris, depth 100 | Orbitrap | 48,578 | 51,992 | +7.0 % |
+| D6, default decoy seed | diaPASEF, sparse | 20,628 | 22,051 | +6.9 % |
+| D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
+| D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
+| D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
+
+At depth 300 on CI-exploris the arm with the flag gives more precursors than DIA-NN 2.7.0 on the
+same search space (54,937 against 53,520).
+
+Two decoy seeds on D6 agree on the direction and the size, so the gain on sparse diaPASEF is not an
+artefact of one seed.
+
+The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
+the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it
+is worth only 2.6 %.
+
+### Cost
+
+Run time and memory on CI-exploris at depth 100 are the same: 131.0 against 130.5 minutes, and
+52.3 against 54.1 GB.
+
+Protein groups for each run fall by about 10 % on D6. The union of the groups over the four runs
+falls by 1.2 % (3,513 against 3,557), and 92 to 97 % of the groups that only one arm holds rest on
+two peptides or fewer. So the drop for each run is the protein FDR boundary that moves under a
+longer precursor list, not evidence that disappears. On CI-exploris the same comparison is a gain
+of 460 groups, and a quarter of the new groups rest on three peptides or more.
+
+Ratio accuracy on the cells that both arms share (289,268 run and precursor cells, 44,013 against
+44,108 precursors) is the same, and marginally better with the flag: 0.4885 against 0.4932 absolute
+ratio error, with a CV of 0.1970 against 0.1968. The higher error of the whole arm (0.555 against
+0.497) is the composition of the extra 13.7 % of precursors, which are dimmer, and not a loss of
+quality for the precursors that both arms report.
+
+## Checklist notes
+
+- Goldens are unchanged, because the flag is off by default.
+- No ratchet baseline was raised. The refactor commit divides the cut into a module, and the
+  structure tests pass with the counts carried, not raised.
+- The new parameter has its doc, its default and its unit on the CLI option.
+- The full workspace test suite passes: 30 binaries, 0 failures. Clippy passes with the benchmark
+  features and with the default features.
