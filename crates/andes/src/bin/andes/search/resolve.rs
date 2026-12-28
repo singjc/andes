@@ -361,12 +361,24 @@ pub(super) fn resolve_top_n(cli: &Cli, high_res: bool, chimeric_active: bool) ->
 /// The PSMs the search keeps per spectrum while scoring: `top_n`, raised to the DIA re-rank pool
 /// when a DIA search scores its candidates with the andes MS2 model (the PIN is trimmed back to
 /// `top_n` after the re-rank), and to the retrieval depth when `--fragment-index-top-k` asked for
-/// a deeper one, so that the extra candidates the index returns are actually kept.
+/// a deeper one, so that the extra candidates the index returns are actually kept. With
+/// `--fragment-index-vote-ratio` the depth varies per spectrum, so the pool follows the most that
+/// rule can return: the depth times [`search::fragments::index::CROWDED_DEPTH_CAP`]. Without this
+/// the deeper candidates of a crowded window are retrieved and then dropped before the re-rank can
+/// see them.
 pub(super) fn retained_top_n(cli: &Cli, top_n: u32) -> u32 {
     if cli.dia && cli.predict_plan.ms2 == Some(crate::cli::Ms2Model::Andes) {
-        top_n
-            .max(crate::dia::RERANK_POOL)
-            .max(cli.fragment_index_top_k.unwrap_or(0))
+        let depth = cli
+            .fragment_index_top_k
+            .unwrap_or(search::params::FRAGMENT_INDEX_TOP_K);
+        let deepest = if cli.fragment_index_vote_ratio.is_some() {
+            depth.saturating_mul(
+                u32::try_from(search::fragments::index::CROWDED_DEPTH_CAP).unwrap_or(u32::MAX),
+            )
+        } else {
+            cli.fragment_index_top_k.unwrap_or(0)
+        };
+        top_n.max(crate::dia::RERANK_POOL).max(deepest)
     } else {
         top_n
     }

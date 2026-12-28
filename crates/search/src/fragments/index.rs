@@ -36,7 +36,7 @@ const VOTE_PARTITION_BITS: u32 = 12;
 
 /// Most that [`crowded_depth`] may multiply the configured retrieval depth by, so a crowded
 /// window cannot grow the per-spectrum candidate list without bound.
-const CROWDED_DEPTH_CAP: usize = 8;
+pub const CROWDED_DEPTH_CAP: usize = 8;
 
 thread_local! {
     static VOTE_BUF: std::cell::RefCell<VoteBuffers> = const {
