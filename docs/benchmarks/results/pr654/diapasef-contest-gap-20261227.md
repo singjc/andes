@@ -316,19 +316,23 @@ does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
 
 The row-level work above says the per-scan cut and not the retrieval pool decides how many rows a
 spectrum keeps. The obvious reading is that the cut is the binding constraint, so raising it should
-help. Arm `retr-ms8-n25-k300` (job 62779532) sets `--top-n 25` against the default 10 at the same
-retrieval depth 300, and graded by job 62789724 it says the opposite.
+help. Arms `retr-ms8-n25-k300` on D6 and D8a (jobs 62779532 and 62779533) set `--top-n 25` against
+the default 10 at the same retrieval depth 300, and graded by jobs 62789724 and 62791712 they say
+the opposite.
 
-| Arm | What it changes | Prec/run at matched FDP | FDP there | Wall (min) | Peak RSS (GB) |
+| Arm | What it changes | D6 prec/run | D6 FDP | D8a prec/run | D8a FDP |
 |---|---|---|---|---|---|
-| `retr-ms8-k300` | cut 10, depth 300 | 20,720 | 0.83 % | 66.6 | 67.6 |
-| `retr-ms8-n25-k300` | **cut 25**, depth 300 | **19,951 (-3.7 %)** | 0.79 % | 65.6 | 70.5 |
-| `pkeep-ms8-q1-k300` | cut 10 plus the keep rule | **22,155 (+6.9 %)** | 0.91 % | 72.3 | 72.9 |
-| DIA-NN 2.7.0 | | 23,991 | 0.77 % | 20.3 | 24.7 |
+| `retr-ms8-k300` | cut 10, depth 300 | 20,720 | 0.83 % | 76,332 | 0.92 % |
+| `retr-ms8-n25-k300` | **cut 25**, depth 300 | **19,951 (-3.7 %)** | 0.79 % | **75,142 (-1.6 %)** | 0.93 % |
+| `pkeep-ms8-q1-k300` | cut 10 plus the keep rule | **22,155 (+6.9 %)** | 0.91 % | **76,746 (+0.5 %)** | 0.91 % |
+| DIA-NN 2.7.0 | | 23,991 | 0.77 % | 112,694 | 0.87 % |
 
-(The three andes rows here are recomputed from `r96/eval/n25d6.json` with one rule for all of them,
-so they sit within 0.5 % of the numbers elsewhere on this page, which come from the grader's own
-sweep. The comparison between the rows is the point.)
+The bigger cut loses on both diaPASEF sets, by 3.7 % on the sparse one and 1.6 % on the dense one,
+and it costs 3 more minutes on D8a for that. Two sets agree on the direction.
+
+(The andes rows here are recomputed from `r96/eval/n25d6.json` and `n25d8a.json` with one rule for
+all of them, so they sit within 0.5 % of the numbers elsewhere on this page, which come from the
+grader's own sweep. The comparison between the rows is the point.)
 
 The reasoning error is worth naming. "The cut binds the PIN" is true, and it does not follow that a
 bigger cut helps. Raising the cut fills the extra places by the same spectrum-centric ranking that

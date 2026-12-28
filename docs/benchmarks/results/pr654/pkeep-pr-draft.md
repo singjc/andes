@@ -116,15 +116,15 @@ fragment-index search this builds on.
 
 ### It is not a bigger per-scan cut
 
-A reviewer will ask whether `--top-n` does the same thing more simply. It does not. Arm
-`retr-ms8-n25-k300` raises the DIA per-scan cut from its default 10 to 25 at the same retrieval
-depth, on the same D6 data and the same resources:
+A reviewer will ask whether `--top-n` does the same thing more simply. It does not. Arms
+`retr-ms8-n25-k300` raise the DIA per-scan cut from its default 10 to 25 at the same retrieval
+depth, on the same data and the same resources:
 
-| Arm | Prec/run at matched FDP | Change |
+| Arm | D6 prec/run | D8a prec/run |
 |---|---|---|
-| cut 10, depth 300 | 20,720 | |
-| cut 25, depth 300 | 19,951 | **-3.7 %** |
-| cut 10, depth 300, keep rule | 22,155 | **+6.9 %** |
+| cut 10, depth 300 | 20,720 | 76,332 |
+| cut 25, depth 300 | 19,951 (**-3.7 %**) | 75,142 (**-1.6 %**) |
+| cut 10, depth 300, keep rule | 22,155 (**+6.9 %**) | 76,746 (+0.5 %) |
 
 A bigger cut fills the extra places by the same ranking that chose the first ten, so it adds the
 11th to 25th candidate of each spectrum, which the rescorer has already seen reason to reject. The
