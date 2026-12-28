@@ -288,7 +288,19 @@ many of the keep arm's new precursors had no target row at all in the baseline P
 | **gained precursors absent from the baseline PIN** | **49,054 (92.6 %)** | **5,806 (75.8 %)** | **4,499 (57.8 %)** | **1,043 (42.5 %)** |
 | gain at a matched FDP, for reference | +13.7 % | +6.9 % | +1.4 % | +0.5 % |
 
-The last two rows fall together. Where the flag reaches precursors the baseline never wrote a row
+Put the two measurements together and the flag has a hit rate. It writes many rows to find a few
+precursors, and the hit rate is what differs between the sets:
+
+| Set | rows added | new accepted precursors | new precursors for each million rows added |
+|---|---|---|---|
+| CI-exploris | 24,095,425 | 49,054 | **2,036** |
+| D6 | 17,571,554 | 5,806 | **330** |
+| D8a | 8,776,316 | 1,043 | **119** |
+
+The disk cost is close to constant and the return is not: CI-exploris returns 17 times more for
+each row written than D8a does.
+
+The last two rows of the table above fall together. Where the flag reaches precursors the baseline never wrote a row
 for, it gains; where the gained precursors were already in the PIN and only failed the q cut, it
 gains little. On D8a 57 % of the gained precursors were already there, and the arm gains 0.5 %. That
 is the same statement as the rest of this page: D8a loses in ranking, and the per-scan cut is not
