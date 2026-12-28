@@ -21,8 +21,9 @@
 #         sets --fragment-index-vote-ratio PCT/100, which lets retrieval go deeper in a crowded
 #         spectrum than in a sparse one; the -m<K> suffix sets --dia-frame-merge K, which pools
 #         every K consecutive frames of a diaPASEF window into one spectrum; the -q<K> suffix sets
-#         --dia-keep-per-peptide K, which keeps each peptidoform's best K PIN rows on top of the
-#         per-scan cut; the -g<MIL> suffix sets --dia-pred-mobility-margin MIL/1000 (Vs/cm2), the
+#         --dia-keep-per-peptide, which keeps each peptidoform's best PIN row on top of the per-scan
+#         cut (the flag is a switch, so -q1 turns it on and -q0 leaves it off, and the names of the
+#         earlier arms still read the same way); the -g<MIL> suffix sets --dia-pred-mobility-margin MIL/1000 (Vs/cm2), the
 #         diaPASEF mobility gate of the vote cut, so -g50 is a 0.050 margin around the scan's
 #         mobility slice; the -w<MILLI> suffix sets --dia-rt-penalty-weight MILLI/1000, the weight of
 #         the squared RT z-score in the vote cut and the per-scan cut (default 0.5), so -w0 ranks
@@ -81,7 +82,10 @@ case $TOOL_K in
 esac
 case $MERGE in ''|*[!0-9]*) echo "bad frame merge in $TOOL"; exit 2 ;; esac
 case $TOOL_M in
-  *-q[0-9]*) PKEEP=${TOOL_M##*-q}; KEEPP=(--dia-keep-per-peptide $PKEEP); TOOL_Q=${TOOL_M%-q*} ;;
+  *-q[0-9]*) PKEEP=${TOOL_M##*-q}; TOOL_Q=${TOOL_M%-q*}
+             # The flag is a switch now: -q1 keeps each peptidoform's best row, -q0 keeps the
+             # per-scan cut alone, so the arm names of the earlier runs still read the same way.
+             if [ "$PKEEP" -gt 0 ]; then KEEPP=(--dia-keep-per-peptide); else KEEPP=(); fi ;;
   *) PKEEP=0; KEEPP=(); TOOL_Q=$TOOL_M ;;
 esac
 case $PKEEP in ''|*[!0-9]*) echo "bad peptide keep in $TOOL"; exit 2 ;; esac
