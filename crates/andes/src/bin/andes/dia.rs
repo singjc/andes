@@ -84,12 +84,14 @@ fn spectrum_key<'a>(spec_id: &'a str, scan: &str) -> &'a str {
 }
 
 /// Keeps the best `keep` rows of every scan of the PIN (by RawScore, the MS2 spectral angle and
-/// the RT term) and returns the SpecIds of the dropped rows when `want_dropped`; an empty set
-/// otherwise, which saves holding every dropped id when no output needs them.
+/// the RT term, which weighs `rt_weight` against the two z-scored evidence terms) and returns the
+/// SpecIds of the dropped rows when `want_dropped`; an empty set otherwise, which saves holding
+/// every dropped id when no output needs them.
 pub(crate) fn rerank_pin(
     pin: &Path,
     keep: usize,
     want_dropped: bool,
+    rt_weight: f64,
 ) -> Result<std::collections::HashSet<String>, String> {
     use std::io::{BufRead, BufReader, BufWriter, Write};
     let t0 = Instant::now();
@@ -231,7 +233,15 @@ pub(crate) fn rerank_pin(
     if !rt_diff.is_empty() {
         let mut names: Vec<(String, u32)> = run_of.into_iter().collect();
         names.sort_unstable();
-        add_rt_term(&mut score, &rt_diff, &target, &run, &group, &names);
+        add_rt_term(
+            &mut score,
+            &rt_diff,
+            &target,
+            &run,
+            &group,
+            &names,
+            rt_weight,
+        );
     }
     drop((rt_diff, target, run));
     let mut order: Vec<usize> = (0..n_rows).collect();
@@ -333,6 +343,7 @@ fn add_rt_term(
     run: &[u32],
     group: &[u32],
     names: &[(String, u32)],
+    weight: f64,
 ) {
     let n_groups = group.iter().max().map_or(0, |g| *g as usize + 1);
     let mut best = vec![usize::MAX; n_groups];
@@ -382,7 +393,7 @@ fn add_rt_term(
     for i in 0..score.len() {
         let s = sigma[run[i] as usize];
         if s.is_finite() {
-            score[i] += search::dia::rt_penalty(rt_diff[i], s);
+            score[i] += search::dia::rt_penalty_at(rt_diff[i], s, weight);
         }
     }
 }

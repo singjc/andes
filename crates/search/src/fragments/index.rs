@@ -66,6 +66,8 @@ pub struct ChunkFragmentIndex {
     block_off: Vec<u32>,
     form_rt_min: Vec<std::sync::OnceLock<f32>>,
     rt_sigma_min: f64,
+    /// Weight of the squared RT z-score against one fragment vote in the cut's rank key.
+    rt_penalty_weight: f64,
 }
 
 /// What a query needs to compute a form's calibrated RT on first use: the andes-rt model, the
@@ -432,6 +434,7 @@ impl ChunkPlan {
             block_off,
             form_rt_min: Vec::new(),
             rt_sigma_min: f64::NAN,
+            rt_penalty_weight: crate::dia::RT_PENALTY_WEIGHT,
         }
     }
 }
@@ -440,12 +443,14 @@ impl ChunkFragmentIndex {
     /// Makes the DIA queries rank the vote cut with the RT term of [`crate::dia`]: a
     /// form's calibrated RT (minutes), predicted from its own sequence and mapped by the prior
     /// of the query's [`FormRtSource`], is computed the first time a query ranks the form.
-    /// Forms the model cannot encode get NaN and the capped penalty.
-    pub fn enable_rt(&mut self, prior: &crate::dia::DiaRtPrior) {
+    /// Forms the model cannot encode get NaN and the capped penalty. `weight` is how much the
+    /// squared RT z-score counts against one fragment vote; zero ranks by votes alone.
+    pub fn enable_rt(&mut self, prior: &crate::dia::DiaRtPrior, weight: f64) {
         self.form_rt_min = (0..self.form_mass.len())
             .map(|_| std::sync::OnceLock::new())
             .collect();
         self.rt_sigma_min = prior.sigma_min();
+        self.rt_penalty_weight = weight;
     }
 
     /// The calibrated RT (minutes) of form `id`.
@@ -471,7 +476,12 @@ impl ChunkFragmentIndex {
     #[inline]
     fn rt_key(&self, id: u32, votes: u16, scan_rt_min: f64, rt: &FormRtSource<'_>) -> f64 {
         let pred = f64::from(self.form_rt(id, rt));
-        f64::from(votes) + crate::dia::rt_penalty(scan_rt_min - pred, self.rt_sigma_min)
+        f64::from(votes)
+            + crate::dia::rt_penalty_at(
+                scan_rt_min - pred,
+                self.rt_sigma_min,
+                self.rt_penalty_weight,
+            )
     }
 
     pub fn n_forms(&self) -> usize {

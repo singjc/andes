@@ -409,6 +409,14 @@ pub(crate) struct SearchArgs {
           help_heading = H_MODES)]
     pub(crate) dia_ms1_tol_ppm: f64,
 
+    /// --dia weight of the squared RT z-score against one fragment vote in the vote cut
+    ///
+    /// The vote cut ranks a candidate by its matched fragment count less this weight times the
+    /// square of its RT z-score, capped at six sigma, so the RT term can cost a candidate up to
+    /// 18 votes. Zero ranks the cut by fragment count alone. Experimental.
+    #[arg(long, value_name = "W", hide = true, help_heading = H_MODES)]
+    pub(crate) dia_rt_penalty_weight: Option<f64>,
+
     /// Search strategy: standard, advanced, open, or a strategy YAML file [default: standard]
     ///
     /// Presets are stage lists. `standard` runs the configured search (`main`). `advanced`

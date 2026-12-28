@@ -813,6 +813,9 @@ pub(super) fn write_pin_and_rescore(
             &output_pin_path,
             top_n as usize,
             cli.output_parquet.is_some() || quant.is_some(),
+            cli.dia_rt_penalty_weight
+                .filter(|w| w.is_finite() && *w >= 0.0)
+                .unwrap_or(search::dia::RT_PENALTY_WEIGHT),
         )?;
         crate::memory::release_free_memory();
         crate::memory::mark_stage("per-scan cut");

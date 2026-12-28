@@ -598,7 +598,7 @@ impl<'a> PreparedSearch<'a> {
                         }
                     };
                     if let Some(src) = &rt_source {
-                        index.enable_rt(src.prior);
+                        index.enable_rt(src.prior, params.dia_rt_penalty_weight);
                     }
                     index
                 });

@@ -70,6 +70,9 @@ pub struct SearchParams {
     pub chimeric: bool,
     pub dia: bool,
     pub dia_ms1_tol_ppm: f64,
+    /// Weight of the squared RT z-score against one fragment vote in the DIA vote cut's rank
+    /// key. Zero ranks the cut by votes alone.
+    pub dia_rt_penalty_weight: f64,
     pub dia_vote_filter: Option<(f64, usize)>,
     pub chimeric_isolation_halfwidth_da: f64,
     pub chimeric_max_coisolated: usize,
@@ -109,6 +112,7 @@ impl SearchParams {
             chimeric: false,
             dia: false,
             dia_ms1_tol_ppm: 5.0,
+            dia_rt_penalty_weight: crate::dia::RT_PENALTY_WEIGHT,
             dia_vote_filter: None,
             chimeric_isolation_halfwidth_da: 1.5,
             chimeric_max_coisolated: 4,

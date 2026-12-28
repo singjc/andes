@@ -376,6 +376,7 @@ mod tests {
     fn empty_params() -> SearchParams {
         let aa = AminoAcidSetBuilder::new_standard().build().unwrap();
         SearchParams {
+            dia_rt_penalty_weight: crate::dia::RT_PENALTY_WEIGHT,
             aa_set: aa,
             enzyme: Enzyme::Trypsin,
             extra_enzymes: Vec::new(),

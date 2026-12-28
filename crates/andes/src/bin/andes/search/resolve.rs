@@ -186,6 +186,13 @@ pub(super) fn resolve_search_params(
         }
         params.dia = true;
         params.dia_ms1_tol_ppm = cli.dia_ms1_tol_ppm;
+        if let Some(w) = cli.dia_rt_penalty_weight.filter(|w| w.is_finite() && *w >= 0.0) {
+            params.dia_rt_penalty_weight = w;
+            log::info!(
+                target: "dia",
+                "vote cut: the RT term weighs {w} against one fragment vote"
+            );
+        }
     }
     params.require_nxst_sequon = cli.glyco && cli.glyco_index_sequon_only;
     if params.require_nxst_sequon {

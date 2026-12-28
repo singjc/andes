@@ -218,12 +218,19 @@ impl DiaRtPrior {
 /// `sigma_min`; a NaN difference gets the capped penalty.
 #[inline]
 pub fn rt_penalty(diff_min: f64, sigma_min: f64) -> f64 {
+    rt_penalty_at(diff_min, sigma_min, RT_PENALTY_WEIGHT)
+}
+
+/// [`rt_penalty`] at a weight the caller sets, for arms that ask how much the RT term should
+/// count against one fragment vote. A weight of zero ranks the cut by votes alone.
+#[inline]
+pub fn rt_penalty_at(diff_min: f64, sigma_min: f64, weight: f64) -> f64 {
     let z = if diff_min.is_finite() {
         (diff_min.abs() / sigma_min).min(RT_Z_CAP_SIGMAS)
     } else {
         RT_Z_CAP_SIGMAS
     };
-    -RT_PENALTY_WEIGHT * z * z
+    -weight * z * z
 }
 
 fn quantile_sorted(xs: &[f64], q: f64) -> f64 {
@@ -369,5 +376,13 @@ mod tests {
         assert_eq!(rt_penalty(100.0, 0.4), cap);
         assert_eq!(rt_penalty(f64::NAN, 0.4), cap);
         assert_eq!(rt_penalty(-0.8, 0.4), rt_penalty(0.8, 0.4));
+    }
+
+    #[test]
+    fn a_zero_weight_drops_the_rt_term_and_a_double_weight_doubles_it() {
+        assert_eq!(rt_penalty_at(100.0, 0.4, 0.0), 0.0);
+        assert_eq!(rt_penalty_at(f64::NAN, 0.4, 0.0), 0.0);
+        assert!((rt_penalty_at(0.8, 0.4, 1.0) - 2.0 * rt_penalty(0.8, 0.4)).abs() < 1e-12);
+        assert_eq!(rt_penalty_at(0.8, 0.4, RT_PENALTY_WEIGHT), rt_penalty(0.8, 0.4));
     }
 }
