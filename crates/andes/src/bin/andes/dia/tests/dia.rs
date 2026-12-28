@@ -387,8 +387,8 @@ fn rerank_keeps_top_rows_per_scan_by_score_and_angle() {
     let quiet = dir.path().join("q.pin");
     std::fs::write(&quiet, &s).unwrap();
     std::fs::write(&pin, s).unwrap();
-    let dropped = rerank_pin(&pin, 1, 0, true).unwrap();
-    assert!(rerank_pin(&quiet, 1, 0, false).unwrap().is_empty());
+    let dropped = rerank_pin(&pin, 1, false, true).unwrap();
+    assert!(rerank_pin(&quiet, 1, false, false).unwrap().is_empty());
     assert_eq!(
         std::fs::read(&quiet).unwrap(),
         std::fs::read(&pin).unwrap(),
@@ -434,12 +434,12 @@ fn rerank_drops_a_row_far_from_its_predicted_rt() {
     s.push_str(&format!("{}\t1\t1\tr\t10.5\t0.5\t5.0\t0\n", id(1, 3)));
     s.push_str(&format!("{}\t1\t1\tr\t10.2\t0.5\t0.0\t0\n", id(1, 4)));
     std::fs::write(&pin, &s).unwrap();
-    let dropped = rerank_pin(&pin, 2, 0, true).unwrap();
+    let dropped = rerank_pin(&pin, 2, false, true).unwrap();
     assert_eq!(dropped, [id(1, 3)].into());
 
     let bare = s.replace("andesrt_rt_diff", "other");
     std::fs::write(&pin, &bare).unwrap();
-    let dropped = rerank_pin(&pin, 2, 0, true).unwrap();
+    let dropped = rerank_pin(&pin, 2, false, true).unwrap();
     assert_eq!(dropped, [id(1, 2)].into(), "no RT column, no RT term");
 }
 
@@ -459,7 +459,7 @@ fn rerank_keeps_the_best_row_of_a_peptidoform_outside_its_scan_cut() {
              r_2_2_1\t1\t2\t1.0\t0.5\t1\t0\t0\tK.PEPTIDEK.A\tp3\n\
              r_2_2_2\t1\t2\t18.0\t0.5\t1\t0\t0\tK.OTHERTWOK.A\tp2\n";
     std::fs::write(&pin, s).unwrap();
-    let dropped = rerank_pin(&pin, 1, 0, true).unwrap();
+    let dropped = rerank_pin(&pin, 1, false, true).unwrap();
     assert_eq!(
         dropped,
         ["r_1_1_2", "r_1_1_3", "r_2_2_1"].map(String::from).into(),
@@ -467,7 +467,7 @@ fn rerank_keeps_the_best_row_of_a_peptidoform_outside_its_scan_cut() {
     );
 
     std::fs::write(&pin, s).unwrap();
-    let dropped = rerank_pin(&pin, 1, 1, true).unwrap();
+    let dropped = rerank_pin(&pin, 1, true, true).unwrap();
     assert_eq!(
         dropped,
         ["r_1_1_2", "r_2_2_1"].map(String::from).into(),
@@ -480,7 +480,7 @@ fn rerank_keeps_the_best_row_of_a_peptidoform_outside_its_scan_cut() {
         "r_2_2_1\t1\t2\t1.0\t0.5\t0\t1\t0",
     );
     std::fs::write(&pin, &two_charges).unwrap();
-    let dropped = rerank_pin(&pin, 1, 1, true).unwrap();
+    let dropped = rerank_pin(&pin, 1, true, true).unwrap();
     assert_eq!(dropped, ["r_1_1_2"].map(String::from).into());
 }
 
@@ -496,7 +496,7 @@ fn rerank_keeps_the_earlier_of_tied_rows_of_a_scan_spread_over_the_pin() {
              r_8_8_2\t1\t8\t1.0\tx\n\
              r_7_7_3\t1\t7\t1.0\t0.1";
     std::fs::write(&pin, s).unwrap();
-    let dropped = rerank_pin(&pin, 1, 0, true).unwrap();
+    let dropped = rerank_pin(&pin, 1, false, true).unwrap();
     let want: std::collections::HashSet<String> =
         ["r_7_7_2", "r_8_8_2", "r_7_7_3"].map(String::from).into();
     assert_eq!(dropped, want);
