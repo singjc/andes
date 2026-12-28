@@ -49,7 +49,9 @@ Counts are precursors for each run at the largest q cut whose paired entrapment 
 | CI-diapasef | 1 | 31,322 | **33,663** | +7.5 % | 1.10 % / 1.10 % |
 
 On the two diaPASEF sets the depth raises the count and lowers the measured FDP at the same time.
-The extra rows are precursors that no run scored before, not a rescoring of the rows already there.
+On D8a at one slice the gain comes from precursors that the index never returned before, which the
+nomination study measured directly. On the other sets the mechanism is not measured row by row, so
+read those rows as counts and not as a claim about where each row came from.
 
 The depth is for diaPASEF. On the three non-diaPASEF sets it does nothing or costs a little:
 CI-exploris -0.6 %, CI-astral +0.3 %, D6 at one slice -1.8 %. That is why the flag has no default.
@@ -70,8 +72,9 @@ the memory. The memory follows the pool, so the cost is the price of the extra c
 
 The right depth depends on the sample load and on the instrument, which is a property of the user's
 run and of the user's budget, not a fact about the data that andes can read. A fixed 300 would be a
-number fitted on this harness. The vote-ratio flag stays a diagnostic: it shows that a per-spectrum
-pool is the better shape of this fix, and it is not ready to be anyone's default.
+number fitted on this harness. The vote-ratio flag stays a diagnostic: the gains and the costs here
+point at a per-spectrum pool as the better shape of this fix, and that shape does not exist yet, so
+the ratio is not ready to be anyone's default.
 
 ## State of the evidence
 
