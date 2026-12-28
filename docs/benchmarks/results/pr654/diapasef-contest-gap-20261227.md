@@ -276,23 +276,26 @@ rescoring absorbs the length; the cost is disk.
 A longer list moves the FDR boundary, so a count can rise for the wrong reason. Job 62782219 takes
 the precursors each arm accepts at a nominal 1 % q from the rescored target tables, and asks how
 many of the keep arm's new precursors had no target row at all in the baseline PIN
-(`scripts/keep_yield.sbatch`, report in `r96/eval/keepyield/`).
+(`scripts/keep_yield.sbatch`, reports in `r96/eval/keepyield/` and `keepyield2/`, jobs 62782219 and
+62782955).
 
-| Quantity | D6 | CI-exploris |
-|---|---|---|
-| accepted without the flag | 88,489 | 301,168 |
-| accepted with the flag | 91,724 | 343,951 |
-| accepted by both | 84,069 | 290,998 |
-| gained with the flag | 7,655 | 52,953 |
-| lost with the flag | 4,420 | 10,170 |
-| **gained precursors absent from the baseline PIN** | **5,806 (75.8 %)** | **49,054 (92.6 %)** |
+| Quantity | CI-exploris | D6 | D1 | D8a |
+|---|---|---|---|---|
+| accepted without the flag | 301,168 | 88,489 | 220,861 | 76,944 |
+| accepted with the flag | 343,951 | 91,724 | 223,645 | 77,427 |
+| gained with the flag | 52,953 | 7,655 | 7,790 | 2,456 |
+| lost with the flag | 10,170 | 4,420 | 5,006 | 1,973 |
+| **gained precursors absent from the baseline PIN** | **49,054 (92.6 %)** | **5,806 (75.8 %)** | **4,499 (57.8 %)** | **1,043 (42.5 %)** |
+| gain at a matched FDP, for reference | +13.7 % | +6.9 % | +1.4 % | +0.5 % |
 
-76 % of the D6 gain and 93 % of the CI-exploris gain is a precursor the baseline search never wrote
-a row for, so no q value there could have reached it. The rule finds evidence rather than reshuffles
-it. The losses, 4,420 and 10,170, are the boundary moving under the longer list, which is the same
-effect behind the per-run protein-group drop below. These counts are at a nominal 1 % q and pooled
-over the runs, so they are not the FDP-matched numbers in the tables; they locate the gain, they do
-not size it.
+The last two rows fall together. Where the flag reaches precursors the baseline never wrote a row
+for, it gains; where the gained precursors were already in the PIN and only failed the q cut, it
+gains little. On D8a 57 % of the gained precursors were already there, and the arm gains 0.5 %. That
+is the same statement as the rest of this page: D8a loses in ranking, and the per-scan cut is not
+its problem. The losses are the boundary moving under the longer list, which is the same effect
+behind the per-run protein-group drop below. These counts are at a nominal 1 % q and pooled over
+the runs, so they are not the FDP-matched numbers in the tables; they locate the gain, they do not
+size it.
 
 It is a peptide-centric safety net over a spectrum-centric search, which is what a trace-based tool
 does by construction. Arms `pkeep-ms8-q1-k300` on D8a and D6 measure it.
