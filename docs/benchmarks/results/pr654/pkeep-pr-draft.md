@@ -66,8 +66,8 @@ parameters.
 On CI-exploris the arm with the flag reaches the precursor count of DIA-NN 2.7.0 on the same search
 space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the other).
 
-Two decoy seeds on D6 and two on CI-exploris agree on the direction and the size, so the gain is not
-an artefact of one seed.
+Two decoy seeds on D6 and two on CI-exploris agree on the direction and the order of size, so the
+gain is not an artefact of one seed.
 
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it

@@ -27,11 +27,17 @@ The chain of measurements in this file, in the order they were made:
 | The row is in the table but cut per scan | join the focused PSM's scan back into the full PIN | 11 % of dropped precursors appear at that scan, against 66 % for the shared control |
 | The good row is in the pre-cut PIN | `--dia-keep-per-peptide 1`, which keeps each peptidoform's best row | Refuted on D8a: +0.5 %, so the row is not there to keep |
 | Predicted ion mobility can narrow the contest | `--dia-pred-mobility-margin` at 0.05, 0.1 and 1.0 | Refuted: -7.3 %, and the reason is measured, the CCS prediction's error is the width of a mobility slice |
-| The RT term outweighs the fragment evidence in the two cuts | `--dia-rt-penalty-weight` at 0 and 0.25, D8a and D6 | Refuted: -24.4 % and -17.1 % at weight 0, so both cuts need the RT term; 0.25 costs 1.0 % and gains nothing |
+| The RT term outweighs the fragment evidence in the two cuts | `--dia-rt-penalty-weight` at 0 and 0.25, D8a and D6 | Refuted: -24.4 % and -17.1 % at weight 0, so the cuts need the RT term; 0.25 costs 1.0 % and gains nothing |
 | The focused search can say what beat the dropped row at its scan | compare RawScore for the same row at the same scan in both runs | It cannot: no row of 254 agrees, because three of the four null terms of the score are properties of the candidate pool |
 
 So on D8a the vote never nominates the true precursor at the scan where it matches nine to eleven
 fragments, and neither a deeper pool nor a cleaner spectrum nor a second ranking pass reaches it.
+That claim rests on three things, not on the PIN alone: `rerank_pin` does the per-scan cut and the
+peptide keep in one pass over the **pre-cut** PIN, which holds the whole 300-row retrieval pool for
+each spectrum, so a keep rule that recovers nothing says the good row was never written; the MS1
+gate is excluded by the gate arms of `diapasef-nomination-gap-20261226.md`, where widening it makes
+D8a monotonically worse; and the depth series has flattened by 300.
+
 Two attempts to narrow the contest with a global setting, the mobility gate and the RT weight, both
 cost more than they gained, so what is left has to separate the dropped precursors from the rows
 that beat them, row by row.
@@ -709,7 +715,7 @@ the lesson of OpenSWATH and the mProphet line of work, so a large loss at `w0` w
 need it as much as the scoring does, and that the dropped precursors are not where this file has
 been looking.
 
-### Result: the RT term is load-bearing in both cuts
+### Result: the RT term is load-bearing in the cuts
 
 Slot `rtw` at commit `3706224e`, binary sha `ef2390adfb88759d...`, jobs 62447714, 62447715 and
 62447716 on the same AMD EPYC 9555 nodes with 96 threads and 400 GB, graded by jobs 62486282 and
@@ -724,8 +730,12 @@ Slot `rtw` at commit `3706224e`, binary sha `ef2390adfb88759d...`, jobs 62447714
 | D6 | `retr-ms8-w0-k300` | 17,103 | **-17.1 %** | 3,077 | 66.9 |
 
 So the opposite reading is the right one. The RT term is not a tax the dim precursors pay, it is
-what makes the two cuts pick the right row at all: without it a quarter of the identifications on
+what makes the cuts pick the right row at all: without it a quarter of the identifications on
 D8a disappear, and a sixth on D6. Run time and memory do not change, so nothing else moved.
+
+One limit of this arm: the flag moves both cuts together, so the loss says the term is needed
+somewhere in the two, not that each cut needs it. Splitting the weight into two flags would say
+which, and there is no reason to spend that run while the answer is this one-sided.
 
 Halving the weight is nearly free (-1.0 %) and gains nothing, which says the cut is not sitting on a
 knife edge at 0.5 either. There is no setting of this one number that keeps the ranking and admits
