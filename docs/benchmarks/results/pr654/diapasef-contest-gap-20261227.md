@@ -28,6 +28,7 @@ The chain of measurements in this file, in the order they were made:
 | The good row is in the pre-cut PIN | `--dia-keep-per-peptide 1`, which keeps each peptidoform's best row | Refuted on D8a: +0.5 %, so the row is not there to keep |
 | Predicted ion mobility can narrow the contest | `--dia-pred-mobility-margin` at 0.05, 0.1 and 1.0 | Refuted: -7.3 %, and the reason is measured, the CCS prediction's error is the width of a mobility slice |
 | The RT term outweighs the fragment evidence in the two cuts | `--dia-rt-penalty-weight` at 0 and 0.25, D8a and D6 | Refuted: -24.4 % and -17.1 % at weight 0, so both cuts need the RT term; 0.25 costs 1.0 % and gains nothing |
+| The focused search can say what beat the dropped row at its scan | compare RawScore for the same row at the same scan in both runs | It cannot: no row of 254 agrees, because three of the four null terms of the score are properties of the candidate pool |
 
 So on D8a the vote never nominates the true precursor at the scan where it matches nine to eleven
 fragments, and neither a deeper pool nor a cleaner spectrum nor a second ranking pass reaches it.
@@ -744,6 +745,44 @@ and because the knob makes the term's weight testable in one place instead of tw
 nomination problem is still open, and both of the last two levers failed the same way, by moving a
 global setting instead of separating the dropped precursors from the rows that beat them.
 
+## What the focused search cannot answer: the score of a row in the full contest
+
+The next question after the two failed levers is per row: of the rows the full run kept at the
+dropped precursor's own best scan, how many carry less fragment evidence and win anyway, and do
+they win on retention time? `eval/d8a_scan_split.py` (jobs 62490838, 62491105 and 62491475) joins
+the focused row of each dropped precursor with the full run's rows at the same scan to ask it.
+
+It refuses to answer, and the refusal is the result. The script first checks that the two searches
+score the same row the same way, on the precursors both tools keep at the same scan. They do not:
+
+| Check | Value |
+|---|---|
+| shared rows matched on scan and peptidoform | 254 |
+| median \|RawScore full - RawScore focused\| | 3.33 |
+| q90 | 12.79 |
+| spread of RawScore in the full run | 14.12 |
+| rows where the two agree to a hundredth | 0.0 % |
+
+Not one row of 254 scores the same, and the typical difference is a quarter of the score's whole
+spread. The code says why. `fuse_strong_score` in `crates/scoring/src/psm/strong.rs` is
+`intensity_signal` less a null term built from `chance_match_surprise`,
+`mass_competition_evidence`, `candidate_rank_entropy` and `listwise_score_gap`. Three of those four
+are properties of the candidate pool of that spectrum, not of the match. A search over a
+27,650-peptide database gives a row a different pool, so it gives the row a different RawScore by
+construction.
+
+So the focused search is a sound instrument for one question and not for another. It can say that
+the evidence for a dropped precursor exists in the file and in the spectra andes builds, which is
+what the sections above use it for, keyed on presence. It cannot say what that row would have
+scored against the full contest, so it cannot say what beat it or why. Every per-row claim about
+the cut needs instrumentation inside one run, not a join between two.
+
+That also bounds the cheapest version of the per-row experiment. Raising `--top-n` to the retrieval
+depth would put the whole nominated pool in the PIN and answer the question directly, but the D8a
+PIN is 8.9 GB at ten rows a scan, so 300 rows a scan is about 270 GB for one run, against 6.1 TB
+free on the benchmark filesystem. A debug dump restricted to a list of target precursors is the
+way to ask it.
+
 ### A process error the slot build caught
 
 A new CLI flag has to be declared in three places beyond `options.rs`: the `HIDDEN` list in
@@ -761,8 +800,9 @@ flag.
 `eval/d8a_win.py` (the window and slice mobility spans, job 62142861), `eval/d8a_im_err.py` (how
 far a confident identification is from its predicted 1/K0, job 62304607) and
 `eval/pkeep_quant_shared.py` (the cell-matched ratio accuracy of two arms, jobs 62408519 and
-62409224) and `eval/pkeep_pg_shift.py` (which protein groups the keep rule gains and loses, job
-62413033) under
+62409224), `eval/pkeep_pg_shift.py` (which protein groups the keep rule gains and loses, job
+62413033) and `eval/d8a_scan_split.py` (what beats a dropped precursor at its own scan, jobs
+62490838, 62491105 and 62491475, which stops at its own validity check) under
 `/nfs/research/juan/singj/pr654`, with copies in
 `docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
 scripts and fail loudly when the keys do not match DIA-NN.

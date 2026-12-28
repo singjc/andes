@@ -112,7 +112,9 @@ def focused_rows(group_name):
     fp = read_pin(focus_pin, COLS, lambda c: c["SpecId"].isin(set(f["PSMId"])))
     fp["seq"] = fp["Peptide"].map(strip)
     fp = fp.drop_duplicates(subset="SpecId").set_index("SpecId")
-    f = f.join(fp[["ScanNr", "seq", NFRAG, RAW, ANGLE, RTD, RTM]], on="PSMId", rsuffix="_pin")
+    f = f.join(
+        fp[["ScanNr", "seq", "Peptide", NFRAG, RAW, ANGLE, RTD, RTM]], on="PSMId", rsuffix="_pin"
+    )
     f = f.dropna(subset=["ScanNr"])
     f["ScanNr"] = f["ScanNr"].astype(int)
     f["rt_abs"] = rt_z(f)
@@ -122,26 +124,30 @@ def focused_rows(group_name):
 def main():
     f = focused_rows(group)
     print(f"{group}: {len(f):,} precursors with a focused PIN row at a scan")
-    scans = set(f["ScanNr"])
+    shared = focused_rows("shared")
+    scans = set(f["ScanNr"]) | set(shared["ScanNr"])
     g = read_pin(full_pin, COLS, lambda c: c["ScanNr"].isin(scans))
     g["seq"] = g["Peptide"].map(strip)
     g["rt_abs"] = rt_z(g)
     print(f"full-run PIN rows at those scans: {len(g):,}")
 
-    # Validity check: the same precursor at the same scan in both runs must score the same.
-    shared = focused_rows("shared")
+    # Validity check: the same peptidoform at the same scan in both runs must score the same.
     j = shared.merge(
-        g[["ScanNr", "seq", RAW]].rename(columns={RAW: "raw_full"}),
-        on=["ScanNr", "seq"],
+        g[["ScanNr", "Peptide", RAW]].rename(columns={RAW: "raw_full"}),
+        on=["ScanNr", "Peptide"],
         how="inner",
     )
     if j.empty:
-        raise SystemExit("no shared precursor appears at the same scan in both runs")
+        raise SystemExit("no shared peptidoform appears at the same scan in both runs")
     d = (pd.to_numeric(j["raw_full"], errors="coerce") - pd.to_numeric(j[RAW], errors="coerce")).abs()
     spread = pd.to_numeric(g[RAW], errors="coerce").std()
     print(
         f"RawScore check on {len(j):,} shared rows: median |full - focused| = {d.median():.4f}, "
         f"q90 = {d.quantile(0.9):.4f}, against a full-run spread of {spread:.4f}"
+    )
+    print(
+        f"  of those, exactly equal: {float((d < 1e-9).mean()):.1%}; "
+        f"within a hundredth: {float((d < 0.01).mean()):.1%}"
     )
     if d.median() > 0.1 * spread:
         raise SystemExit(
