@@ -94,8 +94,14 @@ else
   PREDIM=()
 fi
 case $TOOL_G in
-  *-n[0-9]*) TOPN=${TOOL_G##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_G%-n*} ;;
-  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_G ;;
+  *-w[0-9]*) WMIL=${TOOL_G##*-w}; TOOL_W=${TOOL_G%-w*}
+             RTW=(--dia-rt-penalty-weight "$(awk -v m="$WMIL" 'BEGIN{printf "%.3f", m/1000}')") ;;
+  *) WMIL=500; RTW=(); TOOL_W=$TOOL_G ;;
+esac
+case $WMIL in ''|*[!0-9]*) echo "bad RT penalty weight in $TOOL"; exit 2 ;; esac
+case $TOOL_W in
+  *-n[0-9]*) TOPN=${TOOL_W##*-n}; TOP=(--top-n $TOPN); TOOL_TOP=${TOOL_W%-n*} ;;
+  *) TOPN=0; TOP=(); TOOL_TOP=$TOOL_W ;;
 esac
 case $TOPN in ''|*[!0-9]*) echo "bad top-n in $TOOL"; exit 2 ;; esac
 case $TOOL_TOP in
@@ -121,8 +127,8 @@ SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\npred_mobility_margin_milli=%s\nseed=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $GMIL $SEEDN > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\npred_mobility_margin_milli=%s\nrt_penalty_weight_milli=%s\nseed=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $GMIL $WMIL $SEEDN > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
@@ -136,7 +142,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} ${RTW[@]+"${RTW[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
