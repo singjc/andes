@@ -4,6 +4,24 @@ Branch `exp/dia-peptide-keep`, head `f946d28e`, base `c86856b8`. Written in ASD-
 come from `docs/benchmarks/results/pr654/diapasef-contest-gap-20261227.md`, which holds the arms,
 the job identifiers and the binary hashes.
 
+## How to propose it, and what main cannot do
+
+The branch sits on a stack of six retrieval-depth commits that are not upstream: current `main` has
+no `--fragment-index-top-k`. That matters for the numbers, because every `-k300` arm needs a flag
+`main` does not have. Two routes:
+
+1. **Standalone.** The two keep commits (`83b02b5a` and `f946d28e`) replay onto current `main` with
+   two trivial conflicts, both in the lists that register a hidden flag (the `HIDDEN` list of the
+   help layout test, and the `params.rs` row), because the branch's hunks carry the neighbouring
+   depth rows. Resolved by keeping the `dia_keep_per_peptide` line alone. Then the only arm that
+   measures the flag at `main`'s own defaults is CI-exploris at depth 100: 48,578 against 51,992,
+   +7.0 %, at no extra time or memory. That arm should lead the body.
+2. **Stacked on a retrieval-depth pull request**, with the retarget note the template asks for. Then
+   every number below applies as measured.
+
+The body below is written for route 2. For route 1, keep the depth-100 row and move the rest into a
+note that says which flag they used.
+
 ---
 
 ## What and why
