@@ -681,6 +681,17 @@ the lesson of OpenSWATH and the mProphet line of work, so a large loss at `w0` w
 need it as much as the scoring does, and that the dropped precursors are not where this file has
 been looking.
 
+### A process error the slot build caught
+
+A new CLI flag has to be declared in three places beyond `options.rs`: the `HIDDEN` list in
+`crates/andes/src/bin/andes/cli/tests/help.rs`, a row in `crates/andes/src/bin/andes/params.rs`
+(`Section::CliOnly` for an experiment knob, which is also what exempts it from needing a config
+key), and the `SearchParams` literals in the `output` tests. The rt-weight branch missed all three,
+and the slot build's test stage named each one. The pred-mobility branch missed them too and nobody
+noticed, because the release binary still builds and only `cargo test` fails; that branch's arms are
+unaffected, but the branch is not green. Local `cargo test -p <one crate>` is not enough for a new
+flag.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
