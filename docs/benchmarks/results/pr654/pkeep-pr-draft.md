@@ -16,6 +16,8 @@ no `--fragment-index-top-k`. That matters for the numbers, because every `-k300`
    depth rows. Resolved by keeping the `dia_keep_per_peptide` line alone. Then the only arm that
    measures the flag at `main`'s own defaults is CI-exploris at depth 100: 48,578 against 51,992,
    +7.0 %, at no extra time or memory. That arm should lead the body.
+   The rebase is done and pushed as `exp/dia-peptide-keep-main` (`4b295b39`, on `main` at
+   `9c801f2b`): it builds, and `cargo test -p andes --bin andes` gives 1,199 passed, 0 failed.
 2. **Stacked on a retrieval-depth pull request**, with the retarget note the template asks for. Then
    every number below applies as measured.
 
