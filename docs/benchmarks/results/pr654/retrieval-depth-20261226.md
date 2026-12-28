@@ -316,11 +316,29 @@ costs above both point at. Until that exists, a fixed 300 is the honest recommen
 and the ratio flag stays a diagnostic. Any default change still needs multi-seed, cross-species and
 entrapment validation.
 
+## The branch that goes upstream
+
+The commit history behind these numbers is not the history to propose. `428aae69` holds a one-line
+pool fix and a workspace-wide `rustfmt` sweep in the same commit, 209 files and +4,142/-1,351,
+against the rule in `CONTRIBUTING.md` that says to format only the files you change. It is also why
+the stack conflicted in seven files nobody had touched.
+
+Branch `fix/dia-retrieval-depth-clean` (`a22b95e4`) carries the same behaviour without the sweep.
+The pool fix is 2 files and +17/-5: the pool follows the depth times `CROWDED_DEPTH_CAP`, and that
+constant becomes `pub`. The perf commit `35c30c81` and its revert `e1b5b661` are both dropped,
+since the pair nets to nothing.
+
+Two checks say the cleanup kept the result. Build 62772968 (slot `rdc`, binary `a10a031b0f89d45c`)
+reports 0 warnings, clean clippy with and without the bench features, and 360 + 1,297 tests passed.
+Job 62774589 then reran one D6 file with `-k300` on that build and compared its PIN with the stored
+`retr-ms8-k300` run from `06bf126f`: 400,538 rows each and the same sha256
+(`7d34074bb8b4501c`), so the clean branch and the benchmarked commit agree row for row.
+
 ## Jobs
 
 Builds 61679627 (slot `retr`, commit `06bf126f`), 61788542 (slot `retr2`, commit `95d9c5e3`),
 61811295 (slot `retr3`, commit `428aae69`) and 61871450 (slot `retr4`, commit `35c30c81`, reverted
-in `e1b5b661`).
+in `e1b5b661`), 62772968 (slot `rdc`, commit `a22b95e4`, the clean branch).
 Benchmark 61680430 to 61680433, 61690615 to 61690618, 61733969, 61733971, 61790337 to 61790339,
 61821959, 61821960 (failed on a missing argument), 61825394, 61825395, 61825744, 61847139, 61878335,
 61878336.
