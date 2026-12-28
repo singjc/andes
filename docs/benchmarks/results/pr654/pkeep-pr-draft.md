@@ -28,10 +28,15 @@ flag `main` does not have. Two routes:
    drafted in `depth-pr-draft.md`), with the retarget note the template asks for. Then every number
    below applies as measured. The branch for this route is `exp/dia-keep-on-depth` (`28e7ff37`):
    the three keep commits on the clean depth branch, with the same two registration conflicts
-   resolved the same way.
-   `exp/dia-keep-switch-stack` (`14b86b0b`) is not that branch. It is the keep on the *old* stack,
-   the one the arms were measured on, and it exists only to hold the commit whose PIN was compared
-   against the benchmarked run.
+   resolved the same way. The slot build checks it the way CI does (job 62776443, slot `kod`, binary
+   sha `db14543d718834a7...`): build with no warnings, clippy clean with the benchmark features and
+   with the default ones, 360 `input` tests and 1,298 `andes` tests passed, 0 failed. Job 62778119
+   then reran one D6 file at depth 300 on this branch and compared its PIN with the stored
+   `pkeep-ms8-q1-k300` run: 3,918,221 rows and the same sha256 (`e93073fe89b567c5`). So the branch
+   that goes upstream, and not only the branch the arms ran on, holds the measured behaviour.
+   `exp/dia-keep-switch-stack` (`14b86b0b`) is the keep on the *old* stack, the one the arms were
+   measured on. It was the first branch to pass that PIN comparison, and it is kept only for the
+   record.
 
 The body below is written for route 2. For route 1, keep the depth-100 row and move the rest into a
 note that says which flag they used.
@@ -47,10 +52,10 @@ the kind of constant that does not carry to other data. The switch turns the que
 the right K" into "is this the right behaviour", which a benchmark can answer honestly. The intent
 is to make it the default and delete the switch once one dataset outside this harness agrees.
 
-The switch is the count at `K = 1`, and a rerun shows it. Job 62772080 searched one D6 run with
-the switch build (`14b86b0b`, which is the benchmarked `f946d28e` plus the collapse, slot `pks`,
-binary `ea01b4965fc3e452`) on the same command line, the same decoy seed and the same 96 threads as
-the stored `pkeep-ms8-q1-k300` run. The two PIN files hold 3,918,221 rows each and have the same
+The switch is the count at `K = 1`, and two reruns show it. Jobs 62772080 and 62778119 searched one
+D6 run with the switch on the old stack (`14b86b0b`, slot `pks`) and on the clean depth branch
+(`28e7ff37`, slot `kod`), on the same command line, the same decoy seed and the same 96 threads as
+the stored `pkeep-ms8-q1-k300` run. All three PIN files hold 3,918,221 rows and have the same
 sha256 (`e93073fe89b567c5`), so the collapse changed the interface and not one output row.
 
 ## What and why
