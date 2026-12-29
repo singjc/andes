@@ -308,6 +308,35 @@ The row that matters most on this page is the last one. The keep rule moves ande
 37.6 % of DIA-NN on this set. A 4 % gain against a gap of nearly three times is not progress on the
 gap. CI-diapasef needs something other than the PIN cut, and this page does not have it.
 
+### Where CI-diapasef's gap sits, and what the keep rule does to it
+
+This set had never had the study D8a got. Job 62869531 takes the 94,885 precursors DIA-NN reports at
+1 % q, pooled over the six runs, and splits them three ways against each andes arm: accepted, given a
+row and then rejected, or never given a row at all (`scripts/dp_overlap2.sbatch`, report in
+`r96/eval/dpoverlap2/`).
+
+| Arm | DIA-NN precursors andes accepts | writes a row and rejects | never writes a row |
+|---|---|---|---|
+| `retr-ms1-k300` | 40,168 (42.3 %) | 13,447 (14.2 %) | **49,564 (52.2 %)** |
+| `pkeep-ms1-q1-k300` | 40,905 (43.1 %) | 45,796 (48.3 %) | **8,882 (9.4 %)** |
+
+The keep rule nearly closes the nomination hole on this set: the precursors that never get a row
+fall from 52.2 % to 9.4 %, so after the flag andes writes a row for 90.6 % of what DIA-NN reports.
+And the accepted share barely moves, 42.3 % to 43.1 %. The losses did not go away. They moved from
+retrieval to ranking, where 48.3 % of DIA-NN's precursors now sit in the PIN below the q cut.
+
+That is the most useful thing this page has measured about CI-diapasef. More retrieval work on this
+set is close to spent, since the candidates are already there. The remaining gap of nearly three
+times is the rescorer failing to separate those rows from decoys, which is a different problem from
+everything this page and the depth page have tried.
+
+Two cautions on the numbers. The key is the bare sequence and the charge, pooled over runs, so it
+ignores modifications and run identity: a peptide that DIA-NN finds in one run and andes finds in
+another counts as agreement. So the accepted share is an upper bound and the never-written share is
+a lower bound. The first version of this script kept andes's flanking residues (`K.PEPTIDE.R`) in
+the key and matched 7 precursors out of 94,885, which is how the mistake was caught; an impossible
+number is cheaper to notice than a plausible one.
+
 ## The lever that follows: keep each peptidoform's best row
 
 Branch `exp/dia-peptide-keep` (commit `f946d28e`) added a hidden `--dia-keep-per-peptide K`, since
