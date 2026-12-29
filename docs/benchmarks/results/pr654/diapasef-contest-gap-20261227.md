@@ -1330,6 +1330,31 @@ The third point needs the peak width itself, which job 63021407 measures. If poi
 slices plateaus, then the controlling width is nearer 0.10 and D6 at four slices is already
 over-sliced, which would refute the ordering above.
 
+## Measured, and it corrects my own argument: a window is about seven ion widths wide on both sets
+
+With the ion width measured on two sets, it can be put against the window span of the same set:
+
+| set | median window span | median ion width (FWHM) | window in ion widths | slices for one ion a slice |
+|---|---|---|---|---|
+| D6 | 0.1261 | 0.017 | **7.4** | 13.8 |
+| D8a | 0.3071 | 0.042 | **7.3** | 13.7 |
+
+The absolute numbers differ threefold and the ratio does not. The method designer sized the isolation
+windows to the ion width of the sample, so a window holds about the same number of ions on both sets.
+
+This refutes a claim I made earlier on this page. I argued that the threefold range of window spans
+between sets means one slice count cannot serve four methods. It travels better than I said: because
+the ion width scales with the span, the same count puts about the same number of ions in a slice on
+both sets. The part of my argument that survives is the other measurement, the **within-run** spread:
+the windows of a single run span 0.1875 to 0.5840 1/K0 while the ion width is a property of the ion
+and not of the window, so inside one run the ions-per-window ratio really does vary threefold. That
+is the case for a width, and the across-set case was weaker than I presented it.
+
+It also makes a sharp prediction that the arms can refute: one ion a slice asks for about **14
+slices** on both D6 and D8a, so the gain should keep rising well past eight slices on every set, and
+flatten near fourteen. Four slices, where most of the measurement to date sits, is less than a third
+of the way there.
+
 ## Measured: the vote's length bias costs 3.7 % of the identifications on D8a
 
 The depth flag works because the vote cut ranks by the raw count of matched ions, which a short
