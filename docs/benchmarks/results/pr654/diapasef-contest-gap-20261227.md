@@ -1245,6 +1245,45 @@ The cut also sits high on the vote distribution, at 18.66 matched ions against t
 everything down to half the best vote, far below where the cut already sits. That is a third reason
 that flag behaved as it did, beside its cap and its arbitrary ratio.
 
+### Measured: the N multiplier lands in the retained PSM pool, not in the spectra
+
+Every arm's `/usr/bin/time -v` peak resident size, read together, says where slicing spends memory.
+The sweep arms are at depth 100:
+
+| Set | 1 slice | 4 slices | 8 slices | 16 slices |
+|---|---|---|---|---|
+| D8a | 51 GB | 177 | 282 | 399 (hit the 400 GB cap) |
+| D1 | 66 | 150 | 244 | 399 (capped) |
+| CI-diapasef | 88 | 151 | 246 | 399 (capped) |
+| D6 | 17 | 28 | 45 | 61 |
+
+Three comparisons locate the growth, and two of them rule a candidate out.
+
+1. **Not the spectra.** Slicing splits one window's scans into N spectra, so it partitions the same
+   peaks rather than copying them. The peak data cannot grow with N, and the table above grows by
+   five times on D8a.
+2. **Not the PIN rows.** `--dia-keep-per-peptide` makes the PIN 1.8 to 9.7 times longer, and
+   `pkeep-ms8-q1-k300` and `retr-ms8-k300` both peak at **177 GB** on D8a and both at 72 GB on D6.
+   PIN rows are streamed to disk, so they are not what is held.
+3. **The retained pool.** Raising the depth three times at a fixed slicing moves memory the same way
+   as raising the slices: D8a at eight slices goes 96 GB at depth 100 to 177 GB at depth 300, and D6
+   goes 44 to 72. The depth sets `retained_top_n`, which is the rows each spectrum keeps while it is
+   scored, so slices and depth multiply the same term.
+
+So the cost is the per-spectrum candidate pool, held for many spectra at once, and N and the depth
+both multiply it. Fitting the table gives a slice-independent base of about 14 GB on D6, 18 on D8a
+and 65 on CI-diapasef, plus roughly 3 GB a slice on D6 and 23 to 33 on the dense sets. That is why
+sixteen slices fits on the lightest set and hits the cap on the other three.
+
+The fix this points at is to bound how many spectra hold a live pool at once rather than to shrink
+the pool, since the pool is the thing the depth and the slicing are both buying. Nothing here needs
+a new parameter: the bound is the memory the user already states through `--rescore-memory-gb`.
+
+Today's code has already moved the wall. CI-diapasef at four slices and depth 300 peaks at 118.8 GB
+where the old sweep measured 151 GB at four slices and depth 100, which is 21 % less memory for three
+times the depth. If that ratio holds at eight slices, the old 246 GB becomes about 195 GB and the arm
+fits, which is what jobs 62999433 and 62999438 are measuring.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
