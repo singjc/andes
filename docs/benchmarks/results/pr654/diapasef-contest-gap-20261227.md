@@ -1481,6 +1481,44 @@ the deeper pool does not are what the +1.1 % on top of depth 300 is made of.
 The arithmetic also closes: 8,301 plus 5,607 less the 3,786 shared is 10,122, against the 10,958 the
 two together actually gain, so about 800 peptides need both changes at once.
 
+#### The peptide keep is not a length fix, and that is why it stacks
+
+The same question asked of all three changes on D8a at eight slices, against the raw count at the
+default depth as the shared baseline (job 63054347, baseline median length 15.0):
+
+| arm | peptides | median length | gained over base | median length of the gain |
+|---|---|---|---|---|
+| raw count, default depth | 57,756 | 15.0 | 0 | - |
+| peptide keep, default depth | 58,439 | 15.0 | 2,968 | **14.0** |
+| fair vote, default depth | 60,272 | 14.0 | 5,607 | **12.0** |
+| raw count, depth 300 | 63,886 | 14.0 | 8,312 | **12.0** |
+| keep and depth 300 | 65,183 | 14.0 | 9,376 | 13.0 |
+
+The keep's gain has a median length of 14 against the baseline's 15, while the depth flag and the fair
+vote both gain at 12. So the keep is **not** acting on the length bias: it recovers a different
+population, which is what its mechanism says it should, since it keeps a peptidoform's best row
+against a per-scan cut rather than re-ranking candidates by their evidence.
+
+The overlaps say the same thing:
+
+| gain of | peptides | also found by | shared |
+|---|---|---|---|
+| depth 300 | 8,312 | the keep alone | **21.5 %** |
+| depth 300 | 8,312 | the fair vote | 43.4 % |
+| the keep alone | 2,968 | depth 300 | 60.3 % |
+| the fair vote | 5,607 | depth 300 | 64.3 % |
+| the fair vote | 5,607 | the keep alone | **20.2 %** |
+
+Two changes that act on the same bias share most of their gain: the fair vote and the depth flag share
+64.3 % in this direction. The keep shares only about a fifth with either of them. So the keep stacks
+with both, while the fair vote and the depth flag mostly do not stack with each other. A combined
+proposal should expect keep plus depth to approach the sum of their parts, and should not expect that
+of the fair vote on top of a raised depth.
+
+One caveat on these comparisons: the keep and depth arms were built from different commits than the
+fair-vote arms. The data, the FASTA and the seed are the same, so a peptide is the same peptide, but
+these are not four arms of one binary the way the four in the table above are.
+
 ### D6 replicates the direction, with one run of four against it
 
 D6, four runs, eight slices, default depth, the same pair of arms (jobs 63018659 and 63018660):
