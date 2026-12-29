@@ -292,6 +292,85 @@ impl<'a> PreparedSearch<'a> {
         })
     }
 
+    /// The 1/K0 spread of the single mobility peak around the strongest scan, rather than of every
+    /// peak within `tol_ppm` of `mz`, as `(apex 1/K0, weighted standard deviation, scans in the
+    /// peak, scans inside the tolerance)`.
+    ///
+    /// Diagnostic only, and the reason it exists is a fault in
+    /// [`Self::dia_ms1_mobility_width`]: that spread runs over every peak inside the mass
+    /// tolerance, so a second species co-isolated at the same m/z and another mobility widens the
+    /// figure. The measured median therefore differs fivefold between sets whose windows hold
+    /// different amounts of interference, which makes it unusable as a slice-width denominator
+    /// across sets. This walks out from the strongest scan and stops where the profile stops
+    /// falling, so it describes one ion. The two are logged together, and their ratio is how much
+    /// of the first figure was the crowd rather than the ion.
+    pub fn dia_ms1_mobility_peak_width(
+        &self,
+        spec: &model::Spectrum,
+        mz: f64,
+        tol_ppm: f64,
+    ) -> Option<(f64, f64, usize, usize)> {
+        let scans = self.dia_ms1_scans(spec.rt_seconds)?;
+        let tol = mz * tol_ppm * 1e-6;
+        // One entry a scan: the scan's 1/K0 and the intensity it carries at this m/z.
+        let mut profile: Vec<(f64, f64)> = Vec::new();
+        for (k, s) in scans
+            .map(|k| (k, &self.dia_ms1[k]))
+            .filter(|(_, s)| s.mobility.len() == s.peaks.len())
+        {
+            let i = self.ms1_lower_bound(k, mz - tol);
+            let (mut inten, mut k0, mut best) = (0.0f64, 0.0f64, 0.0f64);
+            for (p, &m) in s.peaks[i..]
+                .iter()
+                .zip(&s.mobility[i..])
+                .take_while(|(p, _)| p.0 <= mz + tol)
+            {
+                let it = f64::from(p.1);
+                if it > 0.0 {
+                    inten += it;
+                    if it > best {
+                        best = it;
+                        k0 = f64::from(m);
+                    }
+                }
+            }
+            if inten > 0.0 {
+                profile.push((k0, inten));
+            }
+        }
+        let inside = profile.len();
+        if inside < 2 {
+            return None;
+        }
+        profile.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let apex = (0..profile.len()).max_by(|&a, &b| profile[a].1.total_cmp(&profile[b].1))?;
+        // Walk out while the profile keeps falling, so a second species at this m/z and another
+        // mobility is left out rather than averaged in.
+        let mut lo = apex;
+        while lo > 0 && profile[lo - 1].1 <= profile[lo].1 {
+            lo -= 1;
+        }
+        let mut hi = apex;
+        while hi + 1 < profile.len() && profile[hi + 1].1 <= profile[hi].1 {
+            hi += 1;
+        }
+        let (mut w, mut wm, mut wmm) = (0.0f64, 0.0f64, 0.0f64);
+        for &(x, it) in &profile[lo..=hi] {
+            w += it;
+            wm += it * x;
+            wmm += it * x * x;
+        }
+        (w > 0.0).then(|| {
+            let mean = wm / w;
+            (
+                profile[apex].0,
+                (wmm / w - mean * mean).max(0.0).sqrt(),
+                hi - lo + 1,
+                inside,
+            )
+        })
+    }
+
     /// The 1/K0 range of `spec`'s mobility slice widened on each side by the learned margin,
     /// once a margin is learned and when the run has a mobility table.
     pub(super) fn dia_slice_mobility(&self, spec: &model::Spectrum) -> Option<(f32, f32)> {

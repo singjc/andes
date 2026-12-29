@@ -76,6 +76,7 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
     // Diagnostic beside the margin: a precursor's own 1/K0 peak width, measured on the gate scans
     // and so independent of the slicing, which the margin is not.
     let mut k0_width: Vec<f64> = Vec::new();
+    let mut k0_peak_width: Vec<f64> = Vec::new();
     let mut labels: Vec<search::tdc::ScoredLabel> = Vec::new();
     let mut anchors: Vec<(f64, f64)> = Vec::new();
     let mut searched = 0;
@@ -114,6 +115,13 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                         {
                             if n >= 3 && sd > 0.0 {
                                 k0_width.push(sd);
+                            }
+                        }
+                        if let Some((_, sd, scans, _)) =
+                            prepared.dia_ms1_mobility_peak_width(s, mz, tol_ppm)
+                        {
+                            if scans >= 3 && sd > 0.0 {
+                                k0_peak_width.push(sd);
                             }
                         }
                     }
@@ -183,6 +191,23 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
              {:.4}, 10th and 90th {:.4} and {:.4} 1/K0 (a slice stays useful while it is wider \
              than an ion, and the slice count is the window's mobility span over that width)",
             k0_width.len(),
+            at(0.5),
+            at(0.25),
+            at(0.75),
+            at(0.10),
+            at(0.90),
+        );
+    }
+    if k0_peak_width.len() >= 50 {
+        k0_peak_width.sort_by(f64::total_cmp);
+        let at = |f: f64| k0_peak_width[((k0_peak_width.len() - 1) as f64 * f).round() as usize];
+        log::info!(
+            target: "dia-k0-width",
+            "one mobility peak, from {} anchors: median sd {:.4}, quartiles {:.4} and {:.4}, \
+             10th and 90th {:.4} and {:.4} 1/K0 (walked out from the strongest scan while the \
+             profile falls, so a second species at the same m/z is left out rather than averaged \
+             in; compare the spread above, whose excess over this is the crowd and not the ion)",
+            k0_peak_width.len(),
             at(0.5),
             at(0.25),
             at(0.75),
