@@ -397,20 +397,35 @@ about 4,825 sequences, **5.8 % of DIA-NN's 83,151**, not the 26.5 % the rejected
 row that scores at q = 0.7 is almost certainly not the event DIA-NN reported, whatever its sequence
 says.
 
-Second, and more serious, **the never-written column of this table and of dp_overlap2 may be
-measuring the wrong file.** Both scripts build the written set from the per-run `*.pin` files and
+Second, and more serious, **the never-written column of this table and of dp_overlap2 is measuring
+the wrong file.** Both scripts build the written set from the per-run `*.pin` files and
 skip `study.*.pin`, then take the accepted set from the rescored tables. Reading only the rescored
 tables, `rejdepth` finds just **2,282** of DIA-NN's sequences that never reach any q in
 `retr-ms4-k300`, where the row above says **16,059** have no row at all. The arms and the key are
 identical, so the difference is the definition. A related sign of the same fault: the four-slice
 depth row sums to 86,140 against the baseline row's 85,970, an excess of 170, which means a few
-sequences are counted as both accepted and never-written. The likely cause is that cross-run
-transfer runs after the per-run search, so the merged study PIN carries rows the per-run PIN never
-had, and the never-written column has been counting transferred identifications as nomination
-failures. `scripts/pinsource.sbatch` tests exactly that. Until it reports, **treat the third column
-of both tables as an upper bound on the nomination hole rather than a measurement of it**; the
-ordering down the slice counts, which is what the prediction was about, does not depend on the
-absolute level.
+sequences are counted as both accepted and never-written.
+
+`scripts/pinsource.sbatch` settles it on one CI-diapasef run of that arm:
+
+| file | distinct target sequences | accepted sequences it is missing |
+|---|---|---|
+| per-run `<run>.pin` | 753,902 | **8,993 (18.2 %)** |
+| merged `study.<run>.pin` | 2,841,700 | **0 (0.0 %)** |
+
+The per-run PIN is missing nearly a fifth of what that run goes on to accept, and the merged PIN is
+missing none of it, with 2,108,603 sequences the per-run file never had. Cross-run transfer runs
+after the per-run search, so the merged file is the set of rows that are actually rescored and the
+per-run file is not. **Every never-written figure in this document that came from dp_overlap2 or
+dp_overlap3, including the 52.2 % that has been quoted as the nomination hole since 26 Dec, is
+overstated**, and the sequences it counted as never nominated include ones andes found in another
+run and transferred.
+
+What survives is the direction, not the level: slicing still moves sequences into the accepted column
+in every arm, and the fair-vote and keep results are unaffected because they were measured on
+precursor counts at matched FDP, not on this split. `scripts/rejsplit.sbatch` (job 63113407) redoes
+the three-way split for every arm from the rescored tables alone, where no choice of PIN file can
+bias it and the three columns sum to the whole set by construction.
 
 Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
 counts as written if any PIN row carries it, including a row from the wrong scan while the true
