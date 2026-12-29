@@ -1284,6 +1284,28 @@ where the old sweep measured 151 GB at four slices and depth 100, which is 21 % 
 times the depth. If that ratio holds at eight slices, the old 246 GB becomes about 195 GB and the arm
 fits, which is what jobs 62999433 and 62999438 are measuring.
 
+## A prediction written before the eight-slice arm lands
+
+The four sets' window mobility spans differ threefold (D6 0.1261, D8a 0.3071, D1 and CI-diapasef
+0.3741 1/K0), so one slice count gives each set a different slice width. A slice spans two N+1ths of
+its window, so at N = 4 the slice width is 0.0504 on D6, 0.1228 on D8a and 0.1496 on CI-diapasef.
+The gains at N = 4 follow the same order as the slice width, not the slice count: D6, with the
+narrowest slices, gains 10.5 %, while CI-diapasef, with slices three times wider, is still climbing
+at eight.
+
+That suggests the controlling quantity is the slice width in 1/K0 and not the count. The prediction,
+written while jobs 62999433 and 62999438 are still running:
+
+1. CI-diapasef at eight slices (slice width 0.0831) should gain clearly over four (0.1496), because
+   its slices are still wider than D6's at four.
+2. The gain should start to flatten near a slice width of about 0.05, which is where D6 already sits.
+3. A set given slices much narrower than a precursor's own 1/K0 peak should lose, because the
+   precursor's signal is then split across slices.
+
+The third point needs the peak width itself, which job 63021407 measures. If point 1 fails and eight
+slices plateaus, then the controlling width is nearer 0.10 and D6 at four slices is already
+over-sliced, which would refute the ordering above.
+
 ## A mistake worth recording: I ran the sweep I criticised
 
 The depth pull-request draft criticises the earlier `428aae69` for mixing a one-line pool fix with a
