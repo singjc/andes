@@ -7,6 +7,21 @@ against DIA-NN 2.7.0 with the same search space.
 
 ## The question this answers
 
+> **Corrections made to this page, newest first.** Sections that were refuted stay where they are,
+> each with a warning beside it, because the measurement that refuted one is usually next to it.
+>
+> | what was withdrawn | what replaced it | where |
+> |---|---|---|
+> | "the gate features separate the rows beyond q = 0.1" | peak competition first, strong-ion coverage second, length third | the `rejfeat` section |
+> | "the top separator is fragment evidence" | `p2_lone_gap` is a competition feature; I read the name and not the code | same section |
+> | "the length gap is the ion count in disguise" | the trend survives in full at every fixed count | the `rejlen` section |
+> | "pass 2 barely counts in the rescorer" | pass 2 holds 15 to 35 % of the weight; no single pass-2 feature matters much | the weights section |
+> | the `shareaud` target-to-decoy column | nothing: a median over 7.9 M mostly-wrong target rows reads 0.00 for every feature | same section |
+> | "slicing is a nomination fix and nothing else" | the rejected share falls too, 48.7 to 30.6 % | the `rejsplit` section |
+> | "the depth flag is not a nomination fix on this set" | it is: never-scored 17.1 to 6.1 % at one slice | same section |
+> | "the keep converts nomination into ranking losses" | artefact: the keep writes into the file that was measured | same section |
+> | the 52.2 % nomination hole | overstated: it was built from the per-run PIN, which misses 18.2 % of accepted sequences | the table at the `dp_overlap` warning |
+
 `diapasef-nomination-gap-20261226.md` left 34,684 DIA-NN precursors that andes scores and ranks
 near q = 1, and `d8a_features.py` showed the best PSM of such a precursor matches one fragment
 (`p1_dia_n_frag` median 1 against 14 for the shared ones). Three readings were open: the signal is
