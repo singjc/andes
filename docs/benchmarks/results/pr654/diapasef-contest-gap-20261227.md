@@ -656,6 +656,43 @@ levers do not substitute for each other: the depth is still what buys the 12 % o
 is what buys the 7 % on D6 on top of it. The D6 depth-100 row crosses a binary boundary (the
 Dec-25 `main` build against the `pkeep` slot), so read it as indicative only.
 
+#### Read as a 2x2, the same table refutes a prediction made on 29 Dec
+
+The four cells above are a full 2x2 on each of three sets, so the keep's gain can be read at each
+depth and the interaction between the two flags comes out of arithmetic already in the table:
+
+| Set | keep at depth 100 | keep at depth 300 | depth alone, no keep | what the depth does to the keep |
+|---|---|---|---|---|
+| D8a, 8 slices, dense diaPASEF | +2.6 % | +0.5 % | +12.4 % | cuts it to a fifth |
+| D6, 8 slices, sparse diaPASEF | +2.8 % | +6.9 % | +10.5 % | multiplies it by 2.5 |
+| CI-exploris, 1 slice, Orbitrap | +7.0 % | +13.7 % | **-0.6 %** | doubles it |
+
+The prediction written earlier on 29 Dec, from the peptide-length overlap study, was that the keep
+and the depth should **approach the sum of their parts**, because the keep's gain shares only about
+a fifth of its precursors with the depth's gain and gains at a median length of 14 where the depth
+gains at 12. The D8a row refutes it on the very set the overlap study was run on: the keep delivers
++2.6 % alone and +0.5 % on top of the depth, so four fifths of the effect disappears even though
+four fifths of the precursors it gains are not the ones the depth gains. **Low overlap between two
+gains does not predict that the gains add.** The keep chooses the best row for each peptidoform out
+of whatever pool reaches it, so raising the depth changes the choice itself, not only the set of
+rows available to be chosen.
+
+The CI-exploris row is the other half of the same lesson and it points the other way. The depth is
+worth **-0.6 % on its own** there, which is why the depth draft calls it a diaPASEF flag, but it
+is what takes the keep from +7.0 % to +13.7 %. On this set the deeper candidate pool is pure cost
+until something downstream can use it, and the keep is that thing. So "the depth does nothing on
+Orbitrap" is true only of the depth alone, and the depth draft now says so.
+
+Two honest limits on this reading. First, every depth-100 row crosses a binary boundary, the Dec-25
+`main` build against the `pkeep` slot, not only the D6 one as this page said before, so the size of
+each interaction is indicative. Second, the depth-300 keep cell moves with the decoy seed on
+CI-exploris, +13.7 % at seed 42 and +10.9 % at seed 7. Taking the worse seed, the interaction there
+shrinks from 2.0x to 1.6x but keeps its sign, so the direction survives the worst pairing available.
+The clean pair that removes the binary boundary is queued: `pkeep-ms8-q1` and `pkeep-ms8-q0` on D6
+at the default depth, both from slot `kod2` (commit `760c3fc6`), which is one binary with the keep
+as a switch, so the only difference between the arms is the flag.
+
+
 ### The quant cost is composition, not degradation
 
 `eval/pkeep_quant_shared.py` (jobs 62408519 and 62409224) recomputes `eval_bench.quant` for both

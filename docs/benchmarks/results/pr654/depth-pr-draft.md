@@ -102,9 +102,17 @@ avoid.
 
 The honest shape is a visible flag with no default and the measured trade in its own help: on
 diaPASEF it is worth 7 to 27 % more precursors at an equal or lower measured FDP, on Orbitrap data it
-is worth nothing, and it costs about 1.5 times the wall time and up to 1.8 times the memory. A user
-with timsTOF data can then take that trade knowingly. `--rescore-memory-gb` already has that shape.
-Hidden is right only while the evidence is one decoy seed on most arms.
+is worth nothing on its own, and it costs about 1.5 times the wall time and up to 1.8 times the
+memory. A user with timsTOF data can then take that trade knowingly. `--rescore-memory-gb` already
+has that shape. Hidden is right only while the evidence is one decoy seed on most arms.
+
+"Worth nothing on Orbitrap" needs the words "on its own". Read as a 2x2 with the peptide keep, the
+same CI-exploris arms say the depth is worth -0.6 % alone and is what takes the keep from +7.0 % to
++13.7 %. The deeper pool is pure cost on that set until a downstream rule can use the extra
+candidates. So the flag's help should say that the depth pays on diaPASEF alone, and elsewhere only
+with something that uses the pool it buys. The reverse holds on dense diaPASEF, where raising the
+depth cuts the keep's gain from +2.6 % to +0.5 %, so the two flags are not independent in either
+direction. The 2x2 and its two limits are in `diapasef-contest-gap-20261227.md`.
 
 ## Why the depth is needed at all, and what was measured against it
 
