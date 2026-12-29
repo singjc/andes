@@ -156,3 +156,17 @@ Findings:
 4. **Use for the ionmob work:** N = 8 is the slicing baseline. A predicted 1/K0 could restrict each precursor to
    the slices near its predicted mobility, which would cut the memory and time cost of slicing as well as add a
    mobility-error score.
+
+### Later work on this sweep
+
+Three later pages carry the work that came out of this sweep, each with its own arms, seeds and costs:
+
+- [`diapasef-contest-gap-20261227.md`](diapasef-contest-gap-20261227.md), the arm-by-arm record, including the
+  2x2 that shows `--fragment-index-top-k` and the peptide keep interacting with opposite signs by set.
+- [`fairvote-pr-draft.md`](fairvote-pr-draft.md), where the slice count is pushed to 14 on D8a. Fourteen slices
+  with a length-fair vote cut reach more precursors than eight slices with a three-fold candidate pool, at a lower
+  measured FDP and for 84 % of the wall time and 73 % of the memory. The N = 16 memory wall above was the search
+  holding every slice at once; the 14-slice arm fits in 129 GB on D8a.
+- [`slicewidth-pr-draft.md`](slicewidth-pr-draft.md), which measures why a slice *count* cannot carry between
+  methods: the single-ion 1/K0 width is nearly the same on D1, D6 and D8a (0.0011 to 0.0016 as a standard
+  deviation) while the window it has to divide is not, so a median window holds 144, 33 and 88 ion widths.
