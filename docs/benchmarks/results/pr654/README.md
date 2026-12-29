@@ -170,3 +170,22 @@ Three later pages carry the work that came out of this sweep, each with its own 
 - [`slicewidth-pr-draft.md`](slicewidth-pr-draft.md), which measures why a slice *count* cannot carry between
   methods: the single-ion 1/K0 width is nearly the same on D1, D6 and D8a (0.0011 to 0.0016 as a standard
   deviation) while the window it has to divide is not, so a median window holds 144, 33 and 88 ion widths.
+
+### Analysis scripts under `scripts/`
+
+The sbatch files beside this page each carry their question, their prediction and their fault history in the
+header. The ones that examine the gap rather than run an arm:
+
+| script | question | outcome |
+|---|---|---|
+| `pinsource.sbatch` | which PIN is the one that gets rescored | the merged `study.*.pin`; the per-run file misses 18.2 % of accepted sequences, which invalidated the earlier nomination figures |
+| `rejsplit.sbatch` | how the gap splits into never scored, near the cut and far from it | withdrew three conclusions published hours earlier; the recoverable ranking headroom is a near-constant 5 to 6 % in every arm |
+| `rejdepth.sbatch` | how far from the cut the rejected sequences sit | 76.2 % beyond q = 0.1, 53.3 % beyond 0.5 |
+| `rejfeat.sbatch` | which feature separates accepted rows from rows beyond q = 0.1 | peak competition first, strong-ion coverage second, length third; refuted its own prediction that the gate features would lead |
+| `rejlen.sbatch` | is the length gap only the matched ion count | no; the trend survives in full at every fixed count, refuting a second prediction |
+| `shareaud.sbatch` | does the competition penalty separate targets from decoys | **broken**: a median over 7.9 M target rows reads 0.00 for every feature, `p2_llr` included |
+| `shareauc.sbatch` | the same by ROC area | 0.499 to 0.504 for everything, which is dilution arithmetic at 0.6 % positives, not information |
+| `windensity.sbatch` | do wide windows hold more precursors | no, correlation -0.07; v1 had a sign error that read +0.86 |
+
+The answer `shareaud` and `shareauc` were reaching for was already on disk in `*.percolator.weights.txt`, the
+rescorer's own fitted weights. Look for a model's own output before measuring a proxy for it.
