@@ -1284,6 +1284,23 @@ where the old sweep measured 151 GB at four slices and depth 100, which is 21 % 
 times the depth. If that ratio holds at eight slices, the old 246 GB becomes about 195 GB and the arm
 fits, which is what jobs 62999433 and 62999438 are measuring.
 
+## A mistake worth recording: I ran the sweep I criticised
+
+The depth pull-request draft criticises the earlier `428aae69` for mixing a one-line pool fix with a
+workspace-wide `rustfmt` sweep of 209 files. Building the matched-share vote cut, I ran
+`cargo fmt -p search -p andes -p output`, which formats whole crates rather than the files I had
+touched, and committed **159 files, +3908/-1309** for a change that is 10 files and +52/-3. The slot
+build caught it the way CI would: `no_new_source_file_over_the_budget` failed, because reformatting
+pushed a file past 1,500 lines.
+
+The branch was rebuilt by resetting to its base and re-applying each change with an exact edit, which
+is what the instruction "format only the files you change" asks for. `exp/dia-vote-length-norm-clean`
+is the result: `cb4639e1` for the switch and `1800fdd9` for the width diagnostic, 12 files in total.
+The arms already running (63018656 to 63018660, 63020150) use the slot built from the formatted
+branch, so their binary carries the sweep. The comparison inside each pair is still sound, since the
+control and the switch share one binary, but any arm that supports a proposal will be rerun on the
+clean slot `vln2`.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
