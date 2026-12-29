@@ -183,6 +183,27 @@ On CI-diapasef the two arms do not sit at exactly the same FDP (0.88 % against 0
 bound). At a nominal 1 % q, where their FDPs are within 0.02 points, that set reads +2.9 %, so take
 2.9 to 4.1 % for it.
 
+### The clean D6 pair, and a cost claim it corrects
+
+Every D6 row above compares arms built from different binaries. Jobs 63109246 and 63109247, graded by
+63109273, repeat the D6 comparison with **both arms from one binary** (slot `kod2`, commit
+`760c3fc6`), eight slices, no depth flag, same machine and resources:
+
+| arm | alpha 0.005 | FDP | alpha 0.01 | FDP | wall | peak RSS |
+|---|---|---|---|---|---|---|
+| `pkeep-ms8-q0`, keep off | 16,964 | 0.00556 | 20,056 | 0.01038 | 2,877 s | 50.2 GB |
+| `kod2-ms8-q1`, keep on | **17,897** | **0.00517** | **21,051** | **0.01011** | 3,123 s | 51.3 GB |
+| change | **+5.5 %** | lower | **+5.0 %** | lower | **+8.6 %** | +2.2 % |
+
+The gain holds at a lower FDP at both thresholds, which is the result that matters, and it is smaller
+than the +6.9 % and +8.7 % the cross-binary D6 pairs reported. Prefer this number for D6.
+
+**The cost claim below needs correcting.** This pair spends 8.6 % more wall time, where the earlier
+pairs showed none, and this is the pair where nothing but the flag differs. One pair cannot separate
+an 8.6 % systematic from node variance, so the honest range is **0 to +9 % wall and about +2 %
+memory** until a second seed decides it, and the phrase "no extra time or memory" should not be used
+for this flag again.
+
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it
 is worth only 2.6 %.
@@ -226,7 +247,8 @@ this is what the destination needs.
 
 The bar for a default here is multi-seed, cross-species and entrapment validation. The arms meet
 part of it already: five datasets, four instrument classes, paired entrapment FDP on every arm, two
-decoy seeds on two sets, none of the five moving backward, and no extra time or memory. What is
+decoy seeds on two sets, and none of the five moving backward. The cost is 0 to +9 % wall and about
++2 % memory, widened from "no extra time or memory" by the clean single-binary D6 pair above. What is
 missing is a second seed on the three sets measured once, one dataset outside this harness, and a
 decision about the PIN size, which is 1.8 to 9.7 times longer and 375 GB on CI-astral. Jobs 62889728
 and 62889729 start the first of those with a second seed on D8a.
