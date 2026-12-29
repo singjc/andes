@@ -103,12 +103,18 @@ them there.
 | **gained precursors absent from the baseline PIN** | **49,054 (92.6 %)** | **5,806 (75.8 %)** | **4,499 (57.8 %)** | **1,043 (42.5 %)** |
 | gain at a matched FDP, for reference | +13.7 % | +6.9 % | +1.4 % | +0.5 % |
 
-The last two rows fall together. The flag gains where it reaches precursors that the baseline never
-wrote a row for, and it gains little where the gained precursors were already in the PIN and only
-failed the q cut. So the rule finds evidence, it does not reshuffle it. The losses are the boundary
-moving under a longer list, which is the same effect behind the per-run protein-group drop. These
-counts are at a nominal 1 % q and pooled over the runs, so they locate the gain and they do not
-size it.
+CI-astral, measured later, sits beside them:
+
+| Set | accepted without | accepted with | gained | lost | absent from the baseline PIN | gain at matched FDP |
+|---|---|---|---|---|---|---|
+| CI-astral | 1,238,236 | 1,259,635 | 48,566 | 27,167 | **36,197 (74.5 %)** | +1.8 % |
+
+A high share says the gain is real evidence and not a moved boundary. It does not say how large the
+gain will be: CI-astral and D6 have the same share, 74.5 % and 75.8 %, and gain 1.8 % and 6.9 %. The
+size follows how much the flag adds against what the search already accepted. The losses are the
+boundary moving under a longer list, which is the same effect behind the per-run protein-group drop.
+These counts are at a nominal 1 % q and pooled over the runs, so they locate the gain and they do
+not size it.
 
 This is a peptide-centric net below a spectrum-centric search. A trace-based tool does the same
 thing by construction. Credit OpenSWATH, mProphet and PyProphet for that model, and OpenDIA for the
@@ -154,9 +160,13 @@ parameters.
 
 The Astral row is the one that bounds the claim. Two Orbitrap sets do not agree on the size: the
 Exploris set gains 13.7 % and the Astral set gains 1.8 % at the same depth and the same measured FDP
-(0.92 % in both arms). So the flag is not "worth 10 % on Orbitrap data". It is worth a lot where the
-search leaves precursors unreachable and a little where it does not, which is what the row-level
-work below measures.
+(0.92 % in both arms). So the flag is not "worth 10 % on Orbitrap data".
+
+The size follows the headroom. On CI-astral the flag gains 48,566 precursors at a nominal 1 % q,
+almost as many as the 52,953 it gains on CI-exploris, and it reads as 1.8 % because the Astral
+baseline already accepts 1.24 million against the Exploris 301,168. Read the percentages as "what
+this adds to what the search already found on this data", and expect a few per cent where a search
+already reports a million precursors for each run.
 
 On CI-exploris the arm with the flag reaches the precursor count of DIA-NN 2.7.0 on the same search
 space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the other).

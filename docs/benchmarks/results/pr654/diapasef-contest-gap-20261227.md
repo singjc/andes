@@ -264,10 +264,29 @@ memory. It closes the share of DIA-NN from 95.2 % to 96.9 %.
 
 This refutes a reading that was easy to fall into. CI-exploris gains 13.7 % and is an Orbitrap set,
 so "the keep rule is worth about 10 % on Orbitrap data" was the tempting summary. Two Orbitrap sets
-now disagree by a factor of seven. The instrument is not what predicts the gain. What predicts it is
-whether the search leaves precursors that no row reaches, which the yield table above measures
-directly, and an Astral run at 205,815 precursors for each run already reaches most of what is
-there.
+now disagree by a factor of seven, so the instrument does not predict the gain.
+
+It also refutes my first replacement for that summary. I wrote that what predicts the gain is
+whether the search leaves precursors no row reaches, and the Astral yield run (job 62823735) says
+no: 74.5 % of what the flag gains on CI-astral was absent from the baseline PIN, which is the same
+share as D6's 75.8 %, while the gains are 1.8 % and 6.9 %. The unreachable share says the gain is
+real evidence. It does not say how big the gain will be.
+
+What tracks the size is headroom, how much the flag adds against what the search already accepted:
+
+| Set | accepted at 1 % q | gained | gained as a share of the baseline | lost for each gained | net share | gain at matched FDP |
+|---|---|---|---|---|---|---|
+| CI-exploris | 301,168 | 52,953 | **17.6 %** | 0.19 | +14.2 % | +13.7 % |
+| D6 | 88,489 | 7,655 | 8.7 % | 0.58 | +3.7 % | +6.9 % |
+| CI-astral | 1,238,236 | 48,566 | 3.9 % | 0.56 | +1.7 % | +1.8 % |
+| D1 | 220,861 | 7,790 | 3.5 % | 0.64 | +1.3 % | +1.4 % |
+| D8a | 76,944 | 2,456 | 3.2 % | 0.80 | +0.6 % | +0.5 % |
+
+CI-astral gains 48,566 precursors, almost as many as CI-exploris gains, and it is 1.8 % rather than
+13.7 % because the baseline already accepts 1.24 million. CI-exploris is also the one set where the
+flag loses few of its own rows to the moving boundary, 0.19 lost for each gained against 0.56 to
+0.80 elsewhere. So the honest statement is that the flag adds a similar kind of evidence everywhere
+and a similar amount of it, and the percentage depends on what the search had already found.
 
 ## The lever that follows: keep each peptidoform's best row
 
