@@ -1330,6 +1330,17 @@ The third point needs the peak width itself, which job 63021407 measures. If poi
 slices plateaus, then the controlling width is nearer 0.10 and D6 at four slices is already
 over-sliced, which would refute the ordering above.
 
+## A number not to quote: PSMs at nominal q rise with the slice count by construction
+
+While the eight-slice arms ran, the first three finished runs reported 791,585, 954,263 and 941,155
+PSMs at nominal q <= 0.01 against 598,211, 596,410 and 609,691 for the same runs at four slices.
+That is +32 % to +60 % and it is **not** a gain. A slice is searched as its own spectrum, so one
+precursor can win a PSM in several overlapping slices of the same window, and the PSM count rises
+with the slice count whether or not any new peptide is found. The graded number comes after
+`andes quant finalize`, which works at the precursor level across runs, and is read at matched
+paired entrapment FDP. The nominal count is recorded here only so it is not mistaken for a result
+later.
+
 ## A mistake worth recording: I ran the sweep I criticised
 
 The depth pull-request draft criticises the earlier `428aae69` for mixing a one-line pool fix with a
