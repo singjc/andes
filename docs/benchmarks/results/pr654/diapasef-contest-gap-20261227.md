@@ -1245,6 +1245,23 @@ The cut also sits high on the vote distribution, at 18.66 matched ions against t
 everything down to half the best vote, far below where the cut already sits. That is a third reason
 that flag behaved as it did, beside its cap and its arbitrary ratio.
 
+#### Confirmed at the depth the proposal uses
+
+The k300 arm of job 63014298 logged nothing, and the reason was a fault of my own: the report sat
+after an early return that a deep pool takes for most spectra, so the counter stepped over its
+200,000-spectrum interval and never printed. With the report moved to the first line of the record
+(`0c0454f8`), job 63032038 gives the same answer at depth 300:
+
+| depth | spectra at the depth | cuts inside a tie | ties as a share of the discards | vote at the cut | best vote |
+|---|---|---|---|---|---|
+| 100 | 99.8 % | 99.0 % | 0.1 % | 18.66 | 23.21 |
+| 300 | **99.2 %** | 99.7 % | **0.1 %** | 17.60 | 23.20 |
+
+At a depth of 300 the index still returns more than 300 candidates for 99.2 % of spectra, so the cut
+binds almost everywhere at either depth, and ties are 0.1 % of the discards at both. A rule that keeps
+the ties cannot replace the flag at the depth the proposal uses either, which is why the fair vote,
+not a tie rule, is the thing being measured against it.
+
 ### Measured: the N multiplier lands in the retained PSM pool, not in the spectra
 
 Every arm's `/usr/bin/time -v` peak resident size, read together, says where slicing spends memory.
