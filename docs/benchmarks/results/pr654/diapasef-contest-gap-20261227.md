@@ -1427,6 +1427,33 @@ that row is not a matched comparison and is shown only for completeness.
 Cost: 2,738 s against 2,613 s of wall time (+4.8 %), 99.6 GB against 96.6 GB of peak resident size
 (+3.1 %), the same 0.52 CPU efficiency. That is far below the depth flag's 1.5x wall and 1.8x memory.
 
+### Refuted: the fair vote cannot replace the depth flag, and the two overlap
+
+This was the test that mattered, and it says no. D8a, eight slices, one run, all four combinations on
+one binary (jobs 63018656, 63018657, 63020150 and 63018658):
+
+| arm | wall | peak RSS | alpha 0.005: N (FDP) | alpha 0.01: N (FDP) |
+|---|---|---|---|---|
+| raw count, default depth | 2,613 s | 96.6 GB | 66,681 (0.00439) | 69,648 (0.00827) |
+| matched share, default depth | 2,738 s | 99.6 GB | 69,152 (0.00424) | 72,208 (0.00900) |
+| raw count, depth 300 | 3,928 s | 177.3 GB | **73,921** (0.00514) | 77,075 (0.00942) |
+| matched share, depth 300 | 4,010 s | 176.5 GB | **74,762** (0.00476) | 78,242 (0.00991) |
+
+The depth flag is worth +10.9 % at alpha 0.005 and the fair vote +3.7 %. The fair vote at the default
+depth reaches 69,152 where the depth flag alone reaches 73,921, so it recovers about a third of what
+the deeper pool recovers. **My hypothesis, that fixing the ranking would make the depth flag
+unnecessary, is refuted.** The flag keeps its reason to exist.
+
+The two also overlap rather than add. On top of depth 300 the fair vote is worth +1.1 %, against
++3.7 % at the default depth. That is what should be expected once stated plainly: a deeper pool
+already reaches many of the short peptides the unfair ranking pushed below the cut, so fixing the
+ranking has less left to find. Both changes attack the same loss from different ends.
+
+What the table does say for the fair vote is that it is cheap. The depth flag costs +50 % wall time
+and +84 % memory for its +10.9 %; the fair vote costs +4.8 % and +3.1 % for its +3.7 %, and adds
++1.1 % at no extra cost even where the depth flag is already in force, at a lower measured FDP
+(0.00476 against 0.00514). It is a better ratio, not a replacement.
+
 ### D6 replicates the direction, with one run of four against it
 
 D6, four runs, eight slices, default depth, the same pair of arms (jobs 63018659 and 63018660):

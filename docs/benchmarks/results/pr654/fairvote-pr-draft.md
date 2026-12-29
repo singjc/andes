@@ -64,13 +64,29 @@ commit and these numbers will be replaced by theirs.
 
 ## What is still open
 
-1. **Can this replace the depth flag?** If the matched share at the default depth reaches what the raw
-   count reaches at depth 300, then `--fragment-index-top-k` has no reason to exist and should not be
-   proposed. The arms at depth 300 are running.
-2. **One set, one seed.** D8a only, decoy seed 42. D6, D1 and CI-diapasef, and a second seed, are
-   needed before this is worth anything beyond a direction.
-3. **Orbitrap control.** Not yet run. The ranking is not diaPASEF-specific, so an Orbitrap set has to
-   show the change does no harm there.
+1. **One set, one seed for the headline.** D8a and D6 at decoy seed 42; a second seed on D8a and an
+   Orbitrap control are running. D1 and CI-diapasef have not been run.
+2. **Run 3 of D6 moves backwards.** At both alphas, with its measured FDP falling furthest at the same
+   time, which is the confound of lining arms up at a nominal alpha instead of a matched FDP. It is
+   reported rather than averaged away.
+
+## Settled: this does not replace the retrieval depth
+
+The reason to build this was the hope that a fair ranking would make `--fragment-index-top-k`
+unnecessary. All four combinations were run on D8a on one binary, and that hope is refuted:
+
+| arm | wall | peak RSS | alpha 0.005: N (FDP) |
+|---|---|---|---|
+| raw count, default depth | 2,613 s | 96.6 GB | 66,681 (0.00439) |
+| matched share, default depth | 2,738 s | 99.6 GB | 69,152 (0.00424) |
+| raw count, depth 300 | 3,928 s | 177.3 GB | 73,921 (0.00514) |
+| matched share, depth 300 | 4,010 s | 176.5 GB | 74,762 (0.00476) |
+
+The fair vote recovers about a third of what the deeper pool recovers, and the two overlap: on top of
+depth 300 it is worth +1.1 % rather than +3.7 %, because a deeper pool already reaches many of the
+short peptides the unfair ranking dropped. What stands is the ratio. The depth flag costs +50 % wall
+and +84 % memory for +10.9 %; this costs +4.8 % and +3.1 % for +3.7 %, and still adds +1.1 % at a
+lower measured FDP where the depth flag is already in force.
 
 ## Destination
 

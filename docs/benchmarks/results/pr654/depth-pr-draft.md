@@ -106,7 +106,7 @@ is worth nothing, and it costs about 1.5 times the wall time and up to 1.8 times
 with timsTOF data can then take that trade knowingly. `--rescore-memory-gb` already has that shape.
 Hidden is right only while the evidence is one decoy seed on most arms.
 
-## Why the depth is needed at all, and what could remove it
+## Why the depth is needed at all, and what was measured against it
 
 The flag exists because the vote cut keeps the candidates with the most matched ions, and a short
 peptide has fewer ions to match. Two rules were measured against the flag, by instrumenting the cut
@@ -117,16 +117,20 @@ tie (99.0 % and 99.7 % of the bound spectra), yet the ties are **0.1 %** of what
 The candidates a deeper pool reaches are strictly weaker on the vote, not level with the last kept
 one. At a depth of 300 the index still returns more candidates than the depth for 99.2 % of spectra.
 
-**A fair vote may be able to.** Ranking the cut by a candidate's matched share of its own possible
-ions, rather than by the raw count, gives 69,152 precursors against 66,681 on D8a at alpha 0.005,
-with the measured paired entrapment FDP *lower* at 0.00424 against 0.00439, for +4.8 % wall time and
-+3.1 % memory. That is the same direction as the depth flag at a small fraction of its cost. Whether
-it reaches, at the default depth, what the raw count reaches at 300 is the arm that decides whether
-this flag should exist at all. If it does, the better change is to fix the vote and leave the depth
-alone.
+**A fair vote helps but does not replace it.** Ranking the cut by a candidate's matched share of its
+own possible ions, rather than by the raw count, gives 69,152 precursors against 66,681 on D8a at
+alpha 0.005, with the measured paired entrapment FDP *lower* at 0.00424 against 0.00439, for +4.8 %
+wall time and +3.1 % memory. The depth flag alone reaches 73,921 on the same run, so the fair vote
+recovers about a third of what the deeper pool recovers. The hypothesis that fixing the ranking would
+make this flag unnecessary was measured on all four combinations and refuted.
 
-This section is in the draft because a reviewer should see the alternative that is being measured
-against the flag, and not only the flag.
+The two overlap rather than add: on top of depth 300 the fair vote is worth +1.1 %, against +3.7 % at
+the default depth, because a deeper pool already reaches many of the short peptides the unfair
+ranking pushed below the cut. Both attack the same loss from different ends, and the depth flag
+reaches further.
+
+This section is in the draft because a reviewer should see the alternative that was measured against
+the flag, and the result of that measurement, not only the flag.
 
 ## State of the evidence
 
