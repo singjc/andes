@@ -20,7 +20,9 @@ flag `main` does not have. Two routes:
    at depth 100 the two diaPASEF sets give +2.6 % (D8a) and +2.8 % (D6), so the large diaPASEF
    gains in the table below need the depth flag with them.
    The rebase is pushed as `exp/dia-peptide-keep-main` (`ccb8fcee`). It merges into `main` at
-   `232dd79a` with no conflict. The slot build checks it the way CI does (job 62496123, slot `pkm`,
+   `f196dc33`, today's head, with no conflict, checked with `git merge-tree`; it also merged
+   cleanly into the earlier `232dd79a`. The slot build checks it the way CI does (job 62496123,
+   slot `pkm`,
    binary sha `5553335654d28657...`, taken at the parent commit `4b295b39`): build with no
    warnings, clippy clean with the benchmark features and with the default ones, 382 `input` tests
    and 1,399 `andes` tests passed, 0 failed. The standalone route needs no further code work.
