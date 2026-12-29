@@ -15,10 +15,22 @@ SLOT=${1:?slot}
 COMMIT=${2:?commit}
 FLAG=${3:-}
 B=/nfs/research/juan/singj/pr654/$SLOT.bundle
-[ -d "$XR/target/$SLOT" ] || cp -a "$XR/target/main703b" "$XR/target/$SLOT"
+WARM=${WARM:-retr}
+[ -d "$XR/target/$SLOT" ] || cp -a "$XR/target/$WARM" "$XR/target/$SLOT"
 bash "$XR/tools/build.sh" "$SLOT" "$COMMIT" "$B" || exit 1
 sha256sum "$XR/bin/$SLOT/andes"
-[ -z "$FLAG" ] || "$XR/bin/$SLOT/andes" --help-all 2>&1 | grep -i -- "$FLAG" || echo "FLAG $FLAG MISSING FROM HELP"
+# A flag with hide = true is absent from --help-all by design, which the earlier check read as
+# missing. Ask the parser instead: clap reports an unexpected argument for a flag that is not
+# there, and asks for a value for one that is.
+if [ -n "$FLAG" ]; then
+  if "$XR/bin/$SLOT/andes" --help-all 2>&1 | grep -qi -- "$FLAG"; then
+    echo "FLAG $FLAG visible in --help-all"
+  elif "$XR/bin/$SLOT/andes" "--$FLAG" 2>&1 | grep -qi "unexpected argument"; then
+    echo "FLAG $FLAG MISSING FROM THE BINARY"
+  else
+    echo "FLAG $FLAG present and hidden"
+  fi
+fi
 cd "$XR/slot/$SLOT" || exit 1
 BENCH=/hps/nobackup/juan/pride/reanalysis/andes-training/bench-2026-10
 export RUSTUP_HOME=$BENCH/env/rustup CARGO_HOME=$BENCH/env/cargo PATH=$BENCH/env/cargo/bin:$PATH
@@ -37,3 +49,7 @@ for p in input andes; do
   grep "^test result" "$XR/logs/test_${SLOT}_$p.out" | awk '{p+=$4; f+=$6} END {print "  passed", p, "failed", f}'
   grep -E "^test .* FAILED|panicked" "$XR/logs/test_${SLOT}_$p.out" | head -10
 done
+# The last grep finds nothing when every test passes, which exits 1 and told Slurm the build had
+# failed: an --dependency=afterok job behind a green build was never released. The per-step rc lines
+# above are what to read, so the job itself always ends clean.
+exit 0
