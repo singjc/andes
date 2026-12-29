@@ -1709,3 +1709,34 @@ far a confident identification is from its predicted 1/K0, job 62304607) and
 `/nfs/research/juan/singj/pr654`, with copies in
 `docs/benchmarks/results/pr654/scripts/`. They key peptides the same way as the other `d8a_*`
 scripts and fail loudly when the keys do not match DIA-NN.
+
+## The shared fileset filled, and five arms died on it
+
+At about 19:00 on 29 Dec the GPFS fileset behind `/nfs/research/juan/singj` reached 100 % with
+277 GB free of 200 TB, and every search still running failed with `Disk quota exceeded (os error
+122)`. The arms lost are:
+
+| job | arm | what it was for |
+|---|---|---|
+| 62999433 | `retr-ms8-k300` on CI-diapasef | eight slices with depth 300, 5 of 6 runs done |
+| 62999438 | `pkeep-ms8-q1-k300` on CI-diapasef | the same with the keep, 5 of 6 runs done |
+| 63035535 | `retr-ms1-x1496-k300` on CI-diapasef | the equal-cost slice-width arm, 128 against 128 |
+| 63038173 | one of the two Orbitrap controls | the fair vote off diaPASEF |
+| 63089068 | `kod2-ms8-q1` on D6 | the clean depth-by-keep pair from one binary |
+| 63088094 | `vnorm2-ms4-v1` on D8a | the missing cell of the slice dose-response |
+
+This is not an andes fault and not a fault in any arm's design. It is also not mine to clear alone:
+this work holds 9.7 TB of the 200 TB, about 5 %, on a fileset shared across the group, so deleting
+only my own outputs would not refill it. The one directory I did remove is `r96/vnorm2-ms4-v1`,
+55 GB, the arm that had just died with no graded output of its own.
+
+What this costs, stated plainly: the eight-slice CI-diapasef pair was four and a half hours in and is
+the arm that would have told us whether the depth and keep gains survive at eight slices on the
+weakest set. The slice-width arm was the fairer of the two tests of that flag, though the D8a arm and
+the window-density measurement already answer it. The clean D6 keep pair is a half-hour arm and is
+the cheapest to repeat.
+
+No further arms will be submitted until there is room, because a submitted arm now burns 96 CPUs for
+an hour and then fails in the same way. The three gradings that were chained behind these jobs will
+report the arms as incomplete rather than grade a partial set, which is the behaviour the scripts
+were given for exactly this case.
