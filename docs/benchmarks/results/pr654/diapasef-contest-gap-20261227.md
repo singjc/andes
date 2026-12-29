@@ -337,6 +337,36 @@ a lower bound. The first version of this script kept andes's flanking residues (
 the key and matched 7 precursors out of 94,885, which is how the mistake was caught; an impossible
 number is cheaper to notice than a plausible one.
 
+### The 38 % is an unsliced arm, and MBR does not explain the rest
+
+Two cautions belong beside the "a third of DIA-NN" figure, because both change what it means.
+
+First, the arms on this page are `ms1`, one mobility slice. The mobility sweep in the README
+measured the same set at eight slices and got 64,677 precursors for each run at a nominal 1 % q
+(FDP 0.93 %), against 27,909 at one slice. At a matched paired FDP that arm is 69 % of DIA-NN, not
+37.6 %. So most of the distance this page reports is a harness choice and not a limit of the search.
+The depth and the keep flag have never been measured on top of eight slices on this set: eight
+slices already needs 247 GB at depth 100, and depth 300 raises the pool, so the arm would risk the
+400 GB bound that already stops sixteen slices.
+
+At equal slicing the order of the two hardest sets reverses. At eight slices CI-diapasef is 69 % of
+DIA-NN and D8a is 61 %, so D8a is the harder of the two, and CI-diapasef only reads worse here
+because its arms are unsliced.
+
+Second, a plausible explanation was wrong. andes searches each run alone, with no match between
+runs, while the DIA-NN count comes from its final report, which is the second pass. Job 62884228
+reads both reports:
+
+| Set | DIA-NN first pass, prec/run median | DIA-NN final, prec/run median | What the second pass adds |
+|---|---|---|---|
+| CI-diapasef | 85,939 | 89,716 | +4.4 % |
+| D1 | 86,560 | 85,141 | -1.6 % |
+| CI-exploris | 56,388 | 54,252 | -3.8 % |
+
+So DIA-NN's first pass already holds nearly the whole count on this set. Match between runs is not
+where the gap comes from, and the guess that it was is refuted. D6's medians move by more, but its
+four runs are four different loads from 0.75 to 15 ng, so a median over them is not one quantity.
+
 ## The lever that follows: keep each peptidoform's best row
 
 Branch `exp/dia-peptide-keep` (commit `f946d28e`) added a hidden `--dia-keep-per-peptide K`, since
