@@ -25,7 +25,7 @@ use crate::timstof::ms1::{
 };
 use crate::timstof::ms2::{
     has_table, ms2_peaks, push_scans, read_dia_windows, read_frame_rows, read_pasef_precursors,
-    slice_dia_windows, FrameRow, PasefPrecursor,
+    slice_dia_windows, slice_dia_windows_by_width, FrameRow, PasefPrecursor,
 };
 use crate::timstof::mzcal::{frame_temperatures, read_tdf_mz_models, TdfMzModel, TdfMzModels};
 use crate::{Ms1Link, Spectrum};
@@ -845,6 +845,15 @@ impl TimsTofReader {
     pub fn with_dia_mobility_slices(mut self, n: usize) -> Self {
         let p = std::mem::take(&mut self.ms2.precursors);
         self.ms2.precursors = slice_dia_windows(p, n);
+        self
+    }
+
+    /// Each DIA window split into mobility slices of about `width` 1/K0, so every window's slice
+    /// count comes from its own mobility span. Replaces any count from
+    /// [`Self::with_dia_mobility_slices`] when `width` is positive.
+    pub fn with_dia_mobility_slice_width(mut self, width: f64) -> Self {
+        let p = std::mem::take(&mut self.ms2.precursors);
+        self.ms2.precursors = slice_dia_windows_by_width(p, width, &self.ms2.im);
         self
     }
 

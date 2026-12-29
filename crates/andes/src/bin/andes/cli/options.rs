@@ -401,6 +401,16 @@ pub(crate) struct SearchArgs {
           help_heading = H_MODES)]
     pub(crate) dia_mobility_slices: usize,
 
+    /// diaPASEF (.d) only: split each isolation window into mobility slices of about W 1/K0
+    ///
+    /// A count shared by every window cannot fit every run, because a window's mobility span
+    /// differs between methods: the span of the benchmark sets measured here covers a threefold
+    /// range. This asks for a slice width in 1/K0 instead, and each window takes the count its own
+    /// span needs. A window with too few TIMS scans for that count stays whole. Replaces
+    /// --dia-mobility-slices.
+    #[arg(long, value_name = "W", hide = true, help_heading = H_MODES)]
+    pub(crate) dia_mobility_slice_width: Option<f64>,
+
     /// --dia MS1 gate: ppm tolerance for a candidate's monoisotopic peak in the survey scans
     ///
     /// A DIA candidate is scored only when its monoisotopic m/z has an MS1 peak within this

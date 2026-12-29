@@ -185,13 +185,61 @@ pub(crate) fn read_dia_windows(
 }
 
 pub(crate) fn slice_dia_windows(precursors: Vec<PasefPrecursor>, n: usize) -> Vec<PasefPrecursor> {
-    if n <= 1 || !precursors.iter().all(|p| p.dia) {
+    if n <= 1 {
         return precursors;
     }
-    let mut out = Vec::with_capacity(precursors.len() * n);
+    slice_dia_windows_with(precursors, |_| n)
+}
+
+/// How many mobility slices a window that spans `span` 1/K0 needs for each slice to span about
+/// `width` 1/K0. A slice spans two N+1ths of its window, so N slices of `width` cover a window of
+/// `span` when N is twice `span` over `width`, less one. At least one slice.
+pub(crate) fn slices_for_span(span: f64, width: f64) -> usize {
+    if !span.is_finite() || !width.is_finite() || span <= 0.0 || width <= 0.0 {
+        return 1;
+    }
+    let n = (2.0 * span / width).round() - 1.0;
+    if n < 1.0 {
+        return 1;
+    }
+    n as usize
+}
+
+/// Each DIA window split into slices of about `width` 1/K0, so a window's slice count comes from
+/// its own mobility span rather than from one count shared by every window and every run. The
+/// span is read from the frame's own TIMS mobility calibration. A window with too few TIMS scans
+/// for its count stays whole, which bounds the count by the instrument's scan granularity.
+pub(crate) fn slice_dia_windows_by_width(
+    precursors: Vec<PasefPrecursor>,
+    width: f64,
+    im: &super::imcal::TimsImModels,
+) -> Vec<PasefPrecursor> {
+    if !width.is_finite() || width <= 0.0 {
+        return precursors;
+    }
+    slice_dia_windows_with(precursors, |p| {
+        let Some(s) = p.selections.first() else {
+            return 1;
+        };
+        let model = im.for_frame(s.frame_id);
+        let lo = model.convert(s.scan_begin as f64);
+        let hi = model.convert(s.scan_end as f64);
+        slices_for_span((hi - lo).abs(), width)
+    })
+}
+
+fn slice_dia_windows_with(
+    precursors: Vec<PasefPrecursor>,
+    n_for: impl Fn(&PasefPrecursor) -> usize,
+) -> Vec<PasefPrecursor> {
+    if !precursors.iter().all(|p| p.dia) {
+        return precursors;
+    }
+    let mut out = Vec::with_capacity(precursors.len());
     for p in precursors {
+        let n = n_for(&p);
         let parts = match p.selections.as_slice() {
-            [s] => mobility_slices(s.scan_begin, s.scan_end, n),
+            [s] if n > 1 => mobility_slices(s.scan_begin, s.scan_end, n),
             _ => Vec::new(),
         };
         if parts.len() < 2 {
@@ -472,6 +520,34 @@ mod tests {
         assert_eq!(w[1].collision_energy, 40.0);
         let ids: Vec<usize> = w.iter().map(|p| p.id).collect();
         assert_eq!(ids, vec![1, 2, 3, 4, 5]);
+    }
+
+    #[test]
+    fn a_slice_count_from_a_width_gives_slices_of_that_width() {
+        // A slice spans two N+1ths of its window, so the count a width asks for puts the slice
+        // width back at the width that was asked for.
+        for (span, width) in [(0.3741, 0.05), (0.1261, 0.05), (0.3071, 0.02), (1.0, 0.1)] {
+            let n = slices_for_span(span, width);
+            let slice = 2.0 * span / (n as f64 + 1.0);
+            assert!(
+                (slice - width).abs() < width * 0.1,
+                "span {span} width {width} gave {n} slices of {slice}"
+            );
+        }
+        // A window narrower than one slice stays whole, and so does a span or width that is not a
+        // usable number.
+        assert_eq!(slices_for_span(0.02, 0.05), 1);
+        assert_eq!(slices_for_span(0.0, 0.05), 1);
+        assert_eq!(slices_for_span(0.3, 0.0), 1);
+        assert_eq!(slices_for_span(f64::NAN, 0.05), 1);
+        assert_eq!(slices_for_span(0.3, f64::INFINITY), 1);
+        // The threefold span range of the benchmark sets gives three different counts at one width,
+        // which is what one global count cannot do.
+        let counts: Vec<usize> = [0.1261, 0.3071, 0.3741]
+            .iter()
+            .map(|&s| slices_for_span(s, 0.05))
+            .collect();
+        assert_eq!(counts, vec![4, 11, 14]);
     }
 
     #[test]
