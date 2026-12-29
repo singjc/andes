@@ -161,6 +161,32 @@ that +7.3 % is not an FDP-matched comparison and should be read as an upper boun
 fourteen the FDP falls, so those two are clean. The four-slice row is also the only one where memory
 rises meaningfully, 79.9 to 88.2 GB, against a point or less at the other two counts.
 
+### The rescorer's own weights say the same thing
+
+The argument for this change is that the raw-count vote over-selects long peptides. That can be read
+out of the rescorer instead of argued, because it writes its fitted weights to
+`*.percolator.weights.txt`. If the vote hands the rescorer a candidate set biased towards length, the
+fitted length weight has to subtract length back out. Mean normalised weight of `p1_peplen` over the
+three cross-validation bins, first run of each D8a arm:
+
+| slices | raw count | matched share | shift |
+|---|---|---|---|
+| 4 | **-0.302** | -0.193 | +0.109 |
+| 8 | **-0.094** | **+0.030** | +0.124 |
+| 14 | **-0.014** | **+0.031** | +0.045 |
+
+Every raw-count arm gives length a negative weight, and the fair vote raises it in all three pairs,
+to a positive weight at eight and fourteen slices. The rescorer stops paying to undo the nomination
+bias, which is the mechanism this change claims, measured from the fitted model rather than asserted.
+
+The two readouts also agree on the dose. The raw-count correction shrinks as the slices get thinner,
+-0.302 to -0.094 to -0.014, because thinner slices reduce the same bias by holding fewer candidates
+per vote; and the identification gain shrinks over the same three counts, 7.3 to 3.7 to 3.0 %. Two
+independent measurements pointing the same way is better evidence for the mechanism than either alone.
+
+Three limits on this table: one run of each arm, one dataset, and the weights are small in absolute
+terms next to the leading features. It supports the direction and the ordering, not a size.
+
 ## Destination
 
 If the gain holds across sets and seeds, this should become the behaviour and the flag should go,
