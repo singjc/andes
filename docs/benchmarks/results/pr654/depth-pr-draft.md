@@ -136,10 +136,11 @@ one. At a depth of 300 the index still returns more candidates than the depth fo
 
 **A fair vote helps but does not replace it.** Ranking the cut by a candidate's matched share of its
 own possible ions, rather than by the raw count, gives 69,152 precursors against 66,681 on D8a at
-alpha 0.005, with the measured paired entrapment FDP *lower* at 0.00424 against 0.00439, for +4.8 %
-wall time and +3.1 % memory. The depth flag alone reaches 73,921 on the same run, so the fair vote
-recovers about a third of what the deeper pool recovers. The hypothesis that fixing the ranking would
-make this flag unnecessary was measured on all four combinations and refuted.
+alpha 0.005, with the measured paired entrapment FDP *lower* at 0.00424 against 0.00439, for 5 to
+13 % more wall time and 3 to 5 % more memory across the arms measured. The depth flag alone reaches
+73,921 on the same run, so the fair vote recovers about a third of what the deeper pool recovers. The
+hypothesis that fixing the ranking would make this flag unnecessary was measured on all four
+combinations and refuted.
 
 The two overlap rather than add: on top of depth 300 the fair vote is worth +1.1 %, against +3.7 % at
 the default depth, because a deeper pool already reaches many of the short peptides the unfair
@@ -148,6 +149,32 @@ reaches further.
 
 This section is in the draft because a reviewer should see the alternative that was measured against
 the flag, and the result of that measurement, not only the flag.
+
+## How the deeper pool pays, read from the rescorer's own weights
+
+The rescorer writes its fitted weights to `*.percolator.weights.txt` next to every run. Summing the
+absolute normalised weight by feature block, over the three cross-validation bins, on the first run of
+each arm:
+
+| set | arm | pass 1 | pass 2 | cross-run `dia_jf` |
+|---|---|---|---|---|
+| CI-diapasef | no depth flag | 55.9 % | 32.2 % | **3.7 %** |
+| CI-diapasef | depth 300, one slice | 45.5 % | 27.8 % | **19.3 %** |
+| CI-diapasef | depth 300, four slices | 50.7 % | 17.9 % | **26.9 %** |
+| CI-exploris | no depth flag | 53.9 % | 35.3 % | **2.3 %** |
+| CI-exploris | depth 300 | 54.5 % | 21.4 % | **17.7 %** |
+| D1 | no depth flag | 58.1 % | 30.5 % | **3.9 %** |
+| D1 | depth 300 | 54.1 % | 25.3 % | **12.5 %** |
+
+Without the flag the cross-run block holds 2 to 4 % of the weight on all three sets. With it, 12 to
+27 %. The deeper pool does not only add candidates; it gives cross-run transfer enough agreeing
+candidates for the rescorer to lean on it, and the weight moves there from pass 2.
+
+That also explains the instrument split reported above. On the single-run D8a set the cross-run block
+is exactly 0.0 % of the weight and pass 1 takes 67 to 77 %, because there is no second run to borrow
+from, and D8a is where the gain comes from slicing instead. Read this as the mechanism's direction,
+not its size: a weight share is a statement about what the fitted model leans on, not a contribution
+to any one identification, and each row is one run of one arm.
 
 ## State of the evidence
 
