@@ -137,9 +137,29 @@ and +21.9 % more wall time. There is no plateau at fourteen to report.
 Three limits. The slice count is itself a fitted number, which is the argument for
 `--dia-mobility-slice-width`: fourteen is right for D8a's windows and means nothing on another
 method. Slices are a diaPASEF-only lever, while the depth flag at least applies to any instrument.
-And these are single-seed arms, where the eight-slice pair has two seeds. The 4-slice fair-vote cell
-was missing from the dose grading and is running as job 63088094, with grading chained behind it, so
-the table will read as a full 2x3.
+And these are single-seed arms, where the eight-slice pair has two seeds.
+
+### The fair vote's gain shrinks as the slices get thinner
+
+The missing four-slice cell landed (job 63109247, graded by 63109274), so the dose-response is a
+full 2x3 on one binary at alpha 0.005 and matched paired FDP:
+
+| slices | raw count, N (FDP) | matched share, N (FDP) | change | wall, raw to fair | RSS, raw to fair |
+|---|---|---|---|---|---|
+| 4 | 52,921 (0.00488) | 56,785 (0.00528) | **+7.3 %** | 2,224 to 2,344 s | 79.9 to 88.2 GB |
+| 8 | 66,681 (0.00439) | 69,152 (0.00424) | **+3.7 %** | 2,512 to 2,738 s | 96.6 to 97.8 GB |
+| 14 | 73,204 (0.00529) | 75,366 (0.00444) | **+3.0 %** | 3,063 to 3,311 s | 128.9 to 128.7 GB |
+
+The gain falls as the slice count rises, 7.3 to 3.7 to 3.0 %, which no pair of arms could have shown.
+That is the behaviour the mechanism predicts: the fair vote corrects a length bias in the vote cut,
+and a thinner slice holds fewer candidates, so the cut binds less often and there is less bias left
+to correct. It also sets a boundary on the flag's value. On a set already sliced thin, the fair vote
+is worth about 3 %, not the 7 % a coarse arm suggests.
+
+One row needs a caveat the others do not. At four slices the FDP **rises**, 0.00488 to 0.00528, so
+that +7.3 % is not an FDP-matched comparison and should be read as an upper bound; at eight and
+fourteen the FDP falls, so those two are clean. The four-slice row is also the only one where memory
+rises meaningfully, 79.9 to 88.2 GB, against a point or less at the other two counts.
 
 ## Destination
 

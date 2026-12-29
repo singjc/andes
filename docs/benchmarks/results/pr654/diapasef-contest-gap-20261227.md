@@ -480,6 +480,46 @@ a row scoring beyond q = 0.1, where the row andes wrote is most likely not the e
 That last quarter is the real target, and neither a deeper pool nor a finer slice nor a fairer vote
 touches it.
 
+#### What that quarter looks like, and the prediction it refutes
+
+`scripts/rejfeat.sbatch` (job 63121896) compares the merged-PIN features of the rows andes accepts
+against the rows it leaves beyond q = 0.1, DIA-NN sequences only, from one run of `retr-ms4-k300`:
+155,200 accepted rows against 55,561 far rows. Ranked by the difference of medians in pooled
+standard deviations:
+
+| feature | accepted median | far median | difference in pooled sd |
+|---|---|---|---|
+| `p2_lone_gap` | 0 | -0.577 | **0.92** |
+| `p2_any6` | 1 | 0.833 | **0.79** |
+| `pep_len` | **16** | **13** | **0.71** |
+| `p2_ms1_ppm` | 2.53 | 3.53 | 0.61 |
+| `p2_rterr` | 0.193 | 0.366 | 0.60 |
+| `p2_shared` | 0 | 0.125 | 0.52 |
+| `p2_ms1_off` | 8 | 12 | 0.48 |
+| `p2_angle` | 0.642 | 0.531 | 0.46 |
+| `p2_gap` | -2.92 | -5.04 | 0.44 |
+| `xr_max` | 1.86 | 0.099 | 0.32 |
+
+The prediction written in the script was that the **gate** features would separate most, because a
+row at the wrong elution point can still match ions by chance, and that the ion counts would separate
+less. **That is wrong.** The two strongest separators are fragment-evidence features, and the MS1
+mass error and retention-time error come fourth and fifth. The named alternative is what happened:
+these rows are mostly in the right place and simply carry weaker evidence.
+
+The third row is the one to take forward. **The far group's median peptide is 13 residues against 16
+for the accepted group**, a 0.71 sd gap, so the length bias that motivated the fair vote is still
+there after the vote cut, in the rows the rescorer sees. The fair vote fixes the bias in the cut; it
+does not give a short peptide more evidence to be judged on. `xr_max` says the same thing from
+another side: the far rows have almost no cross-run support, 0.099 against 1.86, so whatever is weak
+about them is weak in every run and not a one-run accident.
+
+So the honest direction for the remaining quarter is **more evidence for short peptides**, not better
+ranking of the evidence already there: MS1 isotope and mobility agreement, which these rows do carry
+(`p2_ms1_ppm`, `p2_ms1_off`) but at a quality that does not separate them, rather than another
+reweighting of the same fragment counts. Two cautions on this table: the medians are over every row
+of those sequences rather than each sequence's best row, and one run of six is read, so the ordering
+is what this supports and not the exact gaps.
+
 Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
 counts as written if any PIN row carries it, including a row from the wrong scan while the true
 precursor was never nominated. The key here is the bare sequence without charge, because the older
