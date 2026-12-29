@@ -66,7 +66,13 @@ pub mod votecut {
 
     /// Records one spectrum's cut. `sel` is the candidate list before the depth cut.
     pub(crate) fn record(sel: &[(u32, u16, f32)], top_k: usize) {
-        SPECTRA.fetch_add(1, Relaxed);
+        // Logged from here so the diagnostic needs no plumbing through the search; the branch is
+        // thrown away after the measurement. The count is read before the early return below,
+        // because at a deeper pool most spectra do not reach the depth, and a report placed after
+        // the return can step over its own interval and never print.
+        if SPECTRA.fetch_add(1, Relaxed).is_multiple_of(200_000) {
+            log::info!(target: "votecut", "{}", report());
+        }
         if sel.len() <= top_k || top_k == 0 {
             return;
         }
@@ -83,11 +89,6 @@ pub mod votecut {
         }
         CUT_VOTE_SUM.fetch_add(u64::from(cut), Relaxed);
         BEST_VOTE_SUM.fetch_add(u64::from(votes[0]), Relaxed);
-        // Logged from here so the diagnostic needs no plumbing through the search; the branch is
-        // thrown away after the measurement.
-        if SPECTRA.load(Relaxed).is_multiple_of(200_000) {
-            log::info!(target: "votecut", "{}", report());
-        }
     }
 
     /// One line for the run's log.
