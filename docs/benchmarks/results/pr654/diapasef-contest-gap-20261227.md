@@ -427,6 +427,51 @@ precursor counts at matched FDP, not on this split. `scripts/rejsplit.sbatch` (j
 the three-way split for every arm from the rescored tables alone, where no choice of PIN file can
 bias it and the three columns sum to the whole set by construction.
 
+#### The split done right, and three of the conclusions above do not survive it
+
+Job 63113407, every arm whose six rescored tables are complete, keyed the same way:
+
+| Arm | accepts | scored and rejected | of those, within q 0.05 | never scored |
+|---|---|---|---|---|
+| baseline, 1 slice | 28,501 (34.3 %) | 40,464 (48.7 %) | 4,119 (5.0 %) | 14,186 (17.1 %) |
+| 4 slices | 44,826 (53.9 %) | 30,940 (37.2 %) | 4,486 (5.4 %) | 7,385 (8.9 %) |
+| 8 slices | 53,663 (64.5 %) | 25,442 (30.6 %) | 4,305 (5.2 %) | 4,046 (4.9 %) |
+| depth 300, 1 slice | 35,767 (43.0 %) | 42,349 (50.9 %) | 4,866 (5.9 %) | 5,035 (6.1 %) |
+| depth 300, 4 slices | 51,932 (62.5 %) | 28,937 (34.8 %) | 4,825 (5.8 %) | 2,282 (2.7 %) |
+| depth 300 plus keep, 1 slice | 36,390 (43.8 %) | 41,726 (50.2 %) | 5,072 (6.1 %) | 5,035 (6.1 %) |
+| depth 300 plus keep, 4 slices | 52,561 (63.2 %) | 28,308 (34.0 %) | 4,957 (6.0 %) | 2,282 (2.7 %) |
+
+The prediction in the script was half right. The never-scored column is far smaller than the
+never-written column it replaces, 17.1 against 44.2 at one slice, but it is not single digits there
+as predicted, and it does still fall steeply with slice count, which was the stated alternative.
+
+Three statements made above from the broken instrument are now withdrawn:
+
+- **"Slicing is a nomination fix and nothing else" is wrong.** The rejected column falls with slice
+  count too, 48.7 to 37.2 to 30.6 %, where the broken split showed it flat at about 26 %. Slicing
+  improves both columns, which makes sense: a thinner slice both reaches candidates it had missed
+  and gives every candidate a cleaner spectrum to be scored against.
+- **"The depth flag is not a nomination fix on this set" is backwards.** At one slice it takes the
+  never-scored share from 17.1 % to 6.1 %, nearly two thirds of it, while the rejected share moves
+  the wrong way, 48.7 to 50.9 %. The depth flag reaches candidates that had no scored row at all.
+  The earlier reading said the opposite, and it said so because the per-run PIN it measured does not
+  contain the rows the depth flag adds.
+- **"The keep converts nomination losses into ranking losses wholesale" is an artefact of the file.**
+  In this split the keep barely moves anything: never-scored is identical to the no-keep arm at both
+  slice counts, 6.1 % and 2.7 %, and the accepted share moves under a point. The dramatic 43 % to
+  4.5 % swing came from measuring the per-run PIN, which is exactly the file the keep rule writes
+  more rows into, so the instrument was measuring the flag's input rather than its effect.
+
+What the corrected table says instead, and it is a cleaner result than any of the three it replaces:
+**the recoverable ranking headroom is a near-constant 5 to 6 % of DIA-NN's sequences in every arm.**
+Not one flag, and not slicing from one to eight, moves the sequences that sit within five times the
+q cut by more than a point. Everything each lever buys comes from the other two columns. So after
+eight slices the shape of the remaining gap on CI-diapasef is 64.5 % accepted, 4.9 % with no scored
+row, about 5 % close enough to the cut that better ranking could take them, and about 25 % that have
+a row scoring beyond q = 0.1, where the row andes wrote is most likely not the event DIA-NN reported.
+That last quarter is the real target, and neither a deeper pool nor a finer slice nor a fairer vote
+touches it.
+
 Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
 counts as written if any PIN row carries it, including a row from the wrong scan while the true
 precursor was never nominated. The key here is the bare sequence without charge, because the older
