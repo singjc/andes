@@ -533,8 +533,45 @@ mProphet lineage handles with explicit interference scoring.
 
 Two cautions on this table: the medians are over every row of those sequences rather than each
 sequence's best row, and one run of six is read, so the ordering is what this supports and not the
-exact gaps. The length result wants its own test, because length and matched ion count are
-mechanically linked, and that is job 63124147.
+exact gaps.
+
+#### The length effect is not the ion count, and that is my second wrong mechanism here
+
+Length and matched ion count are mechanically linked, because a short peptide has fewer fragments to
+match at all, so the 16-against-13 gap could have been the ion count under another name.
+`scripts/rejlen.sbatch` (job 63124147) holds the count fixed. The prediction in its header was that
+the length trend would largely collapse, because `p2_gap` and `p2_lone_gap` are sums of per-ion terms
+and should grow with the count. **It does not collapse at all.** Share of rows accepted, by length
+down each column and by matched ions across the rows:
+
+| matched ions | <=9 | 10-12 | 13-15 | 16-19 | 20+ |
+|---|---|---|---|---|---|
+| <=3 | 27.6 % | 55.9 % | 70.8 % | 81.0 % | 84.6 % |
+| 4-5 | 32.2 % | 47.6 % | 65.3 % | 79.5 % | 77.8 % |
+| 6-7 | 37.9 % | 47.4 % | 62.7 % | 79.4 % | 77.2 % |
+| 8-9 | 54.1 % | 54.9 % | 66.8 % | 81.5 % | 79.7 % |
+| 10+ | 83.4 % | 85.5 % | 91.0 % | 95.0 % | 93.4 % |
+
+Ignoring the count entirely, the share runs 52.1 % at nine residues or fewer to 83.5 % at sixteen to
+nineteen. **Inside the 6-to-7-ion row alone it runs 37.9 % to 79.4 %**, a spread as wide as the
+marginal one. The count explains close to none of the length effect, and the two act as separate
+axes: the count is worth about 40 points on its own at the short end, and length about 40 points at a
+fixed count.
+
+The mechanism I proposed is refuted directly rather than by inference. Median `p2_gap` across the
+five lengths inside the 6-to-7-ion row reads -6.42, -6.25, -6.25, -6.11, -6.69, which is flat;
+`p2_cos_sum` reads 0.835 to 0.855, also flat. The score features do not grow with length at a fixed
+count, so they cannot be carrying the length effect. That is two wrong mechanisms in a row from me on
+this one question, both written down before the measurement and both killed by it.
+
+What is left is specificity, which the ion count does not measure. Six matched ions on a nine-residue
+peptide is a larger share of what that peptide can produce and a weaker claim at the same time, since
+more competing sequences can produce a similar pattern in the same window. This also warns against
+the fix I was about to propose. Normalising the score by the fragments a peptide could produce would
+raise short peptides, and nothing here says their matches deserve it. The one piece of evidence that
+does point that way is the fair vote, which gives short peptides a fairer chance at the vote cut and
+raises identifications **at a lower entrapment FDP**, so at least at that stage the bias was real
+rather than protective. Whether the same holds at the rescoring stage needs an arm, not an argument.
 
 Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
 counts as written if any PIN row carries it, including a row from the wrong scan while the true
