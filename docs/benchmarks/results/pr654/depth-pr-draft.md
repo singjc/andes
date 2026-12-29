@@ -93,6 +93,19 @@ number fitted on this harness.
 The change adds no constant of its own. The depth is the user's number, the pool follows it, and
 nothing else in the diff holds a value.
 
+## Hidden, or visible with its cost written down
+
+A hidden flag that is off reaches nobody, so the depth has to end somewhere else. It should not end
+as a default of 300: the right depth follows the sample load and the instrument, and a fixed 300
+would be a number fitted on this harness, which is the kind of constant this change is written to
+avoid.
+
+The honest shape is a visible flag with no default and the measured trade in its own help: on
+diaPASEF it is worth 7 to 27 % more precursors at an equal or lower measured FDP, on Orbitrap data it
+is worth nothing, and it costs about 1.5 times the wall time and up to 1.8 times the memory. A user
+with timsTOF data can then take that trade knowingly. `--rescore-memory-gb` already has that shape.
+Hidden is right only while the evidence is one decoy seed on most arms.
+
 ## State of the evidence
 
 Measured on diaPASEF sets D8a, D6, D1 and CI-diapasef, and on CI-exploris and CI-astral as

@@ -217,6 +217,22 @@ Not claimed: this does not close the diaPASEF gap. On CI-diapasef, where the gap
 the benchmark, the flag moves andes from 36.1 % to 37.6 % of DIA-NN. It is a real gain on a problem
 that is not the main one.
 
+## The path from a hidden flag to a user
+
+A hidden flag that is off gives no user the gain. So the switch is a step, not the destination, and
+this is what the destination needs.
+
+The bar for a default here is multi-seed, cross-species and entrapment validation. The arms meet
+part of it already: five datasets, four instrument classes, paired entrapment FDP on every arm, two
+decoy seeds on two sets, none of the five moving backward, and no extra time or memory. What is
+missing is a second seed on the three sets measured once, one dataset outside this harness, and a
+decision about the PIN size, which is 1.8 to 9.7 times longer and 375 GB on CI-astral. Jobs 62889728
+and 62889729 start the first of those with a second seed on D8a.
+
+When those land, the right move is to make the keep the default and delete the switch, not to leave a
+hidden flag in the tree for anyone to find. A flag that stays hidden forever is the same as no
+change at all.
+
 ## Checklist notes
 
 - Goldens are unchanged, because the flag is off by default.
