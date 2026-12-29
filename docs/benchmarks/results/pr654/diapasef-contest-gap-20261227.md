@@ -337,6 +337,53 @@ a lower bound. The first version of this script kept andes's flanking residues (
 the key and matched 7 precursors out of 94,885, which is how the mistake was caught; an impossible
 number is cheaper to notice than a plausible one.
 
+#### The same split across the slice dose-response, and a prediction that holds
+
+`scripts/dp_overlap3.sbatch` (job 63071806) repeats the split across 1, 4 and 8 slices with and
+without each flag, on one key every arm can supply. The prediction was written into the script before
+it ran: slicing should drain the third column steeply while the second column stays flat or grows,
+because a precursor nominated for the first time still has to survive the rescorer.
+
+| Arm | DIA-NN sequences andes accepts | writes a row but rejects | never writes a row |
+|---|---|---|---|
+| baseline, 1 slice | 28,501 (34.3 %) | 20,752 (25.0 %) | 36,717 (44.2 %) |
+| 4 slices | 44,826 (53.9 %) | 22,135 (26.6 %) | 17,614 (21.2 %) |
+| 8 slices | 53,663 (64.5 %) | 22,046 (26.5 %) | **8,052 (9.7 %)** |
+| depth 300, 1 slice | 35,767 (43.0 %) | 17,236 (20.7 %) | 35,887 (43.2 %) |
+| depth 300, 4 slices | 51,932 (62.5 %) | 18,149 (21.8 %) | 16,059 (19.3 %) |
+| depth 300 plus keep, 1 slice | 36,390 (43.8 %) | 43,030 (51.7 %) | 3,731 (4.5 %) |
+| depth 300 plus keep, 4 slices | 52,561 (63.2 %) | 29,739 (35.8 %) | **851 (1.0 %)** |
+
+The prediction holds. Down the first three rows the nomination hole falls 44.2 to 21.2 to 9.7 %
+while the ranking loss sits at 25.0, 26.6, 26.5 %, flat to within a point and a half. **Slicing is a
+nomination fix and nothing else.**
+
+The other two rules do something different from each other and from slicing, which the same table
+makes visible for the first time:
+
+- **The depth flag is not a nomination fix on this set.** At one slice it moves the never-written
+  share by a single point, 44.2 to 43.2 %, and takes the ranking loss down by four, 25.0 to 20.7 %.
+  Its 8.7 points of extra accepted sequences come almost entirely out of the rejected column. The
+  deeper pool is not reaching sequences andes had no row for; it is changing which rows win.
+- **The keep converts nomination losses into ranking losses wholesale.** At one slice it takes the
+  never-written share from 43.2 % to 4.5 % and the ranking loss from 20.7 % to 51.7 %, while the
+  accepted share moves 43.0 to 43.8 %. At four slices, 19.3 % to 1.0 % and 21.8 % to 35.8 %, with
+  the accepted share moving 62.5 to 63.2 %. Almost every row the keep adds is then rejected, which
+  is the honest reading of its +4.1 % on this set.
+
+So after eight slices the binding constraint on CI-diapasef is the rescorer, not retrieval: 26.5 %
+of DIA-NN's sequences already have an andes row that loses, against 9.7 % that have no row at all,
+and with the keep the figures are 35.8 % against 1.0 %. Work that adds candidates is close to spent
+on this set. Work that separates the rows already written from decoys is not.
+
+Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
+counts as written if any PIN row carries it, including a row from the wrong scan while the true
+precursor was never nominated. The key here is the bare sequence without charge, because the older
+arms' rescored tables have no charge column, so these rows are not comparable with the two above
+them, only with each other. And the two eight-slice flag arms were still searching when this ran, so
+their rows are missing rather than zero; the script reports them as incomplete rather than filling
+them in from the runs that had finished.
+
 ### The 38 % is an unsliced arm, and MBR does not explain the rest
 
 Two cautions belong beside the "a third of DIA-NN" figure, because both change what it means.
