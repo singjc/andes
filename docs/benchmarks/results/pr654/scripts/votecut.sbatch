@@ -30,11 +30,11 @@ run() {
     --rescore --threads 96 --quant-dir $O/q_$tag --output-pin $O/$tag.pin \
     > $O/$tag.search.log 2>&1
   echo "$tag rc=$? rows=$(wc -l < $O/$tag.pin 2>/dev/null)"
-  grep -h votecut $O/$tag.search.log | tail -1
+  grep -h 'INFO  votecut' $O/$tag.search.log | tail -1
 }
 
 run k100
 run k300 --fragment-index-top-k 300
 
 echo "=== last votecut line of each arm"
-for t in k100 k300; do echo "-- $t"; grep -h votecut $O/$t.search.log | tail -1; done
+for t in k100 k300; do echo "-- $t"; grep -h 'INFO  votecut' $O/$t.search.log | tail -1; done

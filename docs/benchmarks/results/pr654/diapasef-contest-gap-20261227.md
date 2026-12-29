@@ -1284,6 +1284,30 @@ where the old sweep measured 151 GB at four slices and depth 100, which is 21 % 
 times the depth. If that ratio holds at eight slices, the old 246 GB becomes about 195 GB and the arm
 fits, which is what jobs 62999433 and 62999438 are measuring.
 
+## Measured: a global slice count is wrong inside one run, not only between runs
+
+The span report was one median a set, which only shows that one count cannot serve four methods.
+It does not say whether a width changes anything inside a single run. Job 63026851 reads the same
+`DiaFrameMsMsWindows` table the reader slices on and reports the span of every window of a run:
+
+| set | windows | min | median | max | max/min | N at width 0.05, narrowest | widest |
+|---|---|---|---|---|---|---|---|
+| D8a | 24 | 0.1875 | 0.3071 | 0.5840 | **3.11** | 6 | 22 |
+| D6 | 33 | 0.1193 | 0.1261 | 0.1313 | 1.10 | 4 | 4 |
+| D1 | 32 | 0.1992 | 0.3741 | 0.5490 | **2.76** | 7 | 21 |
+| CI-diapasef | 32 | 0.1992 | 0.3741 | 0.5490 | **2.76** | 7 | 21 |
+
+Three of the four sets give their own windows a threefold range of mobility span, and every window
+of every run has its own scan range (`distinct` equals `windows` in all seven runs read). So one
+count gives one search a threefold range of slice widths: on CI-diapasef at four slices the narrowest
+window gets slices of 0.0797 1/K0 and the widest gets 0.2196.
+
+That is a stronger reason for a width than the one this work started from. A count cannot be right
+for two windows of the same run at once, so no single count, tuned however carefully, can give the
+whole run the slice width that works. D6, the one set whose windows are near-uniform, is also the
+set where four slices already helped most, which fits: four slices give its windows 0.0504 and
+nothing is left behind.
+
 ## A prediction written before the eight-slice arm lands
 
 The four sets' window mobility spans differ threefold (D6 0.1261, D8a 0.3071, D1 and CI-diapasef
