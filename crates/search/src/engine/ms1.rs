@@ -249,6 +249,49 @@ impl<'a> PreparedSearch<'a> {
             .min_by(f32::total_cmp)
     }
 
+    /// The intensity-weighted 1/K0 spread of the MS1 peaks within `tol_ppm` of `mz` in the gate
+    /// scans, as `(weighted mean, weighted standard deviation, peaks)`. `None` without mobility
+    /// data or a matching peak.
+    ///
+    /// Diagnostic only. This is the width of one precursor's own mobility peak, measured against
+    /// the gate scans rather than against a mobility slice, so unlike
+    /// [`Self::dia_ms1_mobility_excess`] it does not depend on the slicing in force. A derived
+    /// mobility slice count needs this quantity as its denominator, and the gate margin cannot
+    /// serve: at one slice the slice is the whole window, so the excess reads zero.
+    pub fn dia_ms1_mobility_width(
+        &self,
+        spec: &model::Spectrum,
+        mz: f64,
+        tol_ppm: f64,
+    ) -> Option<(f64, f64, usize)> {
+        let scans = self.dia_ms1_scans(spec.rt_seconds)?;
+        let tol = mz * tol_ppm * 1e-6;
+        let (mut w, mut wm, mut wmm, mut n) = (0.0f64, 0.0f64, 0.0f64, 0usize);
+        for (k, s) in scans
+            .map(|k| (k, &self.dia_ms1[k]))
+            .filter(|(_, s)| s.mobility.len() == s.peaks.len())
+        {
+            let i = self.ms1_lower_bound(k, mz - tol);
+            for (p, &m) in s.peaks[i..]
+                .iter()
+                .zip(&s.mobility[i..])
+                .take_while(|(p, _)| p.0 <= mz + tol)
+            {
+                let (x, i) = (f64::from(m), f64::from(p.1));
+                if i > 0.0 {
+                    w += i;
+                    wm += i * x;
+                    wmm += i * x * x;
+                    n += 1;
+                }
+            }
+        }
+        (n > 1 && w > 0.0).then(|| {
+            let mean = wm / w;
+            ((mean), (wmm / w - mean * mean).max(0.0).sqrt(), n)
+        })
+    }
+
     /// The 1/K0 range of `spec`'s mobility slice widened on each side by the learned margin,
     /// once a margin is learned and when the run has a mobility table.
     pub(super) fn dia_slice_mobility(&self, spec: &model::Spectrum) -> Option<(f32, f32)> {

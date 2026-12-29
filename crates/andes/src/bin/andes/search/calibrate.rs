@@ -73,6 +73,9 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
     let mut top_spectra: Vec<(usize, u8)> = Vec::new();
     let learn_margin = prepared.dia_ms1_gate_tol_ppm();
     let mut excess: Vec<Option<f32>> = Vec::new();
+    // Diagnostic beside the margin: a precursor's own 1/K0 peak width, measured on the gate scans
+    // and so independent of the slicing, which the margin is not.
+    let mut k0_width: Vec<f64> = Vec::new();
     let mut labels: Vec<search::tdc::ScoredLabel> = Vec::new();
     let mut anchors: Vec<(f64, f64)> = Vec::new();
     let mut searched = 0;
@@ -101,6 +104,15 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                         let mz = prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
                         prepared.dia_ms1_mobility_excess(s, mz, tol_ppm)
                     }));
+                    if let Some(tol_ppm) = learn_margin {
+                        let z = f64::from(p.charge_used);
+                        let mz = prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
+                        if let Some((_, sd, n)) = prepared.dia_ms1_mobility_width(s, mz, tol_ppm) {
+                            if n >= 3 && sd > 0.0 {
+                                k0_width.push(sd);
+                            }
+                        }
+                    }
                     labels.push(search::tdc::ScoredLabel {
                         score: p.score,
                         is_decoy: prepared.candidate_is_decoy(idx),
@@ -158,6 +170,22 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
         }
     }
     let ranked = ranked_by.log_note();
+    if k0_width.len() >= 50 {
+        k0_width.sort_by(f64::total_cmp);
+        let at = |f: f64| k0_width[((k0_width.len() - 1) as f64 * f).round() as usize];
+        log::info!(
+            target: "dia-k0-width",
+            "precursor 1/K0 peak width from {} anchors: median sd {:.4}, quartiles {:.4} and \
+             {:.4}, 10th and 90th {:.4} and {:.4} 1/K0 (the slice width a window asks for is about \
+             twice the sd, and the slice count is the window's mobility span over that)",
+            k0_width.len(),
+            at(0.5),
+            at(0.25),
+            at(0.75),
+            at(0.10),
+            at(0.90),
+        );
+    }
     if learn_margin.is_some() {
         let mut d: Vec<f32> = excess
             .iter()
