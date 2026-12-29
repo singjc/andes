@@ -99,7 +99,45 @@ while the window spans are not, so the width is the quantity that carries and th
 
 ## Measured effect
 
-Pending, on two sets and in both cases at a matched cost rather than a larger one.
+**D8a: the width arm loses, and the prediction below was wrong.** Jobs 63055891 and 63055892,
+graded by 63055893 (`r96/eval/width-D8a.json`), both from this branch's own binary:
+
+| arm | wall | peak RSS | N at alpha 0.005 | its FDP | N at 0.01 | its FDP |
+|---|---|---|---|---|---|---|
+| `retr-ms4`, four slices a window, 96 slices | 2,139 s | 80.1 GB | **52,921** | 0.00488 | 55,411 | 0.00964 |
+| `retr-ms1-x1228`, width 0.1228, 88 slices | 2,289 s | 77.0 GB | **47,565** | 0.00488 | 49,679 | 0.01031 |
+
+**-10.1 % at alpha 0.005**, at exactly the same measured FDP (0.00488 in both arms), for 7 % more
+wall time and 3.9 % less memory. The width arm also loses at a nominal 1 % q, -10.3 %, where its FDP
+is slightly higher. There is no reading of this table in which span-proportional placement wins.
+
+The arm did slice: a true one-slice D8a arm reports about 34,000 precursors, and this one reports
+49,679, so the width replaced the count as intended and gave the 24 windows 88 slices between them.
+The loss is also too large to be the 8 % fewer slices on its own. The slice dose-response on this set
+is +26 % from 4 slices to 8, so 8 % fewer slices should cost about 3 %, and this costs 10 %. Roughly
+seven of those ten points are placement rather than count.
+
+### What that refutes
+
+The prediction written before the arms ran said "small and positive, 0 to 2 %", with two named ways
+to be wrong. The second one happened: **uniform placement beats span-proportional placement on D8a.**
+Giving a wide window more slices and a narrow window fewer makes things worse, so the premise that a
+slice should cover a fixed amount of 1/K0 is not supported by the first set that tested it.
+
+A mechanism worth measuring rather than asserting: ions are not spread evenly over 1/K0. A diaPASEF
+window is wide when it reaches into sparse mobility, and narrow where the method crowds windows into
+the band most precursors occupy. If that is right, span-proportional placement spends slices where
+there are few ions and starves the windows that carry most of them, which is exactly the sign
+observed. The test is the precursor count per window against that window's span, which the stored
+PIN files already carry. Until that is measured, the mechanism here is a hypothesis and the result
+above is the only fact.
+
+**CI-diapasef, job 63035535,** still running, is the second and fairer test, because there the width
+asks for exactly as many slices as the count does, 128 against 128, so nothing is confounded by
+count. If it also loses, the flag as built is answered and the question becomes what slices should be
+proportional to instead.
+
+### The arm designs, written before either ran
 
 **CI-diapasef, job 63035535.** `--dia-mobility-slice-width 0.1496` against the stored four-slice arm
 at the same depth. Computed from the window table beforehand, that width asks for **exactly 128 slice
@@ -115,8 +153,9 @@ resident size and CPU efficiency, or they will say the arms found nothing. A gai
 is a gain from placing slices better; that is the only claim this change can make, and if the arms do
 not show one then placement does not matter and the flag should not be proposed.
 
-**Written before the arms land, so it can be wrong in public.** The equal-cost design removes the
-lever that does the work, which is simply having more slices: four slices against a width that asks
+**Written before the arms landed, and refuted by the first of them.** The equal-cost design removes
+the lever that does the work, which is simply having more slices: four slices against a width that
+asks
 for the same 128 spectra differ only in which windows get them. Under a count every window gets four,
 so a wide window's slices are wide and a narrow window's are narrow; under this width the wide
 windows take up to six and the narrow ones drop to two. The gain, if there is one, therefore has to
