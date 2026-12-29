@@ -502,23 +502,39 @@ standard deviations:
 
 The prediction written in the script was that the **gate** features would separate most, because a
 row at the wrong elution point can still match ions by chance, and that the ion counts would separate
-less. **That is wrong.** The two strongest separators are fragment-evidence features, and the MS1
-mass error and retention-time error come fourth and fifth. The named alternative is what happened:
-these rows are mostly in the right place and simply carry weaker evidence.
+less. **That is wrong.** The MS1 mass error and the retention-time error come fourth and fifth. These
+rows are mostly in the right place.
 
-The third row is the one to take forward. **The far group's median peptide is 13 residues against 16
-for the accepted group**, a 0.71 sd gap, so the length bias that motivated the fair vote is still
-there after the vote cut, in the rows the rescorer sees. The fair vote fixes the bias in the cut; it
-does not give a short peptide more evidence to be judged on. `xr_max` says the same thing from
-another side: the far rows have almost no cross-run support, 0.099 against 1.86, so whatever is weak
-about them is weak in every run and not a one-run accident.
+**Correction to my first reading of this table, made the same hour.** I first wrote that the two top
+separators are fragment-evidence features, and that the quarter is short peptides with thin evidence.
+That was wrong about the top feature, because I read the name and not the code. `p2_lone_gap` is set
+in `pass2.rs` as `-lost`, where `lost` sums the per-ion terms of every peak that **another row claims
+more strongly**. It is a competition feature, not an evidence feature. Read correctly, the ranking
+says something else:
 
-So the honest direction for the remaining quarter is **more evidence for short peptides**, not better
-ranking of the evidence already there: MS1 isotope and mobility agreement, which these rows do carry
-(`p2_ms1_ppm`, `p2_ms1_off`) but at a quality that does not separate them, rather than another
-reweighting of the same fragment counts. Two cautions on this table: the medians are over every row
-of those sequences rather than each sequence's best row, and one run of six is read, so the ordering
-is what this supports and not the exact gaps.
+- **The strongest separator is peak competition.** The accepted median is 0, so the typical accepted
+  row loses nothing to a competitor at all; the far median is -0.577, so the typical far row does.
+  `p2_shared`, the share of this row's claimed peaks that another row owns, says the same thing from
+  the other side, 0 against 0.125, and ranks sixth. Two of the top six features are the same effect.
+- **Second is coverage of the strong ions.** `p2_any6` is the share of the six most intense library
+  ions that are present: 1 accepted, 0.833 far, so the typical far row is missing one of six.
+- **Third is length**, 16 residues against 13.
+
+That points somewhere different and more useful. The quarter is not mostly rows looking in the wrong
+place, and not mostly rows with no evidence. It is substantially rows whose peaks andes has awarded
+to a different precursor. DIA-NN reports the sequence; andes finds the same peaks and gives them to
+somebody else, so the row it writes for that sequence is stripped of its evidence and scores far from
+the cut. That is an assignment problem between competing precursors, which is a different class of
+work from any of the three levers measured here, and it is also the class that the OpenSWATH and
+mProphet lineage handles with explicit interference scoring.
+
+`xr_max` supports the same picture from another side: the far rows carry almost no cross-run support,
+0.099 against 1.86, so whatever happens to them happens in every run rather than once.
+
+Two cautions on this table: the medians are over every row of those sequences rather than each
+sequence's best row, and one run of six is read, so the ordering is what this supports and not the
+exact gaps. The length result wants its own test, because length and matched ion count are
+mechanically linked, and that is job 63124147.
 
 Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
 counts as written if any PIN row carries it, including a row from the wrong scan while the true
