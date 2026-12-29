@@ -1764,3 +1764,29 @@ The slot built for the width diagnostic's formatting fix is green and recorded: 
 `cf17c59b`, binary sha `1c8b477877b929d6...`, job 63105420, build with 0 warnings, clippy clean with
 the benchmark features and with the default ones, 382 `input` tests passed, `--dia-vote-length-norm`
 present and hidden. The commit changes line wrapping inside one expression and nothing else.
+
+### The arms are back, on a fileset that has room
+
+The research fileset kept filling, 277 GB free at 19:00 and 70 GB at 19:14, so waiting for it was not
+a plan. `/hps/nobackup/juan/pride` has 14 TB free, and it is writable from the compute nodes even
+though the login node mounts it read-only, which a one-CPU test job established before anything was
+resubmitted.
+
+`bench96main.sbatch` and `grade96.sbatch` now take `R96_ROOT`, with the old path as the default, so
+nothing already stored or already graded moves or re-resolves. An arm written elsewhere is graded by
+passing the same root, and the arms it has to be compared against are symlinked into the new root,
+which costs no space. The one trap, recorded because it cost two job submissions: symlinking the
+arms that are *being recomputed* makes the runner's own "exists" guard refuse them, so those two
+links had to come out again.
+
+Resubmitted, with gradings chained by Slurm dependency:
+
+| job | arm | cost |
+|---|---|---|
+| 63109246 | `kod2-ms8-q1` on D6, the missing cell of the clean depth-by-keep 2x2 | about 45 min |
+| 63109247 | `vnorm2-ms4-v1` on D8a, the missing cell of the slice dose-response | about 25 min |
+| 63109377, 63109379 | the eight-slice CI-diapasef pair, depth 300 with and without the keep | about 4.5 h each |
+
+The CI-diapasef slice-width arm is **not** resubmitted. It was the confirmatory test of a flag that
+the D8a arm and the window-density measurement have already answered against, so two hours of 96 CPUs
+would buy a second opinion on a question that is closed. That is a decision, not an oversight.
