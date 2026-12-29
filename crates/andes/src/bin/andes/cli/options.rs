@@ -403,11 +403,12 @@ pub(crate) struct SearchArgs {
 
     /// diaPASEF (.d) only: split each isolation window into mobility slices of about W 1/K0
     ///
-    /// A count shared by every window cannot fit every run, because a window's mobility span
-    /// differs between methods: the span of the benchmark sets measured here covers a threefold
-    /// range. This asks for a slice width in 1/K0 instead, and each window takes the count its own
-    /// span needs. A window with too few TIMS scans for that count stays whole. Replaces
-    /// --dia-mobility-slices.
+    /// A count shared by every window cannot fit every window, because a window's mobility span is
+    /// a property of the method: the windows of one measured run span 0.1875 to 0.5840 1/K0, so one
+    /// count gives that run's narrowest and widest windows slice widths that differ threefold. This
+    /// asks for a slice width in 1/K0 instead, and each window takes the count its own span needs,
+    /// read from the frame's own TIMS calibration. A window with too few TIMS scans for that count
+    /// stays whole. Replaces --dia-mobility-slices.
     #[arg(long, value_name = "W", hide = true, help_heading = H_MODES)]
     pub(crate) dia_mobility_slice_width: Option<f64>,
 

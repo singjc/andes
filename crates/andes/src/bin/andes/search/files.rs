@@ -517,10 +517,14 @@ fn parse_linked(
     } else if file_is_d {
         #[cfg(feature = "timstof")]
         {
-            let mut reader = input::TimsTofReader::open(&spectrum_path)
-                .map_err(|e| format!("open Bruker .d: {e}"))?
-                .with_dia_mobility_slices(dia_mobility_slices)
-                .with_dia_mobility_slice_width(dia_mobility_slice_width.unwrap_or(0.0))
+            let opened = input::TimsTofReader::open(&spectrum_path)
+                .map_err(|e| format!("open Bruker .d: {e}"))?;
+            // A width replaces the count: each window takes the count its own mobility span needs.
+            let opened = match dia_mobility_slice_width {
+                Some(w) => opened.with_dia_mobility_slice_width(w),
+                None => opened.with_dia_mobility_slices(dia_mobility_slices),
+            };
+            let mut reader = opened
                 .with_run_ms1_capture(capture_ms1)
                 .with_ms1_mobility(true)
                 .with_scan_context_capture(capture_context);
