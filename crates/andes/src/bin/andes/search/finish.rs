@@ -936,8 +936,15 @@ fn predictor_passes(
     let Some((predicted, table)) = kept.filter(|_| pooled) else {
         return Ok(None);
     };
-    let pool =
-        crate::dia::llr::add_to_pin(pin, spectra, runs, dia_ms1, table, &predicted, p.tolerance())?;
+    let pool = crate::dia::llr::add_to_pin(
+        pin,
+        spectra,
+        runs,
+        dia_ms1,
+        table,
+        &predicted,
+        p.tolerance(),
+    )?;
     crate::memory::mark_stage("pool scores");
     let nominees_out = cli
         .quant_dir

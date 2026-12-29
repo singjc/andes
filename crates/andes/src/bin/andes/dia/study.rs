@@ -194,7 +194,9 @@ pub(crate) fn reported_rows(
         if p.q_value.is_nan() || p.q_value > max_q {
             continue;
         }
-        let e = best.entry((c.peptide.as_str(), c.charge)).or_insert((p.q_value, c));
+        let e = best
+            .entry((c.peptide.as_str(), c.charge))
+            .or_insert((p.q_value, c));
         let better = p
             .q_value
             .total_cmp(&e.0)
@@ -206,7 +208,10 @@ pub(crate) fn reported_rows(
         }
     }
     let chosen: Vec<(f64, &QuantCandidate)> = best.into_values().collect();
-    let areas: Vec<Vec<f32>> = chosen.iter().map(|(_, c)| c.ions.iter().map(|&(a, _)| a).collect()).collect();
+    let areas: Vec<Vec<f32>> = chosen
+        .iter()
+        .map(|(_, c)| c.ions.iter().map(|&(a, _)| a).collect())
+        .collect();
     let rows: Vec<shared_ions::RowIons> = chosen
         .iter()
         .zip(&areas)
@@ -254,12 +259,15 @@ pub(crate) fn reported_rows(
 /// predictors (`--model`) can rank them differently. Rows without finite m/z (pass-2
 /// schema below 1.4) are not checked.
 pub(crate) fn check_ion_identity(rows: &[Reported]) -> Result<(), String> {
-    let mut first: std::collections::HashMap<(&str, u8), &Reported> = std::collections::HashMap::new();
+    let mut first: std::collections::HashMap<(&str, u8), &Reported> =
+        std::collections::HashMap::new();
     for r in rows {
         if r.mz.is_empty() || r.mz.iter().any(|m| !m.is_finite()) {
             continue;
         }
-        let e = first.entry((r.row.peptide.as_str(), r.row.charge)).or_insert(r);
+        let e = first
+            .entry((r.row.peptide.as_str(), r.row.charge))
+            .or_insert(r);
         if e.mz != r.mz {
             return Err(format!(
                 "precursor {}/{}: runs {} and {} quantify different predicted fragments (m/z {:?} \
@@ -312,7 +320,8 @@ pub(crate) fn study_fragment_quantities(rows: &mut [Reported]) -> (usize, usize)
                     .filter_map(|&i| rows[i].ions.get(j).map(|&(_, c)| f64::from(c)))
                     .filter(|c| c.is_finite())
                     .collect();
-                model::stats::median_mut(&mut c, model::stats::Even::Mean).unwrap_or(f64::NEG_INFINITY)
+                model::stats::median_mut(&mut c, model::stats::Even::Mean)
+                    .unwrap_or(f64::NEG_INFINITY)
             })
             .collect();
         let mut ions: Vec<usize> = (0..n_ions).collect();
@@ -330,7 +339,8 @@ pub(crate) fn study_fragment_quantities(rows: &mut [Reported]) -> (usize, usize)
                         }
                     })
                     .collect();
-                model::stats::median_mut(&mut s, model::stats::Even::Mean).is_some_and(|m| m < OWN_MAJORITY)
+                model::stats::median_mut(&mut s, model::stats::Even::Mean)
+                    .is_some_and(|m| m < OWN_MAJORITY)
             })
             .collect();
         let scale: Vec<f64> = (0..n_ions)
@@ -341,7 +351,8 @@ pub(crate) fn study_fragment_quantities(rows: &mut [Reported]) -> (usize, usize)
                     .map(|&i| rows[i].mix.get(j).map_or(1.0, |&s| f64::from(s)))
                     .map(|s| if s.is_nan() { 1.0 } else { s })
                     .collect();
-                model::stats::median_mut(&mut s, model::stats::Even::Mean).map_or(1.0, |m| m.clamp(0.0, 1.0))
+                model::stats::median_mut(&mut s, model::stats::Even::Mean)
+                    .map_or(1.0, |m| m.clamp(0.0, 1.0))
             })
             .collect();
         let by_corr = |a: usize, b: usize| rank[b].total_cmp(&rank[a]).then(a.cmp(&b));
@@ -649,7 +660,10 @@ pub(crate) fn store_run(
         .chain([(PASSED_KEY, encode_passed(passed))])
         .chain([(REMOVED_KEY, encode_removed(removed))])
         .chain(table.frag_ppm.map(|v| (FRAG_PPM_KEY, format!("{v}"))))
-        .chain([(crate::dia::transfer::STAMP_KEY, crate::dia::transfer::pass2_stamp(table))])
+        .chain([(
+            crate::dia::transfer::STAMP_KEY,
+            crate::dia::transfer::pass2_stamp(table),
+        )])
         .collect();
     let table_out = dir.join(format!("{stem}.parquet"));
     write_pass2_with(&table_out, table, &meta)?;
@@ -739,14 +753,13 @@ fn stored_meta(dir: &Path, stem: &str, key: &str) -> Result<(String, String), St
 fn encode_removed(removed: &HashSet<(String, String, u8)>) -> String {
     let mut v: Vec<&(String, String, u8)> = removed.iter().collect();
     v.sort_unstable();
-    v.iter().map(|(f, p, z)| format!("{f}\t{p}\t{z}\n")).collect()
+    v.iter()
+        .map(|(f, p, z)| format!("{f}\t{p}\t{z}\n"))
+        .collect()
 }
 
 /// The precursors of an [`encode_removed`] value; `origin` names its source in errors.
-fn decode_removed(
-    text: &str,
-    origin: &str,
-) -> Result<HashSet<(String, String, u8)>, String> {
+fn decode_removed(text: &str, origin: &str) -> Result<HashSet<(String, String, u8)>, String> {
     text.lines()
         .filter(|l| !l.is_empty())
         .map(|l| {
@@ -825,10 +838,7 @@ fn median(mut v: Vec<f32>) -> Option<f32> {
 
 /// `andes quant finalize` on a DIA study (module doc). Writes, per run, `<base>.<stem>.pin`
 /// and its Percolator results beside it, and with `--database` `<base>.pg.parquet`.
-pub(crate) fn finalize(
-    a: &crate::cli::QuantFinalizeArgs,
-    stems: &[String],
-) -> Result<(), String> {
+pub(crate) fn finalize(a: &crate::cli::QuantFinalizeArgs, stems: &[String]) -> Result<(), String> {
     let t0 = std::time::Instant::now();
     if a.output_parquet.is_some() {
         return Err(
@@ -942,8 +952,7 @@ pub(crate) fn finalize(
         let wanted: HashSet<u128> = (0..t.len())
             .map(|i| precursor_key(&t.peptide[i], t.charge[i], t.decoy[i]))
             .collect();
-        let anchor =
-            crate::dia::transfer::anchors::study_anchors(&apexes, &alignment, r, &wanted);
+        let anchor = crate::dia::transfer::anchors::study_anchors(&apexes, &alignment, r, &wanted);
         drop(wanted);
         let rtd_max = rtd_cap(&t, &anchor, &keys[r].passed)?;
         let xr = cross_run_columns(&t, &others, &anchor, absent, rtd_max)?;
@@ -1070,7 +1079,10 @@ fn mixed_schema_error(
         let mut it = v.split('.').map(|x| x.parse().unwrap_or(0));
         (it.next().unwrap_or(0), it.next().unwrap_or(0))
     };
-    let newest = versions.iter().map(|(_, v)| v.as_str()).max_by_key(|v| parse(v))?;
+    let newest = versions
+        .iter()
+        .map(|(_, v)| v.as_str())
+        .max_by_key(|v| parse(v))?;
     let old: Vec<(&str, &str)> = versions
         .iter()
         .filter(|(_, v)| v != newest)
@@ -1093,7 +1105,10 @@ fn mixed_schema_error(
         quant_dir.join(PASS2_DIR).display(),
         old.len(),
         versions.len(),
-        old.iter().map(|(s, v)| format!("{s} {v}")).collect::<Vec<_>>().join(", "),
+        old.iter()
+            .map(|(s, v)| format!("{s} {v}"))
+            .collect::<Vec<_>>()
+            .join(", "),
         old.iter().map(|(s, _)| *s).collect::<Vec<_>>().join(", ")
     ))
 }

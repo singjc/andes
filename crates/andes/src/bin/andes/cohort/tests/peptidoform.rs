@@ -69,7 +69,10 @@ fn decomposes_real_rows() {
         "M[UNIMOD:35]LPHAPGVQM[UNIMOD:35]QALPEDAVHEDS[UNIMOD:21]GDEDGEDPDKR"
     );
     assert_eq!(
-        key("R.G+304.20715LGHQVATDALVAM+15.99492EK+42.01056.A", &acetyl()),
+        key(
+            "R.G+304.20715LGHQVATDALVAM+15.99492EK+42.01056.A",
+            &acetyl()
+        ),
         "GLGHQVATDALVAM[UNIMOD:35]EK[UNIMOD:1]"
     );
     assert_eq!(
@@ -81,7 +84,10 @@ fn decomposes_real_rows() {
 #[test]
 fn an_unexplained_mass_is_an_error_naming_the_token_and_peptide() {
     let e = decompose("R.AS+12.34500PEK.L", &phospho()).unwrap_err();
-    assert!(e.contains("+12.34500") && e.contains("R.AS+12.34500PEK.L"), "{e}");
+    assert!(
+        e.contains("+12.34500") && e.contains("R.AS+12.34500PEK.L"),
+        "{e}"
+    );
 }
 
 #[test]

@@ -32,8 +32,20 @@ fn the_rt_calibration_sample_doubles_up_to_the_whole_run() {
 
 #[test]
 fn only_a_fragment_tolerance_flag_turns_the_fragment_error_measurement_off() {
-    assert!(measures_fragment_error(true, false, false), "automatic or no fixed tolerance");
-    assert!(!measures_fragment_error(true, true, false), "--fragment-tol-* given");
-    assert!(!measures_fragment_error(false, false, false), "low-resolution MS2");
-    assert!(!measures_fragment_error(true, false, true), "standalone search");
+    assert!(
+        measures_fragment_error(true, false, false),
+        "automatic or no fixed tolerance"
+    );
+    assert!(
+        !measures_fragment_error(true, true, false),
+        "--fragment-tol-* given"
+    );
+    assert!(
+        !measures_fragment_error(false, false, false),
+        "low-resolution MS2"
+    );
+    assert!(
+        !measures_fragment_error(true, false, true),
+        "standalone search"
+    );
 }

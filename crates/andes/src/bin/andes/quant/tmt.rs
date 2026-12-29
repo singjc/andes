@@ -1259,7 +1259,15 @@ mod tests {
         row.proteins = "XXX_sp|P1|A;sp|P2|B".into();
         let mut tally = GroupTally::default();
         let mut c = StudyCounts::default();
-        let out = study_rows(vec![row], &mut map, &groups, Some(&fallback), &mut tally, &mut c).unwrap();
+        let out = study_rows(
+            vec![row],
+            &mut map,
+            &groups,
+            Some(&fallback),
+            &mut tally,
+            &mut c,
+        )
+        .unwrap();
         let g = out[0].group.as_ref().expect("through sp|P2|B");
         assert_eq!(g.anchor, "sp|P2|B");
     }

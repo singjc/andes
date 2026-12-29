@@ -83,7 +83,9 @@ pub fn localize_psms(
                 best_prob: loc.best_prob,
                 pep: loc.pep,
                 site_probs: site_probs(
-                    (0..e.forms.len()).map(|k| placement(e, k)).zip(weights.iter().copied()),
+                    (0..e.forms.len())
+                        .map(|k| placement(e, k))
+                        .zip(weights.iter().copied()),
                 ),
                 reported: true,
                 weights,
@@ -196,7 +198,9 @@ fn pool_peak_groups(
     let mut rows: Vec<usize> = Vec::new();
     let mut members: Vec<GroupMember<Vec<(u16, String)>>> = Vec::new();
     for (r, &id) in ids.iter().enumerate() {
-        let Some(at) = groups.of.get(id) else { continue };
+        let Some(at) = groups.of.get(id) else {
+            continue;
+        };
         let psm = &map[id];
         let key = (at.run, at.window, at.charge, composition(&psm.peptide));
         let n = precursors.len();
@@ -217,7 +221,11 @@ fn pool_peak_groups(
         let g = &group_calls[call_of[m]];
         let psm_pep = map[ids[r]].pep;
         calls[r] = Call {
-            best_sites: g.placements.get(g.best).map(|p| p.0.clone()).unwrap_or_default(),
+            best_sites: g
+                .placements
+                .get(g.best)
+                .map(|p| p.0.clone())
+                .unwrap_or_default(),
             best_prob: g.best_prob(),
             pep: if g.reported { g.pep(psm_pep) } else { 1.0 },
             site_probs: site_probs(g.placements.iter().cloned()),
@@ -318,7 +326,13 @@ pub fn sites_label(sites: &[(u16, String)], r: &IpfRow) -> String {
     let named = mixed_mods(r);
     sites
         .iter()
-        .map(|(s, m)| if named { format!("{s}[{m}]") } else { s.to_string() })
+        .map(|(s, m)| {
+            if named {
+                format!("{s}[{m}]")
+            } else {
+                s.to_string()
+            }
+        })
         .collect::<Vec<_>>()
         .join(";")
 }
@@ -445,12 +459,26 @@ mod tests {
         }
         let (rows, _) = localize_psms(&map, &evidence, None, false);
         let r = rows.iter().find(|r| r.psm_id == "r_0").unwrap();
-        assert_eq!(r.reported_sites, vec![(2, "Methyl".into()), (5, "Dimethyl".into())]);
-        assert_eq!(r.best_sites, vec![(2, "Dimethyl".into()), (5, "Methyl".into())]);
+        assert_eq!(
+            r.reported_sites,
+            vec![(2, "Methyl".into()), (5, "Dimethyl".into())]
+        );
+        assert_eq!(
+            r.best_sites,
+            vec![(2, "Dimethyl".into()), (5, "Methyl".into())]
+        );
         let prob = |s: u16, m: &str| {
-            r.site_probs.iter().find(|x| x.0 == s && x.1 == m).map(|x| x.2).unwrap()
+            r.site_probs
+                .iter()
+                .find(|x| x.0 == s && x.1 == m)
+                .map(|x| x.2)
+                .unwrap()
         };
-        assert!(prob(2, "Dimethyl") > 0.9 && prob(2, "Methyl") < 0.1, "{:?}", r.site_probs);
+        assert!(
+            prob(2, "Dimethyl") > 0.9 && prob(2, "Methyl") < 0.1,
+            "{:?}",
+            r.site_probs
+        );
         assert!((prob(2, "Dimethyl") + prob(2, "Methyl") - 1.0).abs() < 1e-9);
         assert_eq!(sites_label(&r.best_sites, r), "2[Dimethyl];5[Methyl]");
         let q = qpx_map(&rows);
@@ -582,6 +610,9 @@ mod tests {
         let (rows, _) = localize_psms(&map, &evidence, Some(&groups), false);
         let off = rows.iter().find(|r| r.psm_id == "off_peak").unwrap();
         assert_eq!((off.pep, off.q), (1.0, 1.0));
-        assert!(rows.iter().filter(|r| r.psm_id != "off_peak").all(|r| r.q < 0.01));
+        assert!(rows
+            .iter()
+            .filter(|r| r.psm_id != "off_peak")
+            .all(|r| r.q < 0.01));
     }
 }

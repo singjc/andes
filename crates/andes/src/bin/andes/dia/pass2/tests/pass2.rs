@@ -1,6 +1,5 @@
 use super::siblings::{
-    at_supported_charges, charge_siblings, charge_support_summary, sibling_pairs,
-    supported_charges,
+    at_supported_charges, charge_siblings, charge_support_summary, sibling_pairs, supported_charges,
 };
 use super::*;
 use crate::dia::rt::PinTable;
@@ -30,7 +29,11 @@ fn nominee(decoy: bool, llr: f64, ions: Vec<(f64, f32)>) -> Nominee {
     }
 }
 
-fn window(n_cycles: usize, ions: &[f64], on: std::ops::Range<usize>) -> (Vec<Vec<(f64, f32)>>, Vec<f64>) {
+fn window(
+    n_cycles: usize,
+    ions: &[f64],
+    on: std::ops::Range<usize>,
+) -> (Vec<Vec<(f64, f32)>>, Vec<f64>) {
     let mut scans = Vec::new();
     let mut rt = Vec::new();
     for c in 0..n_cycles {
@@ -69,36 +72,92 @@ fn window_of_picks_by_mz_then_mobility_and_breaks_ties_by_first_spectrum() {
     assert_eq!(window_of(&slices, 500.2, 700.0), Some(1));
     assert_eq!(window_of(&slices, 500.2, 750.0), Some(2));
     assert_eq!(window_of(&slices, 500.2, 640.0), Some(0));
-    assert_eq!(window_of(&slices, 500.2, 900.0), Some(2), "nearest slice when none holds it");
-    assert_eq!(window_of(&slices, 500.2, f64::NAN), Some(1), "earliest of equal slices");
-    let fenced = [place(500.0, 1.6, Some((600, 640)), 1), place(501.0, 1.6, Some((650, 700)), 2)];
-    assert_eq!(window_of(&fenced, 500.2, 660.0), Some(1), "the window that holds it");
-    assert_eq!(window_of(&fenced, 503.0, 660.0), None, "outside both isolation ranges");
-    let astral = [place(512.0, 1.6, None, 30), place(500.0, 1.6, None, 7), place(503.0, 1.6, None, 3)];
+    assert_eq!(
+        window_of(&slices, 500.2, 900.0),
+        Some(2),
+        "nearest slice when none holds it"
+    );
+    assert_eq!(
+        window_of(&slices, 500.2, f64::NAN),
+        Some(1),
+        "earliest of equal slices"
+    );
+    let fenced = [
+        place(500.0, 1.6, Some((600, 640)), 1),
+        place(501.0, 1.6, Some((650, 700)), 2),
+    ];
+    assert_eq!(
+        window_of(&fenced, 500.2, 660.0),
+        Some(1),
+        "the window that holds it"
+    );
+    assert_eq!(
+        window_of(&fenced, 503.0, 660.0),
+        None,
+        "outside both isolation ranges"
+    );
+    let astral = [
+        place(512.0, 1.6, None, 30),
+        place(500.0, 1.6, None, 7),
+        place(503.0, 1.6, None, 3),
+    ];
     assert_eq!(window_of(&astral, 501.0, f64::NAN), Some(1));
-    assert_eq!(window_of(&astral, 501.5, f64::NAN), Some(2), "a tie goes to the first spectrum");
+    assert_eq!(
+        window_of(&astral, 501.5, f64::NAN),
+        Some(2),
+        "a tie goes to the first spectrum"
+    );
     assert_eq!(window_of(&astral, 520.0, f64::NAN), None);
 }
 
 #[test]
 fn a_precursor_inside_a_wide_isolation_window_is_placed_in_it() {
     let wide = [place(500.0, 10.0, None, 1), place(520.0, 10.0, None, 2)];
-    assert_eq!(window_of(&wide, 503.0, f64::NAN), Some(0), "3 Th from the centre of a 20 Th window");
+    assert_eq!(
+        window_of(&wide, 503.0, f64::NAN),
+        Some(0),
+        "3 Th from the centre of a 20 Th window"
+    );
     assert_eq!(window_of(&wide, 509.9, f64::NAN), Some(0));
     assert_eq!(window_of(&wide, 512.5, f64::NAN), Some(1));
-    assert_eq!(window_of(&wide, 531.0, f64::NAN), None, "above every window");
+    assert_eq!(
+        window_of(&wide, 531.0, f64::NAN),
+        None,
+        "above every window"
+    );
     let pasef = [
         place(612.5, 12.5, Some((300, 420)), 4),
         place(612.5, 12.5, Some((420, 540)), 9),
         place(637.5, 12.5, Some((300, 420)), 2),
     ];
-    assert_eq!(window_of(&pasef, 621.0, 500.0), Some(1), "the m/z window, then the mobility slice");
+    assert_eq!(
+        window_of(&pasef, 621.0, 500.0),
+        Some(1),
+        "the m/z window, then the mobility slice"
+    );
     assert_eq!(window_of(&pasef, 630.0, 350.0), Some(2));
-    let asym = [Place { centre: 700.0, iso: (699.0, 712.0), mobility: None, k0: None, first: 0 }];
-    assert_eq!(window_of(&asym, 711.0, f64::NAN), Some(0), "asymmetric offsets");
+    let asym = [Place {
+        centre: 700.0,
+        iso: (699.0, 712.0),
+        mobility: None,
+        k0: None,
+        first: 0,
+    }];
+    assert_eq!(
+        window_of(&asym, 711.0, f64::NAN),
+        Some(0),
+        "asymmetric offsets"
+    );
     assert_eq!(window_of(&asym, 698.5, f64::NAN), None);
-    let gap = [place(381.42325, 1.0, None, 1), place(383.42416, 1.0, None, 2)];
-    assert_eq!(window_of(&gap, 382.4237, f64::NAN), Some(0), "inside the 0.9 mTh gap");
+    let gap = [
+        place(381.42325, 1.0, None, 1),
+        place(383.42416, 1.0, None, 2),
+    ];
+    assert_eq!(
+        window_of(&gap, 382.4237, f64::NAN),
+        Some(0),
+        "inside the 0.9 mTh gap"
+    );
 }
 
 #[test]
@@ -119,8 +178,16 @@ fn isolation_range_uses_the_offsets_and_falls_back_to_the_window_layout() {
     assert_eq!(isolation_range(&s), None);
     let layout = [590.0, 600.0, 610.0, 630.0];
     assert_eq!(window_range(600.0, None, &layout), (595.0, 605.0));
-    assert_eq!(window_range(590.0, None, &layout), (585.0, 595.0), "lower edge");
-    assert_eq!(window_range(630.0, None, &layout), (620.0, 640.0), "upper edge");
+    assert_eq!(
+        window_range(590.0, None, &layout),
+        (585.0, 595.0),
+        "lower edge"
+    );
+    assert_eq!(
+        window_range(630.0, None, &layout),
+        (620.0, 640.0),
+        "upper edge"
+    );
     assert_eq!(
         window_range(600.0, None, &[600.0]),
         (f64::NEG_INFINITY, f64::INFINITY)
@@ -131,9 +198,15 @@ fn isolation_range_uses_the_offsets_and_falls_back_to_the_window_layout() {
 #[test]
 fn windows_without_offsets_leave_no_gap_between_uneven_centres() {
     let layout = [400.0, 402.0, 405.0];
-    let ranges: Vec<(f64, f64)> = layout.iter().map(|&t| window_range(t, None, &layout)).collect();
+    let ranges: Vec<(f64, f64)> = layout
+        .iter()
+        .map(|&t| window_range(t, None, &layout))
+        .collect();
     assert_eq!(ranges, [(399.0, 401.0), (401.0, 403.5), (403.5, 406.5)]);
-    assert!(ranges.windows(2).all(|w| w[0].1 == w[1].0), "adjacent windows meet");
+    assert!(
+        ranges.windows(2).all(|w| w[0].1 == w[1].0),
+        "adjacent windows meet"
+    );
     let places: Vec<Place> = layout
         .iter()
         .zip(&ranges)
@@ -196,10 +269,21 @@ fn a_run_without_ms1_scans_gets_the_missing_ms1_mass_error_not_zero() {
     }]);
     let cols = ms1::ms1_columns(&empty, &n, 0.0, &[], &[], ms1_sd, geo.ms1_ppm, 5);
     assert!(got > 0.0);
-    assert_eq!(got, cols[5] as f32, "the same value as an MS1 window without a match");
+    assert_eq!(
+        got, cols[5] as f32,
+        "the same value as an MS1 window without a match"
+    );
     let off = out[0].1.vals[col_ix("p2_ms1_off")];
-    assert_eq!(off, ms1::MS1_OFF_MISSING as f32, "no MS1 apex, not an exact apex match");
-    assert_eq!(cols[2], ms1::MS1_OFF_MISSING, "same apex offset as a window without a match");
+    assert_eq!(
+        off,
+        ms1::MS1_OFF_MISSING as f32,
+        "no MS1 apex, not an exact apex match"
+    );
+    assert_eq!(
+        cols[2],
+        ms1::MS1_OFF_MISSING,
+        "same apex offset as a window without a match"
+    );
 }
 
 #[test]
@@ -432,7 +516,13 @@ fn xfer_column_marks_transferred_rows() {
     ];
     let p2 = Pass2 {
         cols: (0..COLUMNS.len())
-            .map(|c| if COLUMNS[c] == "p2_ok" { vec![1.0; 3] } else { vec![0.0; 3] })
+            .map(|c| {
+                if COLUMNS[c] == "p2_ok" {
+                    vec![1.0; 3]
+                } else {
+                    vec![0.0; 3]
+                }
+            })
             .collect(),
         joint: vec![vec![0.0; 3]; crate::dia::joint::COLUMNS.len()],
         quant: vec![
@@ -453,7 +543,10 @@ fn xfer_column_marks_transferred_rows() {
                     n: 1,
                     ..IonQuant::default()
                 }),
-                place: Some(output::dia::pass2::QuantPlace { window: 4, rt_min: [1.0, 1.5] }),
+                place: Some(output::dia::pass2::QuantPlace {
+                    window: 4,
+                    rt_min: [1.0, 1.5],
+                }),
                 ion_own: Some([0.25; TOP_IONS]),
             },
             RowQuant::default(),
@@ -477,12 +570,21 @@ fn xfer_column_marks_transferred_rows() {
     assert_eq!(t.quant_ions.rows(), 3);
     assert_eq!(t.quant_ions.row(0).len(), 2);
     assert_eq!(t.quant_ions.area, vec![3.0, 3.0]);
-    assert!(t.quant_ions.own.iter().all(|o| o.is_nan()), "a row without a mixture fit has no own share");
+    assert!(
+        t.quant_ions.own.iter().all(|o| o.is_nan()),
+        "a row without a mixture fit has no own share"
+    );
     assert_eq!(t.quant_ions.mz[0], 300.0, "ions carry the nominee's m/z");
-    assert!(t.quant_ions.mz[1].is_nan(), "an ion beyond the nominee's list has none");
+    assert!(
+        t.quant_ions.mz[1].is_nan(),
+        "an ion beyond the nominee's list has none"
+    );
     assert_eq!(t.quant_place[1].map(|p| p.window), Some(4));
     assert_eq!(t.quant_place[0], None);
-    assert!(t.quant_ions.row(1).is_empty(), "a decoy row has no per-ion quantities");
+    assert!(
+        t.quant_ions.row(1).is_empty(),
+        "a decoy row has no per-ion quantities"
+    );
     assert!(t.quant_ions.row(2).is_empty());
     assert!(t.features.iter().all(|(n, _)| !n.starts_with("quant")));
 }
@@ -527,7 +629,10 @@ fn ion_correlations_follow_the_shared_elution_profile() {
     traces.push(gauss(41, 26.0, 2.0).iter().map(|v| v * 100.0).collect());
     let c = ion_correlations(&traces, &valid, 20, 6);
     assert!(c[..4].iter().all(|&r| r > 0.95), "{c:?}");
-    assert!(c[4] < c[0], "an ion eluting elsewhere correlates less: {c:?}");
+    assert!(
+        c[4] < c[0],
+        "an ion eluting elsewhere correlates less: {c:?}"
+    );
     assert_eq!(ion_correlations(&traces, &[false; 41], 20, 6), vec![0.0; 5]);
     let a = ion_areas(&traces, &valid, 17..24, 3);
     let (frag, n) = fragment_sum(&a);
@@ -542,12 +647,20 @@ fn quantity_window_moves_onto_the_co_eluting_ions() {
     let mut traces: Vec<Vec<f32>> = (0..CO_ELUTING_IONS)
         .map(|_| gauss(CYCLES, 31.0, 1.5).iter().map(|v| v * 100.0).collect())
         .collect();
-    traces.extend((0..4).map(|_| gauss(CYCLES, 29.0, 1.0).iter().map(|v| v * 2000.0).collect::<Vec<f32>>()));
+    traces.extend((0..4).map(|_| {
+        gauss(CYCLES, 29.0, 1.0)
+            .iter()
+            .map(|v| v * 2000.0)
+            .collect::<Vec<f32>>()
+    }));
     let mut corr = vec![0.9; CO_ELUTING_IONS];
     corr.extend([0.1; 4]);
     let first = 27..32;
     let areas = ion_areas(&traces, &valid, first.clone(), 2);
-    assert_eq!(recentred(&traces, &valid, &areas, &corr, first.clone(), 2), 29..34);
+    assert_eq!(
+        recentred(&traces, &valid, &areas, &corr, first.clone(), 2),
+        29..34
+    );
     let low: Vec<f64> = corr.iter().map(|c| 1.0 - c).collect();
     assert_eq!(
         recentred(&traces, &valid, &areas, &low, first.clone(), 2),
@@ -563,7 +676,11 @@ fn quantity_window_moves_onto_the_co_eluting_ions() {
     );
     let flat = vec![vec![0f32; CYCLES]; 12];
     let none = ion_areas(&flat, &valid, first.clone(), 2);
-    assert_eq!(recentred(&flat, &valid, &none, &corr, first.clone(), 2), first, "no signal: no move");
+    assert_eq!(
+        recentred(&flat, &valid, &none, &corr, first.clone(), 2),
+        first,
+        "no signal: no move"
+    );
 }
 
 /// Gaussian elution profile over `cycles` cycles, apex at `apex`, sd `sd` cycles.
@@ -615,7 +732,10 @@ fn fragment_quantity_subtracts_each_fragment_background() {
     few[14..27].fill(true);
     let (q, _) = fragment_quantity(&traces, &few, w.clone(), 3);
     let raw: f64 = traces.iter().map(|t| area(t, w.clone())).sum();
-    assert!((q.unwrap() - raw).abs() < 1e-6 * raw, "without background cycles nothing is subtracted");
+    assert!(
+        (q.unwrap() - raw).abs() < 1e-6 * raw,
+        "without background cycles nothing is subtracted"
+    );
 }
 
 #[test]
@@ -624,20 +744,40 @@ fn quantity_missing_without_signal() {
     let zero = vec![vec![0f32; 41]; 6];
     assert_eq!(fragment_quantity(&zero, &valid, 17..24, 3), (None, 0));
     let flat = vec![vec![70f32; 41]; 6];
-    assert_eq!(fragment_quantity(&flat, &valid, 17..24, 3), (None, 0), "background only");
+    assert_eq!(
+        fragment_quantity(&flat, &valid, 17..24, 3),
+        (None, 0),
+        "background only"
+    );
     let g = gauss(41, 20.0, 2.0);
     let one = vec![g.clone()];
-    assert_eq!(fragment_quantity(&one, &valid, 20..20, 3), (None, 0), "empty window");
-    assert_eq!(fragment_quantity(&[], &valid, 17..24, 3), (None, 0), "no fragments");
+    assert_eq!(
+        fragment_quantity(&one, &valid, 20..20, 3),
+        (None, 0),
+        "empty window"
+    );
+    assert_eq!(
+        fragment_quantity(&[], &valid, 17..24, 3),
+        (None, 0),
+        "no fragments"
+    );
     let g = gauss(21, 10.0, 2.0);
     assert_eq!(ms1_quantity(&[0.0; 9], &[0.0; 9], 0..9), None);
-    assert_eq!(ms1_quantity(&[0.0; 9], &[5.0; 9], 0..9), None, "M+1 alone is not a quantity");
+    assert_eq!(
+        ms1_quantity(&[0.0; 9], &[5.0; 9], 0..9),
+        None,
+        "M+1 alone is not a quantity"
+    );
     let mono: Vec<f32> = g.iter().map(|v| v * 1e4).collect();
     let m1: Vec<f32> = g.iter().map(|v| v * 5e3).collect();
     let q = ms1_quantity(&mono, &m1, 6..15).unwrap();
     let want = area(&mono, 6..15) + area(&m1, 6..15);
     assert!((q - want).abs() < 1e-6 * want);
-    assert_eq!(ms1_quantity(&mono, &m1, 30..40), None, "window past the trace");
+    assert_eq!(
+        ms1_quantity(&mono, &m1, 30..40),
+        None,
+        "window past the trace"
+    );
 }
 
 #[test]
@@ -698,7 +838,10 @@ fn transferred_row_at_window_edge_is_missing() {
     let top: f64 = (0..usize::from(ions.n).min(QUANT_TOP_FRAGMENTS))
         .map(|j| f64::from(ions.area[j]))
         .sum();
-    assert!((top - q.frag.unwrap()).abs() <= 1e-5 * top, "per-ion areas sum to the quantity");
+    assert!(
+        (top - q.frag.unwrap()).abs() <= 1e-5 * top,
+        "per-ion areas sum to the quantity"
+    );
 }
 
 #[test]
@@ -789,7 +932,10 @@ fn an_anchored_window_that_climbs_away_from_the_anchor_is_not_taken() {
     let win = win.unwrap();
     let (_, climbed) = row_quantity(&t, 4, 40, 2);
     let climbed = climbed.unwrap();
-    assert!(!climbed.contains(&40), "the climb from cycle 40 ends at the peak at 50: {climbed:?}");
+    assert!(
+        !climbed.contains(&40),
+        "the climb from cycle 40 ends at the peak at 50: {climbed:?}"
+    );
     assert!(
         anchor::moved_to_anchor(&t, 4, &tt, tt[40], 2, &own, Some(&win)).is_none(),
         "a window that leaves out the anchor's cycle never replaces the own one"
@@ -811,8 +957,14 @@ fn sibling_table() -> (PinTable, Vec<usize>, Vec<usize>) {
     use onnx_infer::predictors::form::{Form, Mass};
     let form = || {
         (
-            Form { seq: "AA".into(), mods: Vec::new() },
-            Mass { res: vec![(1000.0 - H2O) / 2.0; 2], nterm: 0.0 },
+            Form {
+                seq: "AA".into(),
+                mods: Vec::new(),
+            },
+            Mass {
+                res: vec![(1000.0 - H2O) / 2.0; 2],
+                nterm: 0.0,
+            },
         )
     };
     let row = |spec: u32, form: u32, charge: u8| crate::dia::rt::PinRow {
@@ -824,7 +976,13 @@ fn sibling_table() -> (PinTable, Vec<usize>, Vec<usize>) {
         rich_ion_llr: f32::NAN,
     };
     let table = PinTable {
-        rows: vec![row(0, 0, 2), row(0, 0, 3), row(1, 0, 2), row(0, 1, 4), row(2, 0, 2)],
+        rows: vec![
+            row(0, 0, 2),
+            row(0, 0, 3),
+            row(1, 0, 2),
+            row(0, 1, 4),
+            row(2, 0, 2),
+        ],
         forms: vec![form(), form()],
         peptide_col: 0,
     };
@@ -858,7 +1016,10 @@ fn sibling_pairs_are_predicted_once_across_runs_and_never_when_already_held() {
             .any(|&i| (table.rows[i].form, table.rows[i].charge) == (f, z))
     };
     assert_eq!(sibling_pairs(&table, &want, &siblings, held), vec![(0, 4)]);
-    assert_eq!(sibling_pairs(&table, &want, &siblings, |_, _| false), vec![(0, 3), (0, 4)]);
+    assert_eq!(
+        sibling_pairs(&table, &want, &siblings, |_, _| false),
+        vec![(0, 3), (0, 4)]
+    );
 }
 
 #[test]
@@ -889,7 +1050,11 @@ fn sibling_charges_need_a_share_of_the_runs_confident_targets() {
     push(1, 2, false, 90, 20.0);
     push(1, 3, false, 10, 20.0);
     push(1, 4, true, 1, 20.0);
-    let table = PinTable { rows, forms: Vec::new(), peptide_col: 0 };
+    let table = PinTable {
+        rows,
+        forms: Vec::new(),
+        peptide_col: 0,
+    };
     let want: Vec<usize> = (0..table.rows.len()).collect();
     let run_ends = [1usize, 2];
     let run_of = |s: usize| run_ends.partition_point(|&e| e <= s);
@@ -897,7 +1062,10 @@ fn sibling_charges_need_a_share_of_the_runs_confident_targets() {
     let expected: std::collections::HashSet<(usize, u8)> =
         [(0, 2), (1, 2), (1, 3)].into_iter().collect();
     assert_eq!(support, expected);
-    assert_eq!(charge_support_summary(&support), "z2 in 1 run, z2/3 in 1 run");
+    assert_eq!(
+        charge_support_summary(&support),
+        "z2 in 1 run, z2/3 in 1 run"
+    );
     let first = |spec: u32, decoy: bool| {
         table
             .rows
@@ -905,23 +1073,46 @@ fn sibling_charges_need_a_share_of_the_runs_confident_targets() {
             .position(|r| r.spec == spec && r.decoy == decoy)
             .unwrap()
     };
-    let (t0, d0, t1, d1) = (first(0, false), first(0, true), first(1, false), first(1, true));
-    let siblings = vec![(t0, 3), (d0, 3), (t0, 2), (d0, 2), (t1, 3), (d1, 3), (t1, 4), (d1, 4)];
+    let (t0, d0, t1, d1) = (
+        first(0, false),
+        first(0, true),
+        first(1, false),
+        first(1, true),
+    );
+    let siblings = vec![
+        (t0, 3),
+        (d0, 3),
+        (t0, 2),
+        (d0, 2),
+        (t1, 3),
+        (d1, 3),
+        (t1, 4),
+        (d1, 4),
+    ];
     assert_eq!(
         at_supported_charges(&table, &want, &run_of, &support, siblings),
         vec![(t0, 2), (d0, 2), (t1, 3), (d1, 3)]
     );
     assert!(supported_charges(&[]).is_empty());
-    assert_eq!(charge_support_summary(&std::collections::HashSet::new()), "none");
+    assert_eq!(
+        charge_support_summary(&std::collections::HashSet::new()),
+        "none"
+    );
 }
 
 #[test]
 fn sibling_charges_follow_the_runs_learned_first_pass_cutoff() {
     let mut noms: Vec<Nominee> = (0..MIN_CONFIDENT)
-        .map(|_| Nominee { charge: 3, ..nominee(false, 10.0, vec![(300.0, 1.0)]) })
+        .map(|_| Nominee {
+            charge: 3,
+            ..nominee(false, 10.0, vec![(300.0, 1.0)])
+        })
         .collect();
     noms.push(nominee(true, -5.0, vec![(300.0, 1.0)]));
-    assert!(supported_charges(&noms).is_empty(), "under the fixed cutoff none is confident");
+    assert!(
+        supported_charges(&noms).is_empty(),
+        "under the fixed cutoff none is confident"
+    );
     let llr: Vec<f64> = noms.iter().map(|n| n.dia_llr).collect();
     mark_confident(&mut noms, &llr);
     assert!(
@@ -934,7 +1125,10 @@ fn sibling_charges_follow_the_runs_learned_first_pass_cutoff() {
     let mut few = noms[MIN_CONFIDENT - 10..].to_vec();
     let llr: Vec<f64> = few.iter().map(|n| n.dia_llr).collect();
     mark_confident(&mut few, &llr);
-    assert!(supported_charges(&few).is_empty(), "too few at q keep the fixed cutoff");
+    assert!(
+        supported_charges(&few).is_empty(),
+        "too few at q keep the fixed cutoff"
+    );
 }
 
 #[test]
@@ -1128,9 +1322,16 @@ fn quantity_window_widens_only_while_a_background_stays_measurable() {
         peak: vec![[u32::MAX; TOP_IONS]; CYCLES],
     };
     let (q, win) = row_quantity(&t, 4, 30, 2);
-    assert_eq!(win, Some(28..33), "a nine-cycle window would leave no background cycle");
+    assert_eq!(
+        win,
+        Some(28..33),
+        "a nine-cycle window would leave no background cycle"
+    );
     let area = q.ions.map(|i| i.area[0]).unwrap_or(f32::NAN);
-    assert!((area - 50.0).abs() < 1e-3, "peak above a flat background of 10: {area}");
+    assert!(
+        (area - 50.0).abs() < 1e-3,
+        "peak above a flat background of 10: {area}"
+    );
     let wide = Trace {
         c0: 0,
         valid: [true; CYCLES],
@@ -1165,7 +1366,13 @@ fn mobility_scan(
 /// `m1`, its M+1) at 1/K0 0.950, and a stronger M0-only interferer of the same m/z at 1.100.
 fn mobility_run(m1: bool, with_mobility: bool) -> Ms1RunIndex {
     let mz1 = 500.0 + model::mass::ISOTOPE / 2.0;
-    let shape = [(-2.0f32, 1.0f32), (-1.0, 2.0), (0.0, 4.0), (1.0, 2.0), (2.0, 1.0)];
+    let shape = [
+        (-2.0f32, 1.0f32),
+        (-1.0, 2.0),
+        (0.0, 4.0),
+        (1.0, 2.0),
+        (2.0, 1.0),
+    ];
     let scans = (0..5)
         .map(|s| {
             let mut peaks = Vec::new();
@@ -1288,7 +1495,11 @@ fn mobility_columns_are_the_same_for_a_missing_target_and_a_missing_decoy() {
     let median = model::stats::median_mut(&mut present, model::stats::Even::Mean).unwrap();
     assert!(median > 0.0);
     assert_eq!(err[60], err[61], "target and decoy get the same value");
-    assert!((f64::from(err[60]) - median).abs() < 1e-6, "{} vs {median}", err[60]);
+    assert!(
+        (f64::from(err[60]) - median).abs() < 1e-6,
+        "{} vs {median}",
+        err[60]
+    );
     let t = to_table(&noms, &p2);
     let names: Vec<&str> = t.features.iter().map(|(n, _)| n.as_str()).collect();
     let at = names.len() - 2;
@@ -1311,7 +1522,12 @@ fn slices_with_k0() -> Vec<Place> {
 }
 
 fn sibling_at(decoy: bool, pred_k0: f64) -> Nominee {
-    Nominee { xfer: true, confident: false, pred_k0, ..nominee(decoy, -5.0, vec![]) }
+    Nominee {
+        xfer: true,
+        confident: false,
+        pred_k0,
+        ..nominee(decoy, -5.0, vec![])
+    }
 }
 
 #[test]
@@ -1330,14 +1546,34 @@ fn charge_siblings_go_to_the_slice_of_their_calibrated_predicted_k0() {
     noms.push(sibling_at(false, 0.98));
     noms.push(sibling_at(true, 1.08));
     let refs: Vec<&Nominee> = noms.iter().collect();
-    let mut at: Vec<Option<usize>> =
-        refs.iter().map(|n| window_of(&places, n.prec_mz, n.mobility)).collect();
-    assert_eq!(&at[300..], &[Some(0), Some(0)], "by m/z alone both take the first slice");
+    let mut at: Vec<Option<usize>> = refs
+        .iter()
+        .map(|n| window_of(&places, n.prec_mz, n.mobility))
+        .collect();
+    assert_eq!(
+        &at[300..],
+        &[Some(0), Some(0)],
+        "by m/z alone both take the first slice"
+    );
     let own = at[..300].to_vec();
     let rt = vec![10.0; refs.len()];
-    assert!(mobility::place_siblings(0, &places, (&refs, &rt), None, &mut at));
-    assert_eq!(&at[..300], own.as_slice(), "nominated rows keep their slice");
-    assert_eq!(&at[300..], &[Some(3), Some(1)], "target and decoy siblings alike");
+    assert!(mobility::place_siblings(
+        0,
+        &places,
+        (&refs, &rt),
+        None,
+        &mut at
+    ));
+    assert_eq!(
+        &at[..300],
+        own.as_slice(),
+        "nominated rows keep their slice"
+    );
+    assert_eq!(
+        &at[300..],
+        &[Some(3), Some(1)],
+        "target and decoy siblings alike"
+    );
 }
 
 #[test]
@@ -1353,7 +1589,10 @@ fn scan_tables_place_a_sibling_in_the_second_slice_at_the_same_mz() {
     };
     let spectra = [spectrum(1, (100, 400)), spectrum(2, (500, 800))];
     let k0 = |s: &Spectrum, t: Option<&input::DiaScanMobility>| slice_k0(t, s);
-    assert!(k0(&spectra[0], None).is_none(), "no scan table, no 1/K0 range");
+    assert!(
+        k0(&spectra[0], None).is_none(),
+        "no scan table, no 1/K0 range"
+    );
     let places: Vec<Place> = spectra
         .iter()
         .enumerate()
@@ -1363,7 +1602,10 @@ fn scan_tables_place_a_sibling_in_the_second_slice_at_the_same_mz() {
         })
         .collect();
     let (lo, hi) = places[1].k0.unwrap();
-    assert!((lo - 0.5).abs() < 1e-5 && (hi - 0.8).abs() < 1e-5, "{lo}-{hi}");
+    assert!(
+        (lo - 0.5).abs() < 1e-5 && (hi - 0.8).abs() < 1e-5,
+        "{lo}-{hi}"
+    );
     let mut noms: Vec<Nominee> = (0..300)
         .map(|k| {
             let (lo, hi) = places[k % 2].k0.unwrap();
@@ -1376,12 +1618,28 @@ fn scan_tables_place_a_sibling_in_the_second_slice_at_the_same_mz() {
         .collect();
     noms.push(sibling_at(false, 0.63));
     let refs: Vec<&Nominee> = noms.iter().collect();
-    let mut at: Vec<Option<usize>> =
-        refs.iter().map(|n| window_of(&places, n.prec_mz, n.mobility)).collect();
-    assert_eq!(at[300], Some(0), "by m/z alone the sibling takes the first slice");
+    let mut at: Vec<Option<usize>> = refs
+        .iter()
+        .map(|n| window_of(&places, n.prec_mz, n.mobility))
+        .collect();
+    assert_eq!(
+        at[300],
+        Some(0),
+        "by m/z alone the sibling takes the first slice"
+    );
     let rt = vec![10.0; refs.len()];
-    assert!(mobility::place_siblings(0, &places, (&refs, &rt), None, &mut at));
-    assert_eq!(at[300], Some(1), "its calibrated 1/K0 selects the second slice");
+    assert!(mobility::place_siblings(
+        0,
+        &places,
+        (&refs, &rt),
+        None,
+        &mut at
+    ));
+    assert_eq!(
+        at[300],
+        Some(1),
+        "its calibrated 1/K0 selects the second slice"
+    );
 }
 
 #[test]
@@ -1394,13 +1652,35 @@ fn charge_siblings_stay_without_scan_tables_or_a_calibration() {
     let mut at = vec![Some(0)];
     let ms1 = mobility_run(true, true);
     let apex = Some((&ms1, 10.0, 2));
-    assert!(!mobility::place_siblings(0, &no_k0, (&[&sib], &[10.0]), apex, &mut at));
+    assert!(!mobility::place_siblings(
+        0,
+        &no_k0,
+        (&[&sib], &[10.0]),
+        apex,
+        &mut at
+    ));
     assert_eq!(at, vec![Some(0)], "no 1/K0 ranges");
-    assert!(!mobility::place_siblings(0, &slices_with_k0(), (&[&sib], &[10.0]), None, &mut at));
-    assert_eq!(at, vec![Some(0)], "no confident targets to calibrate on and no MS1");
+    assert!(!mobility::place_siblings(
+        0,
+        &slices_with_k0(),
+        (&[&sib], &[10.0]),
+        None,
+        &mut at
+    ));
+    assert_eq!(
+        at,
+        vec![Some(0)],
+        "no confident targets to calibrate on and no MS1"
+    );
     let flat = mobility_run(true, false);
     let no_k0_peaks = Some((&flat, 10.0, 2));
-    assert!(!mobility::place_siblings(0, &slices_with_k0(), (&[&sib], &[10.0]), no_k0_peaks, &mut at));
+    assert!(!mobility::place_siblings(
+        0,
+        &slices_with_k0(),
+        (&[&sib], &[10.0]),
+        no_k0_peaks,
+        &mut at
+    ));
     assert_eq!(at, vec![Some(0)], "MS1 without 1/K0 per peak");
 }
 
@@ -1411,23 +1691,50 @@ fn without_a_prediction_a_sibling_goes_to_the_slice_of_its_ms1_apex_k0() {
     let apex = Some((&ms1, 10.0, 2));
     let sib = sibling_at(false, f64::NAN);
     let mut at = vec![Some(0)];
-    assert!(mobility::place_siblings(0, &places, (&[&sib], &[10.0]), apex, &mut at));
-    assert_eq!(at, vec![Some(3)], "apex 0.950 lies in the 0.95-1.05 slice only");
+    assert!(mobility::place_siblings(
+        0,
+        &places,
+        (&[&sib], &[10.0]),
+        apex,
+        &mut at
+    ));
+    assert_eq!(
+        at,
+        vec![Some(3)],
+        "apex 0.950 lies in the 0.95-1.05 slice only"
+    );
     let mz1 = 500.0 + model::mass::ISOTOPE / 2.0;
     let mut scans: Vec<model::scan::Ms1Scan> = (0..5)
-        .map(|s| mobility_scan(598.0 + s as f64, &[(500.0, 1e3, 0.950), (mz1, 6e2, 0.950)], true))
+        .map(|s| {
+            mobility_scan(
+                598.0 + s as f64,
+                &[(500.0, 1e3, 0.950), (mz1, 6e2, 0.950)],
+                true,
+            )
+        })
         .collect();
-    scans.extend(
-        (0..5).map(|s| mobility_scan(1798.0 + s as f64, &[(500.0, 1e3, 1.060), (mz1, 6e2, 1.060)], true)),
-    );
+    scans.extend((0..5).map(|s| {
+        mobility_scan(
+            1798.0 + s as f64,
+            &[(500.0, 1e3, 1.060), (mz1, 6e2, 1.060)],
+            true,
+        )
+    }));
     let two = Ms1RunIndex::new(scans);
     let at_rt = |noms: &[&Nominee], rt: &[f64]| {
         let mut at = vec![Some(0); noms.len()];
         mobility::place_siblings(0, &places, (noms, rt), Some((&two, 10.0, 2)), &mut at);
         at[noms.len() - 1]
     };
-    assert_eq!(at_rt(&[&sib], &[30.0]), Some(2), "its own RT centre: apex 1.060");
-    let other_charge = Nominee { charge: 3, ..nominee(false, 5.0, vec![]) };
+    assert_eq!(
+        at_rt(&[&sib], &[30.0]),
+        Some(2),
+        "its own RT centre: apex 1.060"
+    );
+    let other_charge = Nominee {
+        charge: 3,
+        ..nominee(false, 5.0, vec![])
+    };
     assert_eq!(
         at_rt(&[&other_charge, &sib], &[10.0, 30.0]),
         Some(3),
@@ -1444,6 +1751,13 @@ fn window_by_on_the_k0_axis_matches_window_of_on_scans() {
     let places = slices_with_k0();
     assert_eq!(window_by(&places, 500.0, 1.00, |p| p.k0), Some(3));
     assert_eq!(window_by(&places, 500.0, 1.15, |p| p.k0), Some(0));
-    assert_eq!(window_by(&places, 500.0, f64::NAN, |p| p.k0), window_of(&places, 500.0, f64::NAN));
-    assert_eq!(window_by(&places, 540.0, 1.00, |p| p.k0), None, "outside the m/z window");
+    assert_eq!(
+        window_by(&places, 500.0, f64::NAN, |p| p.k0),
+        window_of(&places, 500.0, f64::NAN)
+    );
+    assert_eq!(
+        window_by(&places, 540.0, 1.00, |p| p.k0),
+        None,
+        "outside the m/z window"
+    );
 }

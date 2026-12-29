@@ -88,7 +88,8 @@ pub(crate) fn study_anchors(
     me: usize,
     wanted: &HashSet<u128>,
 ) -> HashMap<u128, f64> {
-    let (Some(home), Some(onto)) = (a.component(me as u16), a.maps.get(me).cloned().flatten()) else {
+    let (Some(home), Some(onto)) = (a.component(me as u16), a.maps.get(me).cloned().flatten())
+    else {
         return HashMap::new();
     };
     let mut seen: HashMap<u128, Vec<f64>> = HashMap::new();
@@ -109,7 +110,11 @@ pub(crate) fn study_anchors(
         .filter_map(|(k, mut v)| {
             v.sort_by(f64::total_cmp);
             let n = v.len();
-            let m = if n % 2 == 1 { v[n / 2] } else { 0.5 * (v[n / 2 - 1] + v[n / 2]) };
+            let m = if n % 2 == 1 {
+                v[n / 2]
+            } else {
+                0.5 * (v[n / 2 - 1] + v[n / 2])
+            };
             m.is_finite().then_some((k, m))
         })
         .collect()
@@ -133,12 +138,20 @@ mod tests {
         let keys: Vec<u128> = (0..n as u128).collect();
         let base: Vec<f64> = (0..n).map(|i| 5.0 + 50.0 * i as f64 / n as f64).collect();
         let shifted = |s: f64| base.iter().map(|t| t + s).collect::<Vec<_>>();
-        let mut runs = vec![run(&keys, shifted(0.0)), run(&keys, shifted(1.0)), run(&keys, shifted(-0.5))];
+        let mut runs = vec![
+            run(&keys, shifted(0.0)),
+            run(&keys, shifted(1.0)),
+            run(&keys, shifted(-0.5)),
+        ];
         runs[0].apex_rt[200] = 50.0;
         let wanted: HashSet<u128> = keys.iter().copied().collect();
         let anchors = study_anchors(&runs, &study_alignment(&runs), 0, &wanted);
         let a = anchors[&200];
-        assert!((a - base[200]).abs() < 0.1, "anchor {a} against {}", base[200]);
+        assert!(
+            (a - base[200]).abs() < 0.1,
+            "anchor {a} against {}",
+            base[200]
+        );
         assert!((anchors[&100] - base[100]).abs() < 0.1);
     }
 
@@ -162,7 +175,11 @@ mod tests {
         let keys: Vec<u128> = (0..n as u128).collect();
         let base: Vec<f64> = (0..n).map(|i| 5.0 + 50.0 * i as f64 / n as f64).collect();
         let shifted = |s: f64| base.iter().map(|t| t + s).collect::<Vec<_>>();
-        let mut runs = vec![run(&keys, shifted(0.0)), run(&keys, shifted(1.0)), run(&keys, shifted(1.0))];
+        let mut runs = vec![
+            run(&keys, shifted(0.0)),
+            run(&keys, shifted(1.0)),
+            run(&keys, shifted(1.0)),
+        ];
         for r in &mut runs {
             r.confident[150] = false;
         }

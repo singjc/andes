@@ -97,31 +97,54 @@ fn ratchet_fails_growth_and_names_file_and_counts() {
     let messages = compare("r", &map(&[("a/x.rs", 5)]), &map(&[("a/x.rs", 3)]));
     assert_eq!(messages.len(), 1);
     let m = &messages[0];
-    assert!(m.contains("a/x.rs") && m.contains('5') && m.contains('3'), "{m}");
+    assert!(
+        m.contains("a/x.rs") && m.contains('5') && m.contains('3'),
+        "{m}"
+    );
 }
 
 #[test]
 fn ratchet_asks_to_lower_a_shrunk_baseline() {
     let messages = compare("r", &map(&[("a/x.rs", 2)]), &map(&[("a/x.rs", 3)]));
     assert_eq!(messages.len(), 1);
-    assert!(messages[0].contains("lower the baseline to 2"), "{}", messages[0]);
+    assert!(
+        messages[0].contains("lower the baseline to 2"),
+        "{}",
+        messages[0]
+    );
 }
 
 #[test]
 fn ratchet_asks_to_remove_a_line_at_zero() {
     let messages = compare("r", &map(&[("a/x.rs", 0)]), &map(&[("a/x.rs", 3)]));
     assert_eq!(messages.len(), 1);
-    assert!(messages[0].contains("remove its baseline line"), "{}", messages[0]);
+    assert!(
+        messages[0].contains("remove its baseline line"),
+        "{}",
+        messages[0]
+    );
 }
 
 #[test]
 fn regeneration_refuses_to_raise_or_add() {
     let base = map(&[("a/x.rs", 3), ("a/y.rs", 1), ("a/z.rs", 5)]);
-    let counts = map(&[("a/x.rs", 4), ("a/y.rs", 1), ("a/z.rs", 2), ("a/n.rs", 1), ("a/o.rs", 0)]);
+    let counts = map(&[
+        ("a/x.rs", 4),
+        ("a/y.rs", 1),
+        ("a/z.rs", 2),
+        ("a/n.rs", 1),
+        ("a/o.rs", 0),
+    ]);
     let refused = raised(&counts, &base);
     assert_eq!(refused.len(), 2, "{refused:?}");
-    assert!(refused.iter().any(|m| m.starts_with("a/x.rs")), "{refused:?}");
-    assert!(refused.iter().any(|m| m.starts_with("a/n.rs")), "{refused:?}");
+    assert!(
+        refused.iter().any(|m| m.starts_with("a/x.rs")),
+        "{refused:?}"
+    );
+    assert!(
+        refused.iter().any(|m| m.starts_with("a/n.rs")),
+        "{refused:?}"
+    );
     assert!(raised(&map(&[("a/x.rs", 3), ("a/z.rs", 0)]), &base).is_empty());
 }
 
@@ -129,7 +152,9 @@ fn regeneration_refuses_to_raise_or_add() {
 fn ratchet_reports_a_moved_file_by_name() {
     let messages = compare("r", &map(&[("a/y.rs", 7)]), &map(&[("a/x.rs", 7)]));
     assert!(
-        messages.iter().any(|m| m.contains("moved?") && m.contains("a/y.rs")),
+        messages
+            .iter()
+            .any(|m| m.contains("moved?") && m.contains("a/y.rs")),
         "{messages:?}"
     );
 }
@@ -343,7 +368,10 @@ fn function_lengths_skip_declarations_and_test_items() {
     let lens = function_lengths(&live_code(src));
     assert_eq!(lens.get("g"), Some(&3));
     assert_eq!(lens.get("k"), Some(&2));
-    assert!(!lens.contains_key("f") && !lens.contains_key("h"), "{lens:?}");
+    assert!(
+        !lens.contains_key("f") && !lens.contains_key("h"),
+        "{lens:?}"
+    );
 }
 
 /// Functions over 250 lines that are not on `fn_lines.tsv`: new long functions, and listed
@@ -398,7 +426,11 @@ fn unwrap_expect_counts() -> BTreeMap<String, usize> {
 
 #[test]
 fn no_new_unwrap_or_expect_in_live_code() {
-    let messages = compare("unwrap_expect", &unwrap_expect_counts(), &baseline("unwrap_expect"));
+    let messages = compare(
+        "unwrap_expect",
+        &unwrap_expect_counts(),
+        &baseline("unwrap_expect"),
+    );
     assert!(
         messages.is_empty(),
         "return an error, or restructure (`let ... else`, `match`), instead of unwrap/expect:\n{}",
@@ -458,7 +490,11 @@ fn module_doc_counts() -> BTreeMap<String, usize> {
 
 #[test]
 fn every_new_module_has_a_doc() {
-    let messages = compare("module_docs", &module_doc_counts(), &baseline("module_docs"));
+    let messages = compare(
+        "module_docs",
+        &module_doc_counts(),
+        &baseline("module_docs"),
+    );
     assert!(
         messages.is_empty(),
         "start each source file with a `//!` doc of 2-4 lines:\n{}",
@@ -677,17 +713,20 @@ fn site_hits(text: &str) -> Vec<String> {
 
 #[test]
 fn site_patterns_ignore_public_urls() {
-    assert!(site_hits(
-        "ftp.pride.ebi.ac.uk/pride/data https://www.ebi.ac.uk/pride doi.org/10.1/x"
-    )
-    .is_empty());
+    assert!(
+        site_hits("ftp.pride.ebi.ac.uk/pride/data https://www.ebi.ac.uk/pride doi.org/10.1/x")
+            .is_empty()
+    );
     assert_eq!(site_hits(concat!("/ho", "me/alice/x")).len(), 1);
     assert_eq!(site_hits(concat!("/Us", "ers/bob/y")).len(), 1);
     assert_eq!(site_hits(concat!("/h", "ps/nobackup/x")).len(), 1);
     assert_eq!(site_hits(concat!("/Da", "ta/carol/raw")).len(), 1);
     assert_eq!(site_hits(concat!("pst", "_prd")).len(), 1);
     assert_eq!(site_hits(concat!("HL", "-codon")).len(), 1);
-    assert_eq!(site_hits(concat!("node ", "codon", "-slurm", " up")).len(), 1);
+    assert_eq!(
+        site_hits(concat!("node ", "codon", "-slurm", " up")).len(),
+        1
+    );
     assert!(site_hits("codon pst hl").is_empty());
     assert!(site_hits(concat!("/ho", "me/runner/work")).is_empty());
 }

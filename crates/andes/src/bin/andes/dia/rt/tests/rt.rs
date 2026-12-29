@@ -54,7 +54,10 @@ fn ion_mobility_uses_the_bundled_andes_ccs_source_by_default() {
     use PredictProperty::{Im, Ms2, Rt};
     let p = plan(&[Rt, Ms2, Im], &[]);
     assert_eq!(p.im, Some(ImModel::Andes));
-    assert_eq!(blocks(&p), vec![Block::AndesRt, Block::AndesMs2, Block::AndesIm]);
+    assert_eq!(
+        blocks(&p),
+        vec![Block::AndesRt, Block::AndesMs2, Block::AndesIm]
+    );
     assert_eq!(blocks(&plan(&[Im], &["im=andes"])), vec![Block::AndesIm]);
 }
 
@@ -62,7 +65,10 @@ fn ion_mobility_uses_the_bundled_andes_ccs_source_by_default() {
 fn sources_keep_the_column_order_of_the_old_model_values() {
     use PredictProperty::{Im, Ms2, Rt};
     assert!(blocks(&plan(&[PredictProperty::None], &[])).is_empty());
-    assert_eq!(blocks(&plan(&[Ms2, Rt, Rt], &[])), vec![Block::AndesRt, Block::AndesMs2]);
+    assert_eq!(
+        blocks(&plan(&[Ms2, Rt, Rt], &[])),
+        vec![Block::AndesRt, Block::AndesMs2]
+    );
     let all = Graphs {
         rt: true,
         ms2: true,
@@ -288,11 +294,15 @@ fn values_format_compactly() {
 fn the_table_of_a_pin_describes_it_after_columns_are_added() {
     let dir = tempfile::tempdir().unwrap();
     let pin = dir.path().join("x.pin");
-    let mut text = String::from(
-        "SpecId\tLabel\tScanNr\tRawScore\tcharge2\tcharge3\tPeptide\tProteins\n",
-    );
+    let mut text =
+        String::from("SpecId\tLabel\tScanNr\tRawScore\tcharge2\tcharge3\tPeptide\tProteins\n");
     let mut spectra = Vec::new();
-    let peptides = ["K.AEFVEVTK.L", "K.YLYEIAR.R", "K.AEFVEVTK.L", "R.HPEYAVSVLLR.L"];
+    let peptides = [
+        "K.AEFVEVTK.L",
+        "K.YLYEIAR.R",
+        "K.AEFVEVTK.L",
+        "R.HPEYAVSVLLR.L",
+    ];
     for (i, p) in peptides.iter().enumerate() {
         let scan = i as i32 + 1;
         let title = format!("t.{scan}");
@@ -317,8 +327,7 @@ fn the_table_of_a_pin_describes_it_after_columns_are_added() {
             (b.spec, b.form, b.charge, b.decoy, b.score.to_bits())
         );
     }
-    let forms =
-        |t: &PinTable| -> Vec<Form> { t.forms.iter().map(|f| f.0.clone()).collect() };
+    let forms = |t: &PinTable| -> Vec<Form> { t.forms.iter().map(|f| f.0.clone()).collect() };
     assert_eq!(forms(&table), forms(&fresh));
     assert!(check_new_columns(&pin, &cols).is_err());
     assert!(check_new_columns(&pin, &["b".to_string()]).is_ok());
@@ -335,8 +344,7 @@ fn pin_gets_native_rt_columns_before_peptide() {
         "K.YLYEIAR.R",
         "K.SLHTLFGDELCK.V",
     ];
-    let mut text =
-        String::from("SpecId\tLabel\tScanNr\tRawScore\tcharge2\tPeptide\tProteins\n");
+    let mut text = String::from("SpecId\tLabel\tScanNr\tRawScore\tcharge2\tPeptide\tProteins\n");
     let mut spectra = Vec::new();
     for i in 0..60 {
         let p = peptides[i % peptides.len()];
@@ -365,7 +373,12 @@ fn pin_gets_native_rt_columns_before_peptide() {
         dia: false,
     };
     preds
-        .add_to_pin(&pin, &spectra, crate::dia::Runs::new(&[spectra.len()], &[]), false)
+        .add_to_pin(
+            &pin,
+            &spectra,
+            crate::dia::Runs::new(&[spectra.len()], &[]),
+            false,
+        )
         .unwrap();
     let out = std::fs::read_to_string(&pin).unwrap();
     let mut lines = out.lines();
@@ -384,7 +397,12 @@ fn pin_gets_native_rt_columns_before_peptide() {
     }
     assert!(!dir.path().join("x.pin.predict.tmp").exists());
     assert!(preds
-        .add_to_pin(&pin, &spectra, crate::dia::Runs::new(&[spectra.len()], &[]), false)
+        .add_to_pin(
+            &pin,
+            &spectra,
+            crate::dia::Runs::new(&[spectra.len()], &[]),
+            false
+        )
         .is_err());
 
     std::fs::write(&pin, &text).unwrap();
@@ -392,7 +410,12 @@ fn pin_gets_native_rt_columns_before_peptide() {
         s.rt_seconds = None;
     }
     preds
-        .add_to_pin(&pin, &spectra, crate::dia::Runs::new(&[spectra.len()], &[]), false)
+        .add_to_pin(
+            &pin,
+            &spectra,
+            crate::dia::Runs::new(&[spectra.len()], &[]),
+            false,
+        )
         .unwrap();
     let out = std::fs::read_to_string(&pin).unwrap();
     let mut lines = out.lines();

@@ -48,9 +48,9 @@ use crate::params::SearchParams;
 use crate::precursor::calibration::adjusted_observed_neutral_mass;
 use crate::psm::{PsmFeatures, PsmMatch, TopNQueue};
 pub use coisolation::*;
-pub use shortlist::{OpenFormRef, OpenSpectrumShortlists};
 pub(crate) use dedup::*;
 pub(crate) use features::*;
+pub use shortlist::{OpenFormRef, OpenSpectrumShortlists};
 pub use slices::*;
 
 pub type CandidateFilter = Box<dyn Fn(&Candidate) -> bool + Send + Sync>;

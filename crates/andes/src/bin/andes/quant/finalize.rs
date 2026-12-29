@@ -28,8 +28,8 @@ use crate::quant::mbr::{
 };
 use crate::transfers::{
     row_unit, sample_hash, train_bagged_folds, train_folds, transfer_seeds, transfer_train_params,
-    Estimate, FdrCounts, FdrRow, FoldModels, FoldScores, QValues, TrainingSample,
-    IDENTITY, TRANSFER_FEATURES,
+    Estimate, FdrCounts, FdrRow, FoldModels, FoldScores, QValues, TrainingSample, IDENTITY,
+    TRANSFER_FEATURES,
 };
 #[cfg(test)]
 pub(crate) use extract::ExtractRuns;
@@ -281,9 +281,11 @@ fn normalisation_cells(
     limits: &FinalizeLimits,
     seed: u64,
 ) -> Result<TrainingSample<Key, (NormCell, Option<f64>)>, String> {
-    let cells: Mutex<TrainingSample<Key, (NormCell, Option<f64>)>> = Mutex::new(
-        TrainingSample::new(limits.max_norm_cells, transfer_seeds(seed).of(Purpose::Sample)),
-    );
+    let cells: Mutex<TrainingSample<Key, (NormCell, Option<f64>)>> =
+        Mutex::new(TrainingSample::new(
+            limits.max_norm_cells,
+            transfer_seeds(seed).of(Purpose::Sample),
+        ));
     for_each_block(
         source,
         false,
@@ -506,9 +508,14 @@ pub(crate) fn finalize_stream(
         || i_store.finish(&i_models.failed_folds, &[]),
     );
     let ((fdr, t_spills), (id_fdr, i_spills)) = (t_done?, i_done?);
-    for (q, m, name) in [(&fdr, &t_models, "transfer"), (&id_fdr, &i_models, "identified")] {
+    for (q, m, name) in [
+        (&fdr, &t_models, "transfer"),
+        (&id_fdr, &i_models, "identified"),
+    ] {
         if q.fold_map() != m.fold_map() {
-            return Err(format!("{name} q-values: fitted on another fold map than their models"));
+            return Err(format!(
+                "{name} q-values: fitted on another fold map than their models"
+            ));
         }
     }
     log::debug!(

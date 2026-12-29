@@ -27,7 +27,10 @@ fn peak_rss_is_bytes() {
         block[i] = 1;
     }
     let peak = peak_rss_bytes().unwrap();
-    assert!(std::hint::black_box(&block).iter().step_by(4096).all(|&b| b == 1));
+    assert!(std::hint::black_box(&block)
+        .iter()
+        .step_by(4096)
+        .all(|&b| b == 1));
     assert!(peak >= size as u64, "peak {peak} below 64 MiB");
 }
 

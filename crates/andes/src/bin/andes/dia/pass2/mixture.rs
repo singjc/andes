@@ -73,7 +73,11 @@ pub(super) fn mix_row(n: &Nominee, t: &Trace, win: &Range<usize>, bg: &[f32; TOP
 /// Own share of each ion: the deconvolved area over the plain area `area`, at most 1; NaN (no
 /// fit, which the study counts as 1) where the predicted intensity `pred` is not positive, as
 /// [`fit_window`] leaves such an ion out; 1 where the plain area is not positive.
-pub(super) fn own_shares(area: &[f32; TOP_IONS], mixed: &[f32; TOP_IONS], pred: &[f32]) -> [f32; TOP_IONS] {
+pub(super) fn own_shares(
+    area: &[f32; TOP_IONS],
+    mixed: &[f32; TOP_IONS],
+    pred: &[f32],
+) -> [f32; TOP_IONS] {
     let mut own = [1f32; TOP_IONS];
     for (j, ((o, &a), &d)) in own.iter_mut().zip(area).zip(mixed).enumerate() {
         let p = pred.get(j).copied().unwrap_or(0.0);
@@ -90,7 +94,8 @@ pub(super) fn own_shares(area: &[f32; TOP_IONS], mixed: &[f32; TOP_IONS], pred: 
 pub(super) fn fit_window(rows: &[MixRow], half: usize) -> (Vec<[f32; TOP_IONS]>, usize) {
     let sd = (half as f64 / FWHM_PER_SD).max(0.5);
     let mut key_ix: HashMap<u64, u32> = HashMap::new();
-    let (mut y, mut bg_sum, mut hits): (Vec<f64>, Vec<f64>, Vec<u32>) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut y, mut bg_sum, mut hits): (Vec<f64>, Vec<f64>, Vec<u32>) =
+        (Vec::new(), Vec::new(), Vec::new());
     let mut off = vec![0usize];
     let (mut e_obs, mut e_coef, mut e_ion, mut e_c): (Vec<u32>, Vec<f64>, Vec<u8>, Vec<u32>) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -131,7 +136,13 @@ pub(super) fn fit_window(rows: &[MixRow], half: usize) -> (Vec<[f32; TOP_IONS]>,
         off.push(e_obs.len());
     }
     let yp: Vec<f64> = (0..y.len())
-        .map(|o| if hits[o] == 0 { 0.0 } else { (y[o] - bg_sum[o] / f64::from(hits[o])).max(0.0) })
+        .map(|o| {
+            if hits[o] == 0 {
+                0.0
+            } else {
+                (y[o] - bg_sum[o] / f64::from(hits[o])).max(0.0)
+            }
+        })
         .collect();
     let n = rows.len();
     let own_y = |u: usize, e: usize| -> f64 {
@@ -139,7 +150,8 @@ pub(super) fn fit_window(rows: &[MixRow], half: usize) -> (Vec<[f32; TOP_IONS]>,
         let j = e_ion[e] as usize;
         (f64::from(row.x[e_c[e] as usize * row.nj + j]) - f64::from(row.bg[j])).max(0.0)
     };
-    let (mut f_obs, mut f_coef, mut f_own): (Vec<u32>, Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut f_obs, mut f_coef, mut f_own): (Vec<u32>, Vec<f64>, Vec<f64>) =
+        (Vec::new(), Vec::new(), Vec::new());
     let mut f_off = vec![0usize];
     let mut e_f = vec![0u32; e_obs.len()];
     let mut den = vec![0f64; n];
@@ -179,7 +191,14 @@ pub(super) fn fit_window(rows: &[MixRow], half: usize) -> (Vec<[f32; TOP_IONS]>,
         }
         let member = rows[u].member;
         let num: f64 = (f_off[u]..f_off[u + 1])
-            .map(|f| f_coef[f] * if member { yp[f_obs[f] as usize] } else { f_own[f] })
+            .map(|f| {
+                f_coef[f]
+                    * if member {
+                        yp[f_obs[f] as usize]
+                    } else {
+                        f_own[f]
+                    }
+            })
             .sum();
         amp[u] = (num / den[u]).max(0.0);
         if member {
@@ -224,7 +243,11 @@ pub(super) fn fit_window(rows: &[MixRow], half: usize) -> (Vec<[f32; TOP_IONS]>,
                 }
                 let o = e_obs[e] as usize;
                 let mine = amp[u] * e_coef[e];
-                let total = if member { mu[o] } else { mu[o] + amp[u] * f_coef[e_f[e] as usize] };
+                let total = if member {
+                    mu[o]
+                } else {
+                    mu[o] + amp[u] * f_coef[e_f[e] as usize]
+                };
                 let share = if total > 0.0 {
                     mine / total
                 } else if member && hits[o] > 0 {
@@ -262,7 +285,13 @@ mod tests {
 
     #[test]
     fn a_lone_row_keeps_its_areas() {
-        let r = row(10, vec![2.0, 1.0, 4.0, 2.0, 2.0, 1.0], vec![1, 2, 3, 4, 5, 6], &[1.0, 0.5], true);
+        let r = row(
+            10,
+            vec![2.0, 1.0, 4.0, 2.0, 2.0, 1.0],
+            vec![1, 2, 3, 4, 5, 6],
+            &[1.0, 0.5],
+            true,
+        );
         let (out, _) = fit_window(&[r], 3);
         assert_eq!(out[0][..2], [8.0, 4.0]);
     }
@@ -273,8 +302,14 @@ mod tests {
         let b = row(0, vec![10.0, 4.0], vec![7, 2], &[1.0, 1.0], true);
         let (out, _) = fit_window(&[a, b], 1);
         let (sa, sb) = (out[0][0], out[1][0]);
-        assert!((sa + sb - 10.0).abs() < 1e-3, "the shared peak is split, not doubled");
-        assert!(sa > 2.0 * sb, "the stronger row gets the larger share: {sa} {sb}");
+        assert!(
+            (sa + sb - 10.0).abs() < 1e-3,
+            "the shared peak is split, not doubled"
+        );
+        assert!(
+            sa > 2.0 * sb,
+            "the stronger row gets the larger share: {sa} {sb}"
+        );
         assert_eq!(out[0][1], 14.0);
     }
 
@@ -284,7 +319,10 @@ mod tests {
         let o = row(0, vec![10.0, 0.0], vec![7, NO_PEAK], &[1.0, 1.0], false);
         let (out, _) = fit_window(&[c, o], 1);
         assert_eq!(out[0][0], 10.0, "the candidate keeps its whole peak");
-        assert!(out[1][0] < 10.0, "the other row shares the candidate's peak");
+        assert!(
+            out[1][0] < 10.0,
+            "the other row shares the candidate's peak"
+        );
     }
 
     #[test]
@@ -292,8 +330,16 @@ mod tests {
         let a = row(0, vec![6.4, 6.4], vec![7, 7], &[1.0, 1.0], true);
         let b = row(0, vec![4.0, 6.4], vec![2, 7], &[1.0, 0.1], true);
         let (out, sweeps) = fit_window(&[a, b], 1);
-        assert!((out[1][1] - 0.4).abs() < 1e-4, "B takes 0.4 of the shared peak: {}", out[1][1]);
-        assert!((out[0][0] - 3.0).abs() < 1e-4 && (out[0][1] - 3.0).abs() < 1e-4, "{:?}", &out[0][..2]);
+        assert!(
+            (out[1][1] - 0.4).abs() < 1e-4,
+            "B takes 0.4 of the shared peak: {}",
+            out[1][1]
+        );
+        assert!(
+            (out[0][0] - 3.0).abs() < 1e-4 && (out[0][1] - 3.0).abs() < 1e-4,
+            "{:?}",
+            &out[0][..2]
+        );
         assert_eq!(out[1][0], 4.0);
         assert!(sweeps < 10, "exact fit converges quickly: {sweeps}");
     }
@@ -316,6 +362,10 @@ mod tests {
         area[..2].copy_from_slice(&[4.0, 6.0]);
         let own = own_shares(&area, &out[0], &[1.0, 0.0]);
         assert_eq!(own[0], 1.0);
-        assert!(own[1].is_nan(), "the skipped ion keeps its area in the study: {}", own[1]);
+        assert!(
+            own[1].is_nan(),
+            "the skipped ion keeps its area in the study: {}",
+            own[1]
+        );
     }
 }

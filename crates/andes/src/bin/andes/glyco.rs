@@ -143,8 +143,7 @@ pub(crate) fn run_glyco(
         calibrations: calibrations.to_vec(),
     };
     let t_table = std::time::Instant::now();
-    let table =
-        search::glycopeptides::GlycoCandidates::from_index(prepared, cli.glyco_core.into());
+    let table = search::glycopeptides::GlycoCandidates::from_index(prepared, cli.glyco_core.into());
     log::info!(
         target: "glyco",
         "candidate table: {} {}-bearing candidates from the out-of-core index \
@@ -232,9 +231,7 @@ pub(crate) fn run_glyco(
                     .into(),
             );
         }
-        let rescored = rescored
-            .as_ref()
-            .ok_or("--glyco --lfq needs --rescore")?;
+        let rescored = rescored.as_ref().ok_or("--glyco --lfq needs --rescore")?;
         crate::glyco::quantities::run(
             &glyco_pin_path,
             &quantities::Searched {

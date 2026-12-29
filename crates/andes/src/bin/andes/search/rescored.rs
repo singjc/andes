@@ -186,8 +186,7 @@ pub(super) fn refine_rescored(
             .unwrap_or_else(|| "andes".to_string());
         let dir = report_base.parent().unwrap_or_else(|| Path::new("."));
         let path = dir.join(format!("{stem}.sites.tsv"));
-        output::write_sites_tsv(&path, &sites.rows)
-            .map_err(|e| super::unwritten(&path, e))?;
+        output::write_sites_tsv(&path, &sites.rows).map_err(|e| super::unwritten(&path, e))?;
         log::info!(
             target: "output",
             "Wrote site claims: {} ({} sites)",
@@ -291,8 +290,7 @@ fn write_ipf(
         .unwrap_or_else(|| "andes".to_string());
     let dir = report_base.parent().unwrap_or_else(|| Path::new("."));
     let path = dir.join(format!("{stem}.ipf.tsv"));
-    output::ipf::write_ipf_tsv(&path, rows)
-        .map_err(|e| super::unwritten(&path, e))?;
+    output::ipf::write_ipf_tsv(&path, rows).map_err(|e| super::unwritten(&path, e))?;
     if rows.is_empty() {
         log::warn!(
             "--localize ipf: no identified target PSM has a variable \
@@ -313,7 +311,12 @@ fn write_ipf(
                 height: None,
             }))
         };
-        format!("at co-elution 0/0.5/0.9 {}/{}/{}", at(0.0), at(0.5), at(0.9))
+        format!(
+            "at co-elution 0/0.5/0.9 {}/{}/{}",
+            at(0.0),
+            at(0.5),
+            at(0.9)
+        )
     };
     log::info!(
         target: "output",

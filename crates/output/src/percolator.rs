@@ -90,9 +90,16 @@ pub enum PercolatorError {
         column: &'static str,
         header: String,
     },
-    MalformedRow { line: String },
-    NonFiniteScore { column: &'static str, value: String },
-    DuplicatePsmId { psm_id: String },
+    MalformedRow {
+        line: String,
+    },
+    NonFiniteScore {
+        column: &'static str,
+        value: String,
+    },
+    DuplicatePsmId {
+        psm_id: String,
+    },
 }
 
 impl std::fmt::Display for PercolatorError {

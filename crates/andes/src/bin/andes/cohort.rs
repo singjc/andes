@@ -117,7 +117,11 @@ impl Kind {
     pub fn stages(&self, fdr: FdrMode) -> Vec<UnitKind> {
         match self {
             Kind::Tmt if fdr == FdrMode::Dataset => {
-                vec![UnitKind::Rescore, UnitKind::CohortFdr, UnitKind::TmtFinalize]
+                vec![
+                    UnitKind::Rescore,
+                    UnitKind::CohortFdr,
+                    UnitKind::TmtFinalize,
+                ]
             }
             Kind::Dda => vec![UnitKind::Rescore, UnitKind::Inference],
             Kind::Lfq => vec![
@@ -133,7 +137,10 @@ impl Kind {
 
     /// The names of [`Kind::stages`], as the plan lists them.
     pub fn stage_names(&self, fdr: FdrMode) -> Vec<String> {
-        self.stages(fdr).iter().map(|k| k.name().to_string()).collect()
+        self.stages(fdr)
+            .iter()
+            .map(|k| k.name().to_string())
+            .collect()
     }
 }
 
@@ -654,12 +661,11 @@ fn resolve(
             list.extend(added);
         }
     }
-    let (class, class_error) = match class::ProjectMods::new(&mods)
-        .and_then(|m| class::class_of(&m, class_over))
-    {
-        Ok(c) => (c, None),
-        Err(e) => (class::FractionClass::Global, Some(format!("{p}: {e}"))),
-    };
+    let (class, class_error) =
+        match class::ProjectMods::new(&mods).and_then(|m| class::class_of(&m, class_over)) {
+            Ok(c) => (c, None),
+            Err(e) => (class::FractionClass::Global, Some(format!("{p}: {e}"))),
+        };
     ok.then_some(Resolved {
         class,
         kind,
@@ -914,7 +920,9 @@ pub fn plan(cfg: &RunConfig, base: &Path) -> Result<Plan, Problems> {
             .iter()
             .filter(|s| !cohort.exclude.contains(&s.project))
         {
-            problems.errors.push(dia_error(&s.project, "the config sets search.dia"));
+            problems
+                .errors
+                .push(dia_error(&s.project, "the config sets search.dia"));
         }
     }
 
@@ -931,7 +939,11 @@ pub fn plan(cfg: &RunConfig, base: &Path) -> Result<Plan, Problems> {
             let not_dia = |q: &Part| q.settings.acquisition != Some(Acquisition::Dia);
             let mixed = parts.iter().any(|q| q.sdrf == part.sdrf && not_dia(q));
             let why = if mixed {
-                format!("{} has {} DIA rows", part.sdrf.display(), part.settings.rows)
+                format!(
+                    "{} has {} DIA rows",
+                    part.sdrf.display(),
+                    part.settings.rows
+                )
             } else {
                 format!("{} is DIA", part.sdrf.display())
             };
@@ -1136,7 +1148,9 @@ fn check_dataset_groups(keys: &[(Kind, String)], runs: &[PlannedRun], problems: 
 fn check_project_classes(runs: &[PlannedRun], problems: &mut Problems) {
     let mut classes: BTreeMap<(&str, &str), Vec<class::FractionClass>> = BTreeMap::new();
     for r in runs {
-        let c = classes.entry((r.group.as_str(), r.project.as_str())).or_default();
+        let c = classes
+            .entry((r.group.as_str(), r.project.as_str()))
+            .or_default();
         if !c.contains(&r.class) {
             c.push(r.class);
         }

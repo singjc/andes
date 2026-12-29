@@ -61,7 +61,11 @@ impl Predictors {
             let neutral = mass.res.iter().sum::<f64>() + mass.nterm + H2O;
             let mz = neutral / f64::from(z) + PROTON;
             let k0 = ccs_to_k0(f64::from(ccs), mz, z);
-            out[i] = if k0.is_finite() && k0 > 0.0 { k0 as f32 } else { f32::NAN };
+            out[i] = if k0.is_finite() && k0 > 0.0 {
+                k0 as f32
+            } else {
+                f32::NAN
+            };
         }
         let predicted = out.iter().filter(|v| v.is_finite()).count();
         log::info!(

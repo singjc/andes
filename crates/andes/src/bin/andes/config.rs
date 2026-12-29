@@ -603,10 +603,7 @@ glyco:
     #[test]
     fn the_removed_slice_width_key_is_an_unknown_field() {
         let e = RunConfig::from_yaml_str("search:\n  fragment_index_slice_da: 80\n").unwrap_err();
-        assert!(
-            e.contains("unknown field `fragment_index_slice_da`"),
-            "{e}"
-        );
+        assert!(e.contains("unknown field `fragment_index_slice_da`"), "{e}");
     }
 
     #[test]

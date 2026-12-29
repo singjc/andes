@@ -98,8 +98,7 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                     tops.push((idx, rt));
                     excess.push(learn_margin.and_then(|tol_ppm| {
                         let z = f64::from(p.charge_used);
-                        let mz = prepared.candidate_peptide(idx).mass() / z
-                            + model::mass::PROTON;
+                        let mz = prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
                         prepared.dia_ms1_mobility_excess(s, mz, tol_ppm)
                     }));
                     labels.push(search::tdc::ScoredLabel {
@@ -372,12 +371,7 @@ impl FragmentErrorMeasurer {
         let sample_indices: Vec<usize> = refs[lo..lo + n].iter().map(|&(i, _)| i).collect();
         let sample_shortlists = if prepared.open_shortlists_enabled() {
             match precomputed_shortlists {
-                Some(all) => Some(
-                    sample_indices
-                        .iter()
-                        .map(|&i| all[i].clone())
-                        .collect(),
-                ),
+                Some(all) => Some(sample_indices.iter().map(|&i| all[i].clone()).collect()),
                 None => Some(prepared.open_shortlists(&sample, prepared.params)),
             }
         } else {
@@ -393,7 +387,10 @@ impl FragmentErrorMeasurer {
         let mut result = search::fragments::error::measure_on_queues(prepared, &sample, &queues);
         if prepared.params.dia
             && prepared.scorer.recentres_fragments()
-            && matches!(result, Err(search::fragments::error::NotMeasured::TooFewPsms { .. }))
+            && matches!(
+                result,
+                Err(search::fragments::error::NotMeasured::TooFewPsms { .. })
+            )
         {
             let wide_refs: Vec<&Spectrum> = refs.iter().map(|&(_, s)| s).collect();
             let wide = mid_mass_sample(&wide_refs, DIA_OFFSET_SCAN_SPECTRA);
@@ -467,9 +464,7 @@ fn sample_queues(
 ) -> Vec<TopNQueue> {
     let Some(span_da) = index_span_da else {
         return match shortlists {
-            Some(shortlists) => {
-                prepared.run_chunk_open_for_top(sample, 0, shortlists, params)
-            }
+            Some(shortlists) => prepared.run_chunk_open_for_top(sample, 0, shortlists, params),
             None => prepared.run_chunk_for_top(sample, 0, params),
         };
     };
@@ -484,9 +479,7 @@ fn sample_queues(
                 &shortlists[start..start + take],
                 params,
             ),
-            None => {
-                prepared.run_chunk_for_top(&sample[start..start + take], start, params)
-            }
+            None => prepared.run_chunk_for_top(&sample[start..start + take], start, params),
         });
         start += take;
     }
@@ -511,7 +504,10 @@ fn trial_fragment_model(offset_ppm: f64) -> scoring_crate::psm::FragmentErrorMod
 pub(super) fn trial_fragment_offsets(window_ppm: f64) -> (f64, Vec<f64>) {
     let step = trial_fragment_model(0.0).feature_tolerance_ppm();
     let steps = (window_ppm / step).floor() as i32;
-    (step, (-steps..=steps).map(|k| f64::from(k) * step).collect())
+    (
+        step,
+        (-steps..=steps).map(|k| f64::from(k) * step).collect(),
+    )
 }
 
 /// The fragment error of a DIA run whose masses sit too far off for the plain measurement: the

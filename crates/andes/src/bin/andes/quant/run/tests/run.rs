@@ -4,7 +4,8 @@ use super::artifacts::quant_weight;
 use super::collect::{GateCounts, QuantCollector, RunCapture, RunScans};
 use super::hits::{select_hits, select_rank1_all, Hit};
 use super::scans::{
-    check_unique_stems, check_unique_xl_stems, covers_reporters, next_survey, peptide_ion_current, survey_scan,
+    check_unique_stems, check_unique_xl_stems, covers_reporters, next_survey, peptide_ion_current,
+    survey_scan,
 };
 use super::settings::QuantSettings;
 use crate::cli::Cli;

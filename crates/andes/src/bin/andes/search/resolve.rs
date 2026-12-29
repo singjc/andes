@@ -20,8 +20,8 @@ use crate::cli::{Cli, Fragmentation, PrecursorMonoFlag, Protocol, ScoreFlag};
 use crate::spectra::input_format_flags;
 use crate::{arg_present, EXPLICIT_MISSED_CLEAVAGES};
 pub(crate) use checks::check_open_search;
-pub(super) use checks::{check_flag_combinations, resolve_predict_plan};
 use checks::warn_restricted_artefacts;
+pub(super) use checks::{check_flag_combinations, resolve_predict_plan};
 pub(crate) use database::check_decoy_digest;
 pub(super) use database::load_search_database;
 use database::{max_missed_cleavages, report_annotated_site_mods};
@@ -467,6 +467,7 @@ fn set_candidate_retrieval(
     } else {
         0
     };
+    params.dia_vote_length_norm = cli.dia_vote_length_norm;
     apply_open_search(cli, choice.use_index, retrieval_excluded, params)?;
     if let Some(refusal) = choice.refused_because {
         log::warn!(target: "search", "the fragment-ion index cannot be used here ({refusal}); using enumeration.");

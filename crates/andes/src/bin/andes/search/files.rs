@@ -7,11 +7,11 @@ use std::thread;
 
 use input::{Ms1Link, MzMLReader};
 use model::Spectrum;
+use search::engine::OpenSpectrumShortlists;
 use search::fragments::index::{
     index_chunk_len, index_order_mass, INDEX_CHUNK_SIZE, INDEX_SLICE_MAX_DA,
 };
 use search::precursor::monoisotopic::{MonoCorrection, MonoParams};
-use search::engine::OpenSpectrumShortlists;
 use search::{PreparedSearch, SearchParams, TopNQueue};
 
 use super::calibrate::{
@@ -608,7 +608,11 @@ fn parse_linked(
 }
 
 /// Snaps each MS2 precursor m/z in a chunk to the nearest linked MS1 peak.
-fn snap_chunk_precursors(chunk_spectra: &mut [Spectrum], chunk_link: &Ms1Link, snapped: &mut usize) {
+fn snap_chunk_precursors(
+    chunk_spectra: &mut [Spectrum],
+    chunk_link: &Ms1Link,
+    snapped: &mut usize,
+) {
     for (i, spec) in chunk_spectra.iter_mut().enumerate() {
         let ms1 = chunk_link
             .ms2_to_ms1
@@ -652,12 +656,7 @@ fn search_open(
         let first_len = first_open_chunk.unwrap_or(0);
         let sample = fragment_error_sample(pending_open[..first_len].iter());
         let sample_shortlists = prepared.open_shortlists(&sample, prepared.params);
-        measurer.measure(
-            prepared,
-            sample.iter(),
-            None,
-            Some(&sample_shortlists),
-        )?;
+        measurer.measure(prepared, sample.iter(), None, Some(&sample_shortlists))?;
         prepared.open_shortlists(&pending_open, prepared.params)
     } else {
         let before_tol = prepared.scorer.feature_match_tolerance();
@@ -682,11 +681,9 @@ fn search_open(
     while !rest.is_empty() {
         let take = CHUNK_SIZE.min(rest.len());
         let chunk: Vec<Spectrum> = rest.drain(..take).collect();
-        let chunk_shortlists: Vec<OpenSpectrumShortlists> =
-            shortlists.drain(..take).collect();
+        let chunk_shortlists: Vec<OpenSpectrumShortlists> = shortlists.drain(..take).collect();
         let offset = all_spectra.len();
-        let queues =
-            prepared.run_chunk_open(&chunk, offset, &chunk_shortlists, prepared.params);
+        let queues = prepared.run_chunk_open(&chunk, offset, &chunk_shortlists, prepared.params);
         all_queues.extend(queues);
         for mut spec in chunk.into_iter() {
             if let Some(q) = quant.as_mut() {
@@ -1093,7 +1090,11 @@ fn search_indexed_ms1<'a>(
         prefix_spectrum_titles(&mut spectra, prefix);
     }
     *run_scans = RunScans {
-        ms1: if capture_ms1 { read.run_ms1 } else { Vec::new() },
+        ms1: if capture_ms1 {
+            read.run_ms1
+        } else {
+            Vec::new()
+        },
         ms3: read.product_scans,
         contexts: read.contexts,
         scan_mobility: input::DiaScanMobility::default(),

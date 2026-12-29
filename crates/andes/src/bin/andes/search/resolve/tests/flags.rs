@@ -144,12 +144,21 @@ fn predicted_mobility_needs_dia() {
         &["--predict", "rt,im", "--predictor", "im=peptdeep"],
         "--predict im scores DIA runs: add --dia",
     );
-    rejected(&["--predict", "rt,im"], "--predict im scores DIA runs: add --dia");
+    rejected(
+        &["--predict", "rt,im"],
+        "--predict im scores DIA runs: add --dia",
+    );
     rejected(
         &["--dia", "--predict", "rt", "--predictor", "ms2=peptdeep"],
         "ms2 is not in --predict",
     );
-    accepted(&["--dia", "--predict", "rt,ms2,im", "--predictor", "im=peptdeep"]);
+    accepted(&[
+        "--dia",
+        "--predict",
+        "rt,ms2,im",
+        "--predictor",
+        "im=peptdeep",
+    ]);
     accepted(&["--dia", "--predict", "rt,ms2,im"]);
 }
 
@@ -159,9 +168,30 @@ fn predicted_mobility_needs_the_andes_pass_2() {
     rejected(&["--dia", "--predict", "im"], needs);
     rejected(&["--dia", "--predict", "rt,im"], needs);
     rejected(&["--dia", "--predict", "ms2,im"], needs);
-    rejected(&["--dia", "--predict", "rt,ms2,im", "--predictor", "rt=peptdeep"], needs);
-    rejected(&["--dia", "--predict", "rt,ms2,im", "--predictor", "ms2=peptdeep"], needs);
-    rejected(&["--dia", "--predict", "rt,ms2,im", "--top-n", "100"], needs);
+    rejected(
+        &[
+            "--dia",
+            "--predict",
+            "rt,ms2,im",
+            "--predictor",
+            "rt=peptdeep",
+        ],
+        needs,
+    );
+    rejected(
+        &[
+            "--dia",
+            "--predict",
+            "rt,ms2,im",
+            "--predictor",
+            "ms2=peptdeep",
+        ],
+        needs,
+    );
+    rejected(
+        &["--dia", "--predict", "rt,ms2,im", "--top-n", "100"],
+        needs,
+    );
 }
 
 #[test]

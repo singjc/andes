@@ -856,7 +856,11 @@ mod tests {
             .chain([psm("5", 0.1, "K.FFFK.R", "A")])
             .collect();
         let inf = infer_protein_groups(&targets, &HashMap::new(), &index(), |_| true);
-        let a = inf.groups.iter().find(|g| g.families == ["A"]).expect("A keeps FFFK");
+        let a = inf
+            .groups
+            .iter()
+            .find(|g| g.families == ["A"])
+            .expect("A keeps FFFK");
         assert_eq!((a.peptides, a.score), (1, 0.1));
     }
 

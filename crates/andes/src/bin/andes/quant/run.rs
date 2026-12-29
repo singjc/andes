@@ -994,11 +994,8 @@ fn quantify_lfq(
             .push(("n_isotopes".into(), f.n_isotopes_found as f64, true));
         rec.additional_scores
             .push(("feature_score".into(), r.score as f64, true));
-        rec.additional_scores.push((
-            "quant_weight".into(),
-            if passed { 1.0 } else { 0.0 },
-            false,
-        ));
+        rec.additional_scores
+            .push(("quant_weight".into(), if passed { 1.0 } else { 0.0 }, false));
         if let Some(q) = r.feature_q_value {
             rec.additional_scores
                 .push(("feature_q_value".into(), q, false));

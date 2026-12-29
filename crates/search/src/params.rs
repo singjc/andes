@@ -63,6 +63,10 @@ pub struct SearchParams {
     pub precursor_cal_mode: PrecursorCalMode,
     pub cal_min_spec_keys: usize,
     pub fragment_index_top_k: u32,
+    /// Rank the DIA vote cut by matched ions against the candidate's own possible ions, instead of
+    /// by the raw matched count (`fragments::index::fair_key`). The raw count cannot be won by a
+    /// short peptide, which has fewer ions to match.
+    pub dia_vote_length_norm: bool,
     pub precursor_mass_shift_ppm: f64,
     pub chimeric: bool,
     pub dia: bool,
@@ -101,6 +105,7 @@ impl SearchParams {
             precursor_cal_mode: PrecursorCalMode::Off,
             cal_min_spec_keys: crate::precursor::calibration::constants::MIN_SPECKEYS_FOR_PREPASS,
             fragment_index_top_k: 0,
+            dia_vote_length_norm: false,
             precursor_mass_shift_ppm: 0.0,
             chimeric: false,
             dia: false,

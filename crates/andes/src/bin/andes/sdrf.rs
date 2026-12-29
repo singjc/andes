@@ -119,9 +119,13 @@ const SETTINGS: [(&str, SettingKey); 7] = [
         m.sort();
         m.join(", ")
     }),
-    (PRECURSOR_TOL, |r| r.precursor_tol.clone().unwrap_or_default()),
+    (PRECURSOR_TOL, |r| {
+        r.precursor_tol.clone().unwrap_or_default()
+    }),
     (DISSOCIATION, |r| r.dissociation.clone().unwrap_or_default()),
-    (LABEL, |r| r.label.as_deref().map(label_kind).unwrap_or("").to_string()),
+    (LABEL, |r| {
+        r.label.as_deref().map(label_kind).unwrap_or("").to_string()
+    }),
     (XL, |r| r.xl.join("; ")),
     (ACQUISITION, |r| match r.acquisition {
         Some(Acquisition::Dda) => "dda".into(),
@@ -254,8 +258,7 @@ fn settings_of(rows: &[RowSettings], dir: &Path) -> Result<SdrfSettings, String>
     let mut linkers: Vec<String> = Vec::new();
     for v in rows.iter().flat_map(|r| r.xl.iter()) {
         if !linkers.contains(v) {
-            xl::spec::from_sdrf(v, model::unimod::bundled())
-                .map_err(|e| format!("`{XL}`: {e}"))?;
+            xl::spec::from_sdrf(v, model::unimod::bundled()).map_err(|e| format!("`{XL}`: {e}"))?;
             linkers.push(v.clone());
         }
     }
@@ -470,7 +473,10 @@ fn key_values(v: &str) -> Result<BTreeMap<String, String>, String> {
                 }
             }
             None if !part.trim().is_empty() => {
-                if out.insert("NT".to_string(), part.trim().to_string()).is_some() {
+                if out
+                    .insert("NT".to_string(), part.trim().to_string())
+                    .is_some()
+                {
                     return Err(format!(
                         "`{v}`: two terms in one cell; give each term its own column (repeat \
                          the column header)"
@@ -638,7 +644,10 @@ impl ModParam {
     /// A SILAC label on every residue it names (`TA=K,R` holds Lys6 and Arg6), or dimethyl.
     fn is_label_channel(&self) -> bool {
         let silac = !self.residues.is_empty()
-            && self.residues.chars().all(|r| self.silac_token(&r.to_string()).is_some());
+            && self
+                .residues
+                .chars()
+                .all(|r| self.silac_token(&r.to_string()).is_some());
         silac || self.names.iter().any(|n| dimethyl_name(n))
     }
 

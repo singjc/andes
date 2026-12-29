@@ -160,9 +160,7 @@ impl PreparedSearch<'_> {
                 Some(z) => z..=z,
                 None => params.charge_range.clone(),
             };
-            queries.extend(
-                charges.filter_map(|z| Some((i, PeakQuery::new(spectrum, z, params)?))),
-            );
+            queries.extend(charges.filter_map(|z| Some((i, PeakQuery::new(spectrum, z, params)?))));
         }
         queries.sort_by(|a, b| a.1.lo().total_cmp(&b.1.lo()));
         let (owners, queries): (Vec<usize>, Vec<PeakQuery<'_>>) = queries.into_iter().unzip();
@@ -223,7 +221,10 @@ impl PreparedSearch<'_> {
             })
             .collect();
         let lo = blocks.iter().map(|b| b.lo).fold(f64::INFINITY, f64::min);
-        let hi = blocks.iter().map(|b| b.hi).fold(f64::NEG_INFINITY, f64::max);
+        let hi = blocks
+            .iter()
+            .map(|b| b.hi)
+            .fold(f64::NEG_INFINITY, f64::max);
 
         let records = &self.mmap_index;
         let (added, removed) = mass_shifts(params);

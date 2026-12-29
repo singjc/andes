@@ -46,7 +46,10 @@ pub(crate) fn engine_memory(
     scratch_dir: &Path,
 ) -> Result<output::MemLimit, Box<dyn std::error::Error>> {
     crate::cli::ensure_scratch_dir(scratch_dir)?;
-    Ok(crate::memory::rescore_memory(cli.rescore_memory_gb, scratch_dir.to_path_buf()))
+    Ok(crate::memory::rescore_memory(
+        cli.rescore_memory_gb,
+        scratch_dir.to_path_buf(),
+    ))
 }
 
 /// The Percolator arguments of the run: none, on DIA the default train FDR.
@@ -158,9 +161,8 @@ pub(super) fn rescore_pin(
         }
         if let Some(t) = dia_pass2.take() {
             let rescore = |pin: &Path| -> Result<crate::dia::score::Rescored, String> {
-                let (targets, decoy_ids) =
-                    output::run_percolator_with_decoys(&memory, pin, &extra)
-                        .map_err(|e| format!("{e}"))?;
+                let (targets, decoy_ids) = output::run_percolator_with_decoys(&memory, pin, &extra)
+                    .map_err(|e| format!("{e}"))?;
                 let path = output::decoy_results_path(pin);
                 let text = std::fs::read_to_string(&path)
                     .map_err(|e| format!("{}: {e}", path.display()))?;

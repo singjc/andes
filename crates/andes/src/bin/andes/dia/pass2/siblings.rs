@@ -47,7 +47,10 @@ pub(super) fn charge_siblings(
     let key = |i: usize| (table.rows[i].form, run_of(table.rows[i].spec as usize));
     let mut nominated: HashMap<(u32, usize), Vec<u8>> = HashMap::new();
     for &i in want {
-        nominated.entry(key(i)).or_default().push(table.rows[i].charge);
+        nominated
+            .entry(key(i))
+            .or_default()
+            .push(table.rows[i].charge);
     }
     let (lo, hi) = table
         .rows

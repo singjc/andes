@@ -852,7 +852,8 @@ fn dataset(d: &Path) -> Plan {
     for f in ["g1.raw", "g2.raw", "p1.raw"] {
         write(d, f, "spectra");
     }
-    let g = sdrf(&[("g1.raw", "10 ppm", ""), ("g2.raw", "10 ppm", "")]).replace("label free sample", "TMT126");
+    let g = sdrf(&[("g1.raw", "10 ppm", ""), ("g2.raw", "10 ppm", "")])
+        .replace("label free sample", "TMT126");
     let mods = "comment[modification parameters]";
     let p = format!(
         "{}\ns\tp1.raw\tNT=Trypsin;AC=MS:1001251\tNT=Carbamidomethyl;AC=UNIMOD:4;TA=C;MT=Fixed\t\
@@ -875,7 +876,10 @@ fn dataset_units_command_lines() {
     let d = &std::fs::canonicalize(t.path()).unwrap();
     let p = dataset(d);
     let l = &args_of(&p, "rescore:tmt.P", d)[0];
-    let psms = d.join("groups/tmt/P/P.target.psms.txt").display().to_string();
+    let psms = d
+        .join("groups/tmt/P/P.target.psms.txt")
+        .display()
+        .to_string();
     assert_eq!(value(l, "--results-psms"), Some(psms.as_str()), "{l:?}");
     let f = &args_of(&p, "cohort-fdr:tmt", d)[0];
     assert_eq!(&f[..2], ["cohort", "fdr"]);
@@ -883,7 +887,10 @@ fn dataset_units_command_lines() {
     let z = &args_of(&p, "tmt-finalize:tmt", d)[0];
     assert_eq!(&z[..2], ["cohort", "finalize"]);
     for flag in ["--fixed-mods", "--variable-mods"] {
-        assert!(z.iter().filter(|a| *a == flag).count() <= 1, "{flag}: {z:?}");
+        assert!(
+            z.iter().filter(|a| *a == flag).count() <= 1,
+            "{flag}: {z:?}"
+        );
     }
 }
 
@@ -896,8 +903,14 @@ fn parallel_rescores_use_their_own_folders() {
     let q = &args_of(&p, "rescore:tmt.P", d)[0];
     assert_ne!(value(g, "--temp-dir"), value(q, "--temp-dir"));
     assert_ne!(g.last(), q.last());
-    assert_eq!(g.last().unwrap(), &d.join("groups/tmt/G/G.pin.tmp").display().to_string());
-    assert_eq!(q.last().unwrap(), &d.join("runs/P.p1/P.p1.pin").display().to_string());
+    assert_eq!(
+        g.last().unwrap(),
+        &d.join("groups/tmt/G/G.pin.tmp").display().to_string()
+    );
+    assert_eq!(
+        q.last().unwrap(),
+        &d.join("runs/P.p1/P.p1.pin").display().to_string()
+    );
 }
 
 #[test]
@@ -921,7 +934,9 @@ fn per_project_tables_hold_only_that_projects_runs() {
     let s = std::fs::read_to_string(d.join("groups/tmt/P/P.sdrf.tsv")).unwrap();
     assert_eq!(s.lines().count(), 2, "{s}");
     assert!(!s.contains("g1") && !s.contains("g2"), "{s}");
-    let n = std::fs::read_dir(d.join("groups/tmt/G/tmt_tables")).unwrap().count();
+    let n = std::fs::read_dir(d.join("groups/tmt/G/tmt_tables"))
+        .unwrap()
+        .count();
     assert_eq!(n, 2);
 }
 
@@ -937,9 +952,15 @@ fn dataset_units_run_and_wait_for_their_needs() {
     run_with(&program(d, 0), &p, &d.join("plan.json"), u, d).unwrap();
     assert!(d.join(".done/rescore/tmt.P").exists());
     let call = std::fs::read_to_string(d.join("calls")).unwrap();
-    assert!(call.contains("runs/P.p1/P.p1.pin") && !call.contains("G.g1"), "{call}");
+    assert!(
+        call.contains("runs/P.p1/P.p1.pin") && !call.contains("G.g1"),
+        "{call}"
+    );
     let e = check_ready(&p, unit(&p, "cohort-fdr:tmt"), d).unwrap_err();
-    assert!(e.contains("rescore:tmt.G") && !e.contains("rescore:tmt.P,"), "{e}");
+    assert!(
+        e.contains("rescore:tmt.G") && !e.contains("rescore:tmt.P,"),
+        "{e}"
+    );
     let e = check_ready(&p, unit(&p, "rescore:tmt.G"), d).unwrap_err();
     assert!(e.contains("search:G.g1") && !e.contains("P.p1"), "{e}");
 }

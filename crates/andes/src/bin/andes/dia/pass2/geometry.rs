@@ -110,7 +110,11 @@ pub(super) fn ms1_scans_per_cycle(window_rt: &[&[f64]], ms1_rt: &[f64]) -> Optio
 /// widened by the offset (at most [`MS1_PILOT_PPM`]) when `ms1_sd` is absent, non-finite or
 /// non-positive; the offset is 0 when it was not measured.
 pub(super) fn ms1_tolerance(ms1_sd: Option<f64>, offset_ppm: f64) -> f64 {
-    let offset = if offset_ppm.is_finite() { offset_ppm.abs() } else { 0.0 };
+    let offset = if offset_ppm.is_finite() {
+        offset_ppm.abs()
+    } else {
+        0.0
+    };
     match ms1_sd.filter(|s| s.is_finite() && *s > 0.0) {
         Some(sd) => (PRESENT_PER_SPREAD * sd + offset).clamp(PRESENT_PPM_MIN, MS1_PILOT_PPM),
         None => (DEFAULT_PRESENT_PPM + offset).min(MS1_PILOT_PPM),
@@ -186,10 +190,17 @@ mod tests {
     fn the_ms1_window_bound_is_the_trace_reach_in_ms1_scans() {
         let max_half = HALF_CYCLES - 1;
         assert_eq!(from_width(10.0, 7.0, Some(1.0)).ms1_half, 20);
-        assert_eq!(from_width(10.0, 7.0, Some(2.0)).ms1_half, 40, "20 cycles at 2 scans a cycle");
+        assert_eq!(
+            from_width(10.0, 7.0, Some(2.0)).ms1_half,
+            40,
+            "20 cycles at 2 scans a cycle"
+        );
         assert_eq!(from_width(100.0, 7.0, Some(1.0)).ms1_half, max_half);
         assert_eq!(from_width(100.0, 7.0, Some(2.0)).ms1_half, 2 * max_half);
-        assert_eq!(from_width(100.0, 7.0, Some(0.5)).ms1_half, max_half.div_ceil(2));
+        assert_eq!(
+            from_width(100.0, 7.0, Some(0.5)).ms1_half,
+            max_half.div_ceil(2)
+        );
         assert_eq!(from_width(2.55, 7.15, Some(0.01)).ms1_half, 1);
     }
 

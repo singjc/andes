@@ -2,7 +2,11 @@ use super::*;
 
 fn table(rows: &[(&str, u8, bool, f32, f32)]) -> Pass2Table {
     Pass2Table {
-        spec_id: rows.iter().enumerate().map(|(i, _)| format!("s{i}")).collect(),
+        spec_id: rows
+            .iter()
+            .enumerate()
+            .map(|(i, _)| format!("s{i}"))
+            .collect(),
         run: vec![0; rows.len()],
         decoy: rows.iter().map(|r| r.2).collect(),
         charge: rows.iter().map(|r| r.1).collect(),
@@ -90,10 +94,16 @@ fn only_rows_at_reported_q_are_quantified() {
         .collect();
     assert_eq!(
         got,
-        [("AAK", false, Some(5.0)), ("CCK", true, Some(7.0)), ("DDK", false, None)],
+        [
+            ("AAK", false, Some(5.0)),
+            ("CCK", true, Some(7.0)),
+            ("DDK", false, None)
+        ],
         "above q (b) and without a q (e) are out; at equal q the own row wins"
     );
-    assert!(rows.iter().all(|r| r.filename == "run1" && r.q_value <= 0.01));
+    assert!(rows
+        .iter()
+        .all(|r| r.filename == "run1" && r.q_value <= 0.01));
     assert_eq!(rows[1].quantity_ms1, Some(70.0));
 }
 
@@ -130,7 +140,11 @@ fn runs_ranking_the_fragments_differently_are_rejected() {
         r.mz = mz.to_vec();
         r
     };
-    let same = [row("A", [300.1, 400.2]), row("B", [300.1, 400.2]), row("C", [f64::NAN; 2])];
+    let same = [
+        row("A", [300.1, 400.2]),
+        row("B", [300.1, 400.2]),
+        row("C", [f64::NAN; 2]),
+    ];
     assert!(check_ion_identity(&same).is_ok());
     let swapped = [row("A", [300.1, 400.2]), row("B", [400.2, 300.1])];
     let e = check_ion_identity(&swapped).unwrap_err();
@@ -155,11 +169,25 @@ fn study_quantity_sums_the_best_co_eluting_ions_in_every_run() {
     rows[2].row.quantity = None;
     assert_eq!(study_fragment_quantities(&mut rows), (3, 0));
     let n = STUDY_QUANT_IONS as f64;
-    assert_eq!(rows[0].row.quantity_frag, Some(10.0 * n), "the poorly co-eluting ion is left out");
-    assert_eq!(rows[1].row.quantity_frag, Some(20.0 * (n - 1.0)), "an ion without area adds 0");
+    assert_eq!(
+        rows[0].row.quantity_frag,
+        Some(10.0 * n),
+        "the poorly co-eluting ion is left out"
+    );
+    assert_eq!(
+        rows[1].row.quantity_frag,
+        Some(20.0 * (n - 1.0)),
+        "an ion without area adds 0"
+    );
     assert_eq!(rows[0].row.quantity, rows[0].row.quantity_frag);
-    assert_eq!(rows[2].row.quantity_frag, None, "a row without ions has no quantity");
-    assert_eq!(rows[3].row.quantity_frag, None, "no area in the selected ions");
+    assert_eq!(
+        rows[2].row.quantity_frag, None,
+        "a row without ions has no quantity"
+    );
+    assert_eq!(
+        rows[3].row.quantity_frag, None,
+        "no area in the selected ions"
+    );
 }
 
 #[test]
@@ -169,15 +197,25 @@ fn study_quantity_never_keeps_a_legacy_quantity_beside_the_study_ions() {
     rows[0].row.quantity_frag = Some(600.0);
     rows[0].row.quantity = Some(600.0);
     study_fragment_quantities(&mut rows);
-    assert_eq!(rows[1].row.quantity_frag, Some(100.0 * STUDY_QUANT_IONS as f64));
-    assert_eq!(rows[0].row.quantity_frag, None, "a six-ion legacy sum is not comparable");
+    assert_eq!(
+        rows[1].row.quantity_frag,
+        Some(100.0 * STUDY_QUANT_IONS as f64)
+    );
+    assert_eq!(
+        rows[0].row.quantity_frag, None,
+        "a six-ion legacy sum is not comparable"
+    );
     assert_eq!(rows[0].row.quantity, None);
 
     let mut legacy = vec![reported("A", "P", &[]), reported("B", "P", &[])];
     legacy[0].row.quantity_frag = Some(600.0);
     legacy[1].row.quantity_frag = Some(300.0);
     assert_eq!(study_fragment_quantities(&mut legacy), (0, 0));
-    assert_eq!(legacy[0].row.quantity_frag, Some(600.0), "a study without ions keeps them");
+    assert_eq!(
+        legacy[0].row.quantity_frag,
+        Some(600.0),
+        "a study without ions keeps them"
+    );
     assert_eq!(legacy[1].row.quantity_frag, Some(300.0));
 }
 
@@ -187,22 +225,38 @@ fn a_study_must_not_mix_pass2_schema_versions() {
     let v = |list: &[(&'static str, &str)]| -> Vec<(&'static str, String)> {
         list.iter().map(|(s, v)| (*s, v.to_string())).collect()
     };
-    assert_eq!(mixed_schema_error(&v(&[("a", "1.3"), ("b", "1.3")]), dir, true), None);
-    assert_eq!(mixed_schema_error(&v(&[("a", "1.1"), ("b", "1.1")]), dir, false), None);
+    assert_eq!(
+        mixed_schema_error(&v(&[("a", "1.3"), ("b", "1.3")]), dir, true),
+        None
+    );
+    assert_eq!(
+        mixed_schema_error(&v(&[("a", "1.1"), ("b", "1.1")]), dir, false),
+        None
+    );
     let e = mixed_schema_error(&v(&[("a", "1.3"), ("b", "1.1"), ("c", "1.2")]), dir, true)
         .expect("mixed versions are refused");
     assert!(e.contains("2 of 3 runs below 1.3: b 1.1, c 1.2"), "{e}");
-    assert!(e.contains("andes quant extract --quant-dir qd --run <stem>"), "{e}");
+    assert!(
+        e.contains("andes quant extract --quant-dir qd --run <stem>"),
+        "{e}"
+    );
     assert!(e.ends_with("b, c"), "{e}");
     let e = mixed_schema_error(&v(&[("a", "1.10"), ("b", "1.9")]), dir, false).unwrap();
-    assert!(e.contains("below 1.10: b 1.9") && e.contains("search again"), "{e}");
+    assert!(
+        e.contains("below 1.10: b 1.9") && e.contains("search again"),
+        "{e}"
+    );
 }
 
 #[test]
 fn study_quantity_ranks_ions_mostly_another_precursors_last() {
     let mut ions: Vec<(f32, f32)> = (0..=STUDY_QUANT_IONS).map(|_| (1.0, 0.9)).collect();
     ions[0] = (1000.0, 0.95);
-    let mut rows = vec![reported("A", "P", &ions), reported("B", "P", &ions), reported("C", "P", &ions)];
+    let mut rows = vec![
+        reported("A", "P", &ions),
+        reported("B", "P", &ions),
+        reported("C", "P", &ions),
+    ];
     let mut own = vec![1.0; ions.len()];
     own[0] = 0.2;
     rows[0].own = own.clone();
@@ -212,18 +266,28 @@ fn study_quantity_ranks_ions_mostly_another_precursors_last() {
     rows[2].own = own;
     assert_eq!(study_fragment_quantities(&mut rows), (3, 1));
     let want = Some(STUDY_QUANT_IONS as f64);
-    assert!(rows.iter().all(|r| r.row.quantity_frag == want), "median own share 0.2 < 1/2");
+    assert!(
+        rows.iter().all(|r| r.row.quantity_frag == want),
+        "median own share 0.2 < 1/2"
+    );
 
     rows[1].own[0] = 0.6;
     assert_eq!(study_fragment_quantities(&mut rows), (3, 0));
-    assert_eq!(rows[0].row.quantity_frag, Some(1000.0 + (STUDY_QUANT_IONS - 1) as f64));
+    assert_eq!(
+        rows[0].row.quantity_frag,
+        Some(1000.0 + (STUDY_QUANT_IONS - 1) as f64)
+    );
 }
 
 #[test]
 fn study_quantity_scales_each_ion_by_its_median_mixture_share() {
     let mut ions: Vec<(f32, f32)> = (0..STUDY_QUANT_IONS).map(|_| (1.0, 0.9)).collect();
     ions[0] = (100.0, 0.95);
-    let mut rows = vec![reported("A", "P", &ions), reported("B", "P", &ions), reported("C", "P", &ions)];
+    let mut rows = vec![
+        reported("A", "P", &ions),
+        reported("B", "P", &ions),
+        reported("C", "P", &ions),
+    ];
     let mut mix = vec![f32::NAN; ions.len()];
     mix[0] = 0.5;
     rows[0].mix = mix.clone();
@@ -239,7 +303,9 @@ fn study_quantity_scales_each_ion_by_its_median_mixture_share() {
 
 #[test]
 fn study_quantity_prefers_predicted_order_on_equal_correlation() {
-    let ions: Vec<(f32, f32)> = (0..STUDY_QUANT_IONS + 2).map(|j| ((j + 1) as f32, 0.5)).collect();
+    let ions: Vec<(f32, f32)> = (0..STUDY_QUANT_IONS + 2)
+        .map(|j| ((j + 1) as f32, 0.5))
+        .collect();
     let mut rows = vec![reported("A", "P", &ions)];
     study_fragment_quantities(&mut rows);
     let want: f32 = (1..=STUDY_QUANT_IONS).map(|j| j as f32).sum();
@@ -517,8 +583,14 @@ fn runs_differing_only_in_the_spill_dir_and_budget_share_their_settings() {
         )
     };
     let stored = vec![
-        ("run01", native(8, "/scratch/job1/run01", &["--trainFDR", "0.05"])),
-        ("run02", native(16, "/scratch/job2/run02", &["--trainFDR", "0.05"])),
+        (
+            "run01",
+            native(8, "/scratch/job1/run01", &["--trainFDR", "0.05"]),
+        ),
+        (
+            "run02",
+            native(16, "/scratch/job2/run02", &["--trainFDR", "0.05"]),
+        ),
     ];
     let (memory, args) = study_rescore(&stored, Path::new("/finalize/tmp")).unwrap();
     assert_eq!(args, ["--trainFDR", "0.05"]);
@@ -534,7 +606,12 @@ fn runs_differing_only_in_the_spill_dir_and_budget_share_their_settings() {
 
 #[test]
 fn rescore_settings_round_trip() {
-    let args = vec!["--seed".to_string(), "7".into(), "--trainFDR".into(), "0.05".into()];
+    let args = vec![
+        "--seed".to_string(),
+        "7".into(),
+        "--trainFDR".into(),
+        "0.05".into(),
+    ];
     let n = output::MemLimit {
         bytes: 1 << 33,
         spill_dir: PathBuf::from("/tmp/x"),

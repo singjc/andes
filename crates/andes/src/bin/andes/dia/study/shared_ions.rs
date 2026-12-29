@@ -82,7 +82,8 @@ pub(crate) fn own_shares(rows: &[RowIons], frag_ppm: f64) -> Vec<Vec<f32>> {
         if !shared[r][j] || partners[k].is_empty() {
             continue;
         }
-        let expected = |r: usize, j: usize| scale[r] * rows[r].pred.get(j).map_or(f64::NAN, |&p| f64::from(p));
+        let expected =
+            |r: usize, j: usize| scale[r] * rows[r].pred.get(j).map_or(f64::NAN, |&p| f64::from(p));
         let mine = expected(r, j);
         let theirs: f64 = partners[k]
             .iter()
@@ -102,7 +103,13 @@ pub(crate) fn own_shares(rows: &[RowIons], frag_ppm: f64) -> Vec<Vec<f32>> {
 mod tests {
     use super::*;
 
-    fn row<'a>(window: u32, rt: [f32; 2], area: &'a [f32], mz: &'a [f64], pred: &'a [f32]) -> RowIons<'a> {
+    fn row<'a>(
+        window: u32,
+        rt: [f32; 2],
+        area: &'a [f32],
+        mz: &'a [f64],
+        pred: &'a [f32],
+    ) -> RowIons<'a> {
         RowIons {
             place: Some(QuantPlace { window, rt_min: rt }),
             area,
@@ -116,7 +123,13 @@ mod tests {
         let p_mz = [300.0, 400.0, 500.0];
         let q_mz = [300.0 * (1.0 + 10e-6), 600.0];
         let rows = [
-            row(1, [10.0, 10.4], &[30.0, 20.0, 40.0], &p_mz, &[1.0, 1.0, 2.0]),
+            row(
+                1,
+                [10.0, 10.4],
+                &[30.0, 20.0, 40.0],
+                &p_mz,
+                &[1.0, 1.0, 2.0],
+            ),
             row(1, [10.2, 10.6], &[60.0, 30.0], &q_mz, &[2.0, 1.0]),
         ];
         let own = own_shares(&rows, 7.0);
@@ -140,7 +153,12 @@ mod tests {
             row(1, [10.0, 10.4], &[5.0], &far, &[1.0]),
             row(2, [10.0, 10.4], &[5.0], &a, &[1.0]),
             row(1, [10.4, 10.8], &[5.0], &a, &[1.0]),
-            RowIons { place: None, area: &[5.0], mz: &a, pred: &[1.0] },
+            RowIons {
+                place: None,
+                area: &[5.0],
+                mz: &a,
+                pred: &[1.0],
+            },
         ];
         assert!(own_shares(&rows, 7.0).iter().flatten().all(|&s| s == 1.0));
     }

@@ -220,7 +220,8 @@ impl<'a> PreparedSearch<'a> {
         params: &SearchParams,
     ) -> Vec<TopNQueue> {
         debug_assert_eq!(spectra.len(), shortlists.len());
-        let mut queues = self.score_chunk_open(spectra, spectrum_idx_offset, params, false, shortlists);
+        let mut queues =
+            self.score_chunk_open(spectra, spectrum_idx_offset, params, false, shortlists);
         for q in &mut queues {
             q.shrink_to_fit();
         }
@@ -294,7 +295,14 @@ impl<'a> PreparedSearch<'a> {
             || spectra.iter().all(has_charge)
         {
             let queues = self
-                .run_chunk_inner(spectra, spectrum_idx_offset, params, top_only, top_only, None)
+                .run_chunk_inner(
+                    spectra,
+                    spectrum_idx_offset,
+                    params,
+                    top_only,
+                    top_only,
+                    None,
+                )
                 .into_iter()
                 .map(|(queue, _pool)| queue)
                 .collect();
@@ -539,134 +547,131 @@ impl<'a> PreparedSearch<'a> {
             if open_shortlists.is_some() {
                 (None, None)
             } else {
-            let mi = &self.mmap_index;
-            let mut windows: Vec<(i32, i32)> = spectra
-                .iter()
-                .filter(|s| s.peaks.len() >= params.min_peaks as usize)
-                .flat_map(|s| mmap_window_key(s, params))
-                .collect();
-            windows.sort_unstable();
-            windows.dedup();
-            if params.fragment_index_top_k > 0 {
-                owned_index = Some({
-                    let shift_ppm = params.precursor_mass_shift_ppm;
-                    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
-                    for s in spectra
-                        .iter()
-                        .filter(|s| s.peaks.len() >= params.min_peaks as usize)
-                    {
-                        for z in charges_to_try(s, params) {
-                            crate::precursor::matching::for_each_precursor_neutral_window(
-                                s,
-                                z,
-                                params,
-                                shift_ppm,
-                                |a, b| {
-                                    lo = lo.min(a);
-                                    hi = hi.max(b);
-                                },
-                            );
-                        }
-                    }
-                    let tables = FormWalkTables::new(params);
-                    let recs = match (
-                        windows.iter().map(|w| w.0).min(),
-                        windows.iter().map(|w| w.1).max(),
-                    ) {
-                        (Some(wlo), Some(whi)) => {
-                            distinct_base_records_for_nominal_window(mi, params, wlo, whi, |v| {
-                                retain_records_with_forms_in(self.idx, &tables, v, lo, hi)
-                            })
-                        }
-                        _ => Vec::new(),
-                    };
-                    let tolerance = self.scorer.feature_match_tolerance();
-                    let bounded = self.index_budget.and_then(|budget| {
-                        let split = chunk_split(spectra)?;
-                        Some((budget()?, split))
-                    });
-                    let mut index = match bounded {
-                        Some((budget_bytes, split)) => match ChunkFragmentIndex::build_within(
-                            recs,
-                            self.idx,
-                            params,
-                            tolerance,
-                            lo,
-                            hi,
-                            Some(budget_bytes),
-                        ) {
-                            Ok(index) => index,
-                            Err(too_large) => {
-                                let cuts = split.cuts(pieces_needed(
-                                    too_large.projected_bytes,
-                                    too_large.budget_bytes,
-                                ));
-                                log::debug!(
-                                    target: "fragment-index",
-                                    "chunk window {:.1}-{:.1} Da split in {}: its index needs {:.1} GB, {:.1} GB allowed",
-                                    lo,
-                                    hi,
-                                    cuts.len() + 1,
-                                    too_large.projected_bytes as f64 / BYTES_PER_GIB,
-                                    too_large.budget_bytes as f64 / BYTES_PER_GIB
-                                );
-                                self.index_splits.fetch_add(1, Ordering::Relaxed);
-                                self.index_split_pieces
-                                    .fetch_add(cuts.len() + 1, Ordering::Relaxed);
-                                self.chunk_prep_nanos.fetch_add(
-                                    t_chunk_prep.elapsed().as_nanos() as u64,
-                                    Ordering::Relaxed,
-                                );
-                                return self.run_chunk_pieces(
-                                    spectra,
-                                    &split,
-                                    &cuts,
-                                    spectrum_idx_offset,
+                let mi = &self.mmap_index;
+                let mut windows: Vec<(i32, i32)> = spectra
+                    .iter()
+                    .filter(|s| s.peaks.len() >= params.min_peaks as usize)
+                    .flat_map(|s| mmap_window_key(s, params))
+                    .collect();
+                windows.sort_unstable();
+                windows.dedup();
+                if params.fragment_index_top_k > 0 {
+                    owned_index = Some({
+                        let shift_ppm = params.precursor_mass_shift_ppm;
+                        let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+                        for s in spectra
+                            .iter()
+                            .filter(|s| s.peaks.len() >= params.min_peaks as usize)
+                        {
+                            for z in charges_to_try(s, params) {
+                                crate::precursor::matching::for_each_precursor_neutral_window(
+                                    s,
+                                    z,
                                     params,
-                                    complete_later,
-                                    top_only,
+                                    shift_ppm,
+                                    |a, b| {
+                                        lo = lo.min(a);
+                                        hi = hi.max(b);
+                                    },
                                 );
                             }
-                        },
-                        None => ChunkFragmentIndex::build(
-                            recs,
-                            self.idx,
-                            params,
-                            tolerance,
-                            lo,
-                            hi,
-                        ),
+                        }
+                        let tables = FormWalkTables::new(params);
+                        let recs = match (
+                            windows.iter().map(|w| w.0).min(),
+                            windows.iter().map(|w| w.1).max(),
+                        ) {
+                            (Some(wlo), Some(whi)) => distinct_base_records_for_nominal_window(
+                                mi,
+                                params,
+                                wlo,
+                                whi,
+                                |v| retain_records_with_forms_in(self.idx, &tables, v, lo, hi),
+                            ),
+                            _ => Vec::new(),
+                        };
+                        let tolerance = self.scorer.feature_match_tolerance();
+                        let bounded = self.index_budget.and_then(|budget| {
+                            let split = chunk_split(spectra)?;
+                            Some((budget()?, split))
+                        });
+                        let mut index = match bounded {
+                            Some((budget_bytes, split)) => match ChunkFragmentIndex::build_within(
+                                recs,
+                                self.idx,
+                                params,
+                                tolerance,
+                                lo,
+                                hi,
+                                Some(budget_bytes),
+                            ) {
+                                Ok(index) => index,
+                                Err(too_large) => {
+                                    let cuts = split.cuts(pieces_needed(
+                                        too_large.projected_bytes,
+                                        too_large.budget_bytes,
+                                    ));
+                                    log::debug!(
+                                        target: "fragment-index",
+                                        "chunk window {:.1}-{:.1} Da split in {}: its index needs {:.1} GB, {:.1} GB allowed",
+                                        lo,
+                                        hi,
+                                        cuts.len() + 1,
+                                        too_large.projected_bytes as f64 / BYTES_PER_GIB,
+                                        too_large.budget_bytes as f64 / BYTES_PER_GIB
+                                    );
+                                    self.index_splits.fetch_add(1, Ordering::Relaxed);
+                                    self.index_split_pieces
+                                        .fetch_add(cuts.len() + 1, Ordering::Relaxed);
+                                    self.chunk_prep_nanos.fetch_add(
+                                        t_chunk_prep.elapsed().as_nanos() as u64,
+                                        Ordering::Relaxed,
+                                    );
+                                    return self.run_chunk_pieces(
+                                        spectra,
+                                        &split,
+                                        &cuts,
+                                        spectrum_idx_offset,
+                                        params,
+                                        complete_later,
+                                        top_only,
+                                    );
+                                }
+                            },
+                            None => {
+                                ChunkFragmentIndex::build(recs, self.idx, params, tolerance, lo, hi)
+                            }
+                        };
+                        if let Some(src) = &rt_source {
+                            index.enable_rt(src.prior);
+                        }
+                        index
+                    });
+                    (Some(MmapRecordCache::default()), owned_index.as_ref())
+                } else {
+                    let (records, by_window) = chunk_window_records(
+                        mi,
+                        params,
+                        &windows,
+                        crate::params::MMAP_WINDOW_CACHE_MAX_RECORDS,
+                    );
+                    let budget = crate::params::MMAP_WINDOW_CACHE_MAX_CANDIDATES;
+                    let cached_total = AtomicUsize::new(0);
+                    let forms: FxHashMap<BaseRecordKey, RecordForms> = records
+                        .into_par_iter()
+                        .filter_map(|(key, rec)| {
+                            let v = expand_base_record(self.idx, params, &rec);
+                            let before = cached_total.fetch_add(v.len(), Ordering::Relaxed);
+                            (before + v.len() <= budget).then(|| (key, RecordForms::new(v)))
+                        })
+                        .collect();
+                    let cache = MmapRecordCache {
+                        windows: by_window,
+                        forms,
                     };
-                    if let Some(src) = &rt_source {
-                        index.enable_rt(src.prior);
-                    }
-                    index
-                });
-                (Some(MmapRecordCache::default()), owned_index.as_ref())
-            } else {
-                let (records, by_window) = chunk_window_records(
-                    mi,
-                    params,
-                    &windows,
-                    crate::params::MMAP_WINDOW_CACHE_MAX_RECORDS,
-                );
-                let budget = crate::params::MMAP_WINDOW_CACHE_MAX_CANDIDATES;
-                let cached_total = AtomicUsize::new(0);
-                let forms: FxHashMap<BaseRecordKey, RecordForms> = records
-                    .into_par_iter()
-                    .filter_map(|(key, rec)| {
-                        let v = expand_base_record(self.idx, params, &rec);
-                        let before = cached_total.fetch_add(v.len(), Ordering::Relaxed);
-                        (before + v.len() <= budget).then(|| (key, RecordForms::new(v)))
-                    })
-                    .collect();
-                let cache = MmapRecordCache {
-                    windows: by_window,
-                    forms,
-                };
-                (Some(cache), None)
-            }
-        };
+                    (Some(cache), None)
+                }
+            };
         self.chunk_prep_nanos
             .fetch_add(t_chunk_prep.elapsed().as_nanos() as u64, Ordering::Relaxed);
 

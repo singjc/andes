@@ -237,19 +237,28 @@ pub(super) fn apex_mobility(
         return None;
     }
     let reach = (K0_BOX_BINS / 2) as i64;
-    let first = m0.iter().chain(&m1).map(|p| p.0).min()?.checked_sub(reach)?;
-    let last = m0.iter().chain(&m1).map(|p| p.0).max()?.checked_add(reach)?;
-    let n_bins = usize::try_from(last.checked_sub(first)?).ok()?.checked_add(1)?;
+    let first = m0
+        .iter()
+        .chain(&m1)
+        .map(|p| p.0)
+        .min()?
+        .checked_sub(reach)?;
+    let last = m0
+        .iter()
+        .chain(&m1)
+        .map(|p| p.0)
+        .max()?
+        .checked_add(reach)?;
+    let n_bins = usize::try_from(last.checked_sub(first)?)
+        .ok()?
+        .checked_add(1)?;
     if n_bins > MAX_K0_SPAN_BINS {
         return None;
     }
     let p0 = smoothed_profile(&m0, first, n_bins);
     let p1 = smoothed_profile(&m1, first, n_bins);
     let both: Vec<f64> = p0.iter().zip(&p1).map(|(a, b)| (a * b).sqrt()).collect();
-    let (top, &max) = both
-        .iter()
-        .enumerate()
-        .max_by(|a, b| a.1.total_cmp(b.1))?;
+    let (top, &max) = both.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1))?;
     if !max.is_finite() || max <= 0.0 {
         return None;
     }
@@ -441,7 +450,12 @@ mod tests {
     fn the_isotope_envelope_counts_each_scan_once_at_the_run_edge() {
         let n = pep_nominee();
         let m1 = n.prec_mz + ISOTOPE / 2.0;
-        let run = ms1_run(vec![vec![(n.prec_mz, 100.0)], vec![(m1, 100.0)], vec![], vec![]]);
+        let run = ms1_run(vec![
+            vec![(n.prec_mz, 100.0)],
+            vec![(m1, 100.0)],
+            vec![],
+            vec![],
+        ]);
         let cols = ms1_columns(&run, &n, 0.0, &[], &[], 2.0, 10.0, 1);
         let env = expected_envelope(&n.seq, n.prec_mz, n.charge);
         let once = isotope_cosine(&[100.0, 100.0, 0.0, 0.0], &env);

@@ -13,8 +13,8 @@ use output::statistics::thousands;
 use output::PercolatorPsm;
 use scoring_crate::RankScorer;
 use search::candidates::records::index_cache_path;
-use search::fragments::index::{index_chunk_len, index_order_mass};
 use search::engine::OpenSpectrumShortlists;
+use search::fragments::index::{index_chunk_len, index_order_mass};
 use search::psm::TopNQueue;
 use search::{PreparedSearch, SearchIndex, SearchParams};
 
@@ -142,7 +142,8 @@ pub(crate) fn optimize_parameters(
         for &tol in &TOLERANCES_PPM {
             let mut p = base.clone();
             p.precursor_tolerance = PrecursorTolerance::symmetric(Tolerance::Ppm(tol));
-            let Some(targets) = evaluate(&mut prepared, sample, idx, &p, rescorer, &open_cache) else {
+            let Some(targets) = evaluate(&mut prepared, sample, idx, &p, rescorer, &open_cache)
+            else {
                 continue;
             };
             rows.push(Row {
@@ -185,7 +186,8 @@ pub(crate) fn optimize_parameters(
             let mut p = stage1_params.clone();
             p.top_n_psms_per_spectrum = top_n;
             p.charge_range = range.clone();
-            let Some(targets) = evaluate(&mut prepared, sample, idx, &p, rescorer, &open_cache) else {
+            let Some(targets) = evaluate(&mut prepared, sample, idx, &p, rescorer, &open_cache)
+            else {
                 continue;
             };
             rows.push(Row {
@@ -390,8 +392,7 @@ fn evaluate(
     rescorer: &SampleRescorer,
     open_cache: &OpenShortlistCache,
 ) -> Option<usize> {
-    let (_, _, targets) =
-        rescore(prepared, sample, idx, params, rescorer, open_cache).ok()?;
+    let (_, _, targets) = rescore(prepared, sample, idx, params, rescorer, open_cache).ok()?;
     Some(targets.values().filter(|p| p.q_value <= OPTIMIZE_Q).count())
 }
 

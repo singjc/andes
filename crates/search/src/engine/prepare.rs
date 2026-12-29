@@ -56,7 +56,13 @@ impl<'a> PreparedSearch<'a> {
                 index_path.display()
             );
         }
-        Ok(Self::over_index(idx, params, scorer, fragment_tolerance_da, mmap_index))
+        Ok(Self::over_index(
+            idx,
+            params,
+            scorer,
+            fragment_tolerance_da,
+            mmap_index,
+        ))
     }
 
     pub fn prepare_in_memory(
@@ -67,7 +73,13 @@ impl<'a> PreparedSearch<'a> {
         decoy_prefix: &str,
     ) -> std::io::Result<Self> {
         let mmap_index = MmapCandidateIndex::build_in_memory(idx, params, decoy_prefix)?;
-        Ok(Self::over_index(idx, params, scorer, fragment_tolerance_da, mmap_index))
+        Ok(Self::over_index(
+            idx,
+            params,
+            scorer,
+            fragment_tolerance_da,
+            mmap_index,
+        ))
     }
 
     fn over_index(
