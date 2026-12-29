@@ -23,7 +23,9 @@
 #         every K consecutive frames of a diaPASEF window into one spectrum; the -q<K> suffix sets
 #         --dia-keep-per-peptide, which keeps each peptidoform's best PIN row on top of the per-scan
 #         cut (the flag is a switch, so -q1 turns it on and -q0 leaves it off, and the names of the
-#         earlier arms still read the same way); the -g<MIL> suffix sets --dia-pred-mobility-margin MIL/1000 (Vs/cm2), the
+#         earlier arms still read the same way); the -v<K> suffix sets --dia-vote-length-norm, which
+#         ranks the vote cut by a candidate's matched share of its own possible ions rather than by
+#         the raw matched count (-v1 on, -v0 off); the -g<MIL> suffix sets --dia-pred-mobility-margin MIL/1000 (Vs/cm2), the
 #         diaPASEF mobility gate of the vote cut, so -g50 is a 0.050 margin around the scan's
 #         mobility slice; the -w<MILLI> suffix sets --dia-rt-penalty-weight MILLI/1000, the weight of
 #         the squared RT z-score in the vote cut and the per-scan cut (default 0.5), so -w0 ranks
@@ -90,8 +92,16 @@ case $TOOL_M in
 esac
 case $PKEEP in ''|*[!0-9]*) echo "bad peptide keep in $TOOL"; exit 2 ;; esac
 case $TOOL_Q in
-  *-g[0-9]*) GMIL=${TOOL_Q##*-g}; TOOL_G=${TOOL_Q%-g*} ;;
-  *) GMIL=0; TOOL_G=$TOOL_Q ;;
+  *-v[0-9]*) VNORM=${TOOL_Q##*-v}; TOOL_V=${TOOL_Q%-v*}
+             # -v1 ranks the vote cut by a candidate's matched share of its own possible ions
+             # instead of by the raw matched count, which a short peptide cannot win.
+             if [ "$VNORM" -gt 0 ]; then VLN=(--dia-vote-length-norm); else VLN=(); fi ;;
+  *) VNORM=0; VLN=(); TOOL_V=$TOOL_Q ;;
+esac
+case $VNORM in ''|*[!0-9]*) echo "bad vote length norm in $TOOL"; exit 2 ;; esac
+case $TOOL_V in
+  *-g[0-9]*) GMIL=${TOOL_V##*-g}; TOOL_G=${TOOL_V%-g*} ;;
+  *) GMIL=0; TOOL_G=$TOOL_V ;;
 esac
 case $GMIL in ''|*[!0-9]*) echo "bad mobility margin in $TOOL"; exit 2 ;; esac
 if [ "$GMIL" -gt 0 ]; then
@@ -148,7 +158,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} ${RTW[@]+"${RTW[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${VLN[@]+"${VLN[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} ${RTW[@]+"${RTW[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
