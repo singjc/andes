@@ -105,6 +105,42 @@ and +84 % memory for +10.9 %; this costs +5 to +13 % wall and +3 to +5 % memory 
 +3.2 to +3.7 %, and still adds +1.1 % at a lower measured FDP where the depth flag is already in
 force.
 
+### But more slices and a fair vote together do beat the depth flag
+
+The same question asked a second way, with the slice count as the lever instead of the depth. Jobs
+63034982, 63034983 and 63034984 run 4, 8 and 14 slices on D8a from the one `vln2` binary, graded by
+63055848 (`r96/eval/dose-D8a.json`), all at alpha 0.005 and matched paired entrapment FDP:
+
+| slices | vote | wall | peak RSS | N at alpha 0.005 | its FDP |
+|---|---|---|---|---|---|
+| 4 | raw count | 2,224 s | 79.9 GB | 52,921 | 0.00488 |
+| 8 | raw count | 2,512 s | 96.6 GB | 66,681 | 0.00439 |
+| 8 | matched share | 2,738 s | 97.8 GB | 69,152 | 0.00424 |
+| 14 | raw count | 3,063 s | 128.9 GB | 73,204 | 0.00529 |
+| **14** | **matched share** | **3,311 s** | **128.7 GB** | **75,366** | **0.00444** |
+| 8, depth 300 | raw count | 3,928 s | 177.3 GB | 73,921 | 0.00514 |
+| 8, depth 300 | matched share | 4,010 s | 176.5 GB | 74,762 | 0.00476 |
+
+The last three rows are the comparison. **Fourteen slices with the fair vote beat eight slices with
+depth 300 on every column at once**: 75,366 precursors against 73,921, at a lower FDP (0.00444
+against 0.00514), for 84 % of the wall time and 73 % of the memory. It also beats the depth flag
+combined with the fair vote, 75,366 against 74,762, again for less of both resources. On this set the
+cheaper way to reach the same precursors is to cut the mobility axis finer, not to make the candidate
+pool deeper.
+
+Two further readings of the same table. The fair vote holds at every slice count, +3.7 % at eight and
++3.0 % at fourteen, and at fourteen it takes the FDP down furthest, 0.00529 to 0.00444, so the raw
+count gets measurably dirtier as the slices get thinner while the matched share does not. And the
+slice dose-response has not flattened: 4 to 8 slices is +26.0 % and 8 to 14 is +9.8 %, for +12.9 %
+and +21.9 % more wall time. There is no plateau at fourteen to report.
+
+Three limits. The slice count is itself a fitted number, which is the argument for
+`--dia-mobility-slice-width`: fourteen is right for D8a's windows and means nothing on another
+method. Slices are a diaPASEF-only lever, while the depth flag at least applies to any instrument.
+And these are single-seed arms, where the eight-slice pair has two seeds. The 4-slice fair-vote cell
+was missing from the dose grading and is running as job 63088094, with grading chained behind it, so
+the table will read as a full 2x3.
+
 ## Destination
 
 If the gain holds across sets and seeds, this should become the behaviour and the flag should go,

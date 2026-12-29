@@ -114,6 +114,15 @@ with something that uses the pool it buys. The reverse holds on dense diaPASEF, 
 depth cuts the keep's gain from +2.6 % to +0.5 %, so the two flags are not independent in either
 direction. The 2x2 and its two limits are in `diapasef-contest-gap-20261227.md`.
 
+One measurement argues against this flag existing at all on diaPASEF, and it belongs here rather
+than in a footnote. On D8a, fourteen mobility slices with the fair vote reach 75,366 precursors at
+alpha 0.005 and a paired FDP of 0.00444, where eight slices with depth 300 reach 73,921 at 0.00514,
+and the slice arm spends 84 % of the wall time and 73 % of the memory. More precursors, a lower
+measured FDP, less of both resources. The depth flag is beaten on its own set by cutting the
+mobility axis finer. What keeps the case open is that the slice lever exists only on diaPASEF, that
+fourteen is a fitted count until `--dia-mobility-slice-width` makes it portable, and that the slice
+arms have one decoy seed each. The full table is in `fairvote-pr-draft.md`.
+
 ## Why the depth is needed at all, and what was measured against it
 
 The flag exists because the vote cut keeps the candidates with the most matched ions, and a short
