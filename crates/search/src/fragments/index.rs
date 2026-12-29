@@ -476,6 +476,21 @@ impl ChunkFragmentIndex {
         f64::from(votes) + crate::dia::rt_penalty(scan_rt_min - pred, self.rt_sigma_min)
     }
 
+    /// The b and y ions form `id` could match at all: two series over the residue gaps.
+    #[inline]
+    fn possible_ions(&self, id: u32) -> f64 {
+        let len = self.records[self.form_record[id as usize] as usize].length;
+        f64::from(2 * u32::from(len.saturating_sub(1)).max(1))
+    }
+
+    /// `key` divided by the ions the form could have matched, so a candidate is ranked by the
+    /// share of its own evidence rather than by a count a short peptide cannot reach. The
+    /// division carries the RT term with it, so the two keep the weight they have in `rt_key`.
+    #[inline]
+    fn fair_key(&self, id: u32, key: f64) -> f64 {
+        key / self.possible_ions(id)
+    }
+
     pub fn n_forms(&self) -> usize {
         self.form_mass.len()
     }
@@ -553,6 +568,7 @@ impl ChunkFragmentIndex {
             vote_peaks,
             complement_mass.as_slice(),
         );
+        let norm = params.dia_vote_length_norm;
         match (
             spec.rt_seconds
                 .filter(|t| params.dia && t.is_finite() && !self.form_rt_min.is_empty()),
@@ -564,12 +580,23 @@ impl ChunkFragmentIndex {
                     &mut sel,
                     top_k,
                     |id| keep(self.form_mass[id as usize]),
-                    |id, v| self.rt_key(id, v, scan_rt_min, rt),
+                    |id, v| {
+                        let k = self.rt_key(id, v, scan_rt_min, rt);
+                        if norm {
+                            self.fair_key(id, k)
+                        } else {
+                            k
+                        }
+                    },
                 );
             }
             _ => {
                 sel.retain(|&(id, _, _)| keep(self.form_mass[id as usize]));
-                select_top_k(&mut sel, top_k)
+                if norm {
+                    select_top_k_by(&mut sel, top_k, |id, v| self.fair_key(id, f64::from(v)));
+                } else {
+                    select_top_k(&mut sel, top_k)
+                }
             }
         }
         sel.into_iter().map(|(id, v, _)| (id, v)).collect()
@@ -1003,7 +1030,6 @@ pub(crate) fn select_top_k(sel: &mut Vec<(u32, u16, f32)>, top_k: usize) {
 
 /// Keeps the `top_k` forms with the highest `key(form, votes)`, the vote intensity breaking
 /// ties and then the lower form id, sorted best first.
-#[cfg(test)]
 pub(crate) fn select_top_k_by(
     sel: &mut Vec<(u32, u16, f32)>,
     top_k: usize,

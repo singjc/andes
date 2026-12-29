@@ -698,6 +698,7 @@ mod tests {
             precursor_cal_mode: search::PrecursorCalMode::Off,
             cal_min_spec_keys: search::precursor::calibration::constants::MIN_SPECKEYS_FOR_PREPASS,
             fragment_index_top_k: 0,
+            dia_vote_length_norm: false,
             precursor_mass_shift_ppm: 0.0,
             chimeric: false,
             dia: false,

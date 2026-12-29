@@ -784,6 +784,17 @@ pub(crate) struct SearchArgs {
     #[arg(long, value_name = "N", hide = true, help_heading = H_RUNTIME)]
     pub(crate) fragment_index_top_k: Option<u32>,
 
+    /// --dia: rank the vote cut by matched ions against the candidate's own possible ions
+    ///
+    /// The fragment index ranks candidates by raw matched b and y ion count, which a short peptide
+    /// cannot win: it has fewer ions to match, so it sits below the cut rather than level with it.
+    /// Measured on a 400 ng HeLa run, 59 % of the precursors DIA-NN reports and andes never scores
+    /// are nine residues or fewer, against 16 % of the ones both tools report. With this set, the
+    /// cut ranks each candidate by its matched share of two ion series over its own residue gaps,
+    /// which carries the retention-time term with it. Experimental; unset keeps the raw count.
+    #[arg(long, hide = true, help_heading = H_MODES)]
+    pub(crate) dia_vote_length_norm: bool,
+
     /// Directory of the candidate-index cache [default: the directory of the outputs]
     ///
     /// The cache (andes-candidx-<key>.bin) is created if missing. A shared directory builds
