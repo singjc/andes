@@ -1113,6 +1113,50 @@ the one where a second seed could most easily turn the sign:
 The second seed agrees in direction and size, at an equal measured FDP. D8a now has two seeds, which
 leaves CI-astral and CI-diapasef as the sets measured once.
 
+## The change that would actually improve the DIA workflow
+
+Both flags of the two pull requests are hidden and off, so neither improves a single run for a single
+user until it is defaulted. What each one buys on its own is reachability, not identifications:
+before `--fragment-index-top-k` no setting of andes could reach a candidate the index vote drops,
+and before `--dia-keep-per-peptide` no setting could reach a row the per-scan cut drops. That is
+worth having and it is not an improvement.
+
+The change that is an improvement is already in `main` and set to the wrong value.
+`--dia-mobility-slices` defaults to **1**, and 1 sums a whole isolation window's mobility range into
+one spectrum, which throws the TIMS dimension away. The measured cost of that default on CI-diapasef
+is 34,272 precursors a run against 58,476 at four slices, so the default costs **41 % of what the
+search could find**, at no extra wall time and 6 GB. No hidden flag in either pull request is worth a
+tenth of that.
+
+### And N does not have to be a chosen number
+
+The slice count can be derived from two quantities the run already measures.
+
+| Quantity | Where it comes from | D8a value |
+|---|---|---|
+| Window mobility span | the isolation window's own TIMS scan range | 0.319 1/K0 (0.58 in the wide m/z windows) |
+| Mobility width of a real ion | learned per run from the confident anchors, as the MS1 gate's margin already is | 0.0199 1/K0 from 1,532 anchors |
+
+Slicing a window below the width of an ion gains nothing, since the ion then spans several slices,
+and slicing above it leaves co-isolated peptides together. So the slice count the data asks for is
+the span divided by the width, which on D8a is 0.319 / 0.0199, about 16.
+
+That derivation lands on the arm the sweep already found best: at sixteen slices a slice is 0.020
+1/K0 wide, which is the measured ion width, and sixteen slices is the only arm that beat eight on the
+one set where it could run (D6, +7 %). Eight slices puts a slice at 0.040, about twice the ion width,
+which is why eight gains most of the available ground and sixteen adds a little more.
+
+Neither number is fitted on this harness. The numerator is a property of the acquisition scheme in
+the file and the denominator is measured from the run's own identifications, in the same way and
+from the same anchors as the mobility margin the MS1 gate already learns. The derived count would
+also adapt to the wide m/z windows, which span 0.58 1/K0 and therefore want more slices than the
+narrow ones, something a single global N cannot do.
+
+The open question is cost, not correctness, and the stale figure has to be remeasured before this is
+proposed: four slices at depth 300 now costs 118.8 GB where the old sweep measured 151 GB at depth
+100, so the memory wall that stopped sixteen slices may have moved. Jobs 62999433 and 62999438 are
+the first test of that.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
