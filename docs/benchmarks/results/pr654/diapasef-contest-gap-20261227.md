@@ -1070,6 +1070,49 @@ because eight already needs 247 GB at depth 100 and depth 300 raises the pool. T
 whether the two flags still pay once slicing has done its part, since both of them and slicing act
 on the same interference.
 
+### Answered: the keep still pays over slicing, and slicing dwarfs both flags
+
+Graded by job 62997371 (`r96/eval/dpms4.json`), median over the six runs at the largest q whose
+paired entrapment FDP is 1 % at most:
+
+| Arm | Prec/run at matched FDP | FDP | Wall (h) | Peak RSS (GB) | Share of DIA-NN |
+|---|---|---|---|---|---|
+| `retr-ms1-k300` | 34,272 | 0.88 % | 6.64 | 112.9 | 36.4 % |
+| `pkeep-ms1-q1-k300` | 35,408 (+3.3 %) | 0.93 % | 7.36 | 117.7 | 37.7 % |
+| `retr-ms4-k300` | **58,476 (+70.6 %)** | 0.92 % | 6.45 | 118.8 | 62.2 % |
+| `pkeep-ms4-q1-k300` | **59,597 (+1.9 % over it)** | 0.93 % | 6.74 | 125.9 | 63.4 % |
+| DIA-NN 2.7.0 | 94,038 | 0.79 % | 2.70 | 46.3 | |
+
+Three things follow, and the third was a surprise.
+
+First, the keep rule still pays once slicing has done its part, +1.9 % against +3.3 % without it. The
+two act on the same interference and overlap, but they do not replace each other. So the PR's gain
+is not an artefact of an unsliced arm.
+
+Second, slicing dwarfs both flags on this set: +70.6 % against the keep's 1.9 to 3.3 % and the
+depth's 7.5 %. Four slices alone takes CI-diapasef from 36 % to 62 % of DIA-NN. That is the ranking
+of the work: slicing first, flags second.
+
+Third, four slices at depth 300 cost **118.8 GB and no more wall time than one slice**. The sweep
+that set the memory expectation measured 151 GB at four slices and 247 GB at eight, at depth 100, on
+older code. The perf work that landed on main since then has cut the memory of slicing enough that
+the arm this page called too expensive may now fit. So the claim that eight slices needs 247 GB is
+stale, and the arm is worth trying rather than assuming: jobs 62999433 and 62999438 run
+`retr-ms8-k300` and `pkeep-ms8-q1-k300` on CI-diapasef.
+
+### Answered: the keep holds on a second decoy seed on D8a
+
+Graded by job 62997373 (`r96/eval/d8aseed.json`). D8a is the set where the keep pays least, so it is
+the one where a second seed could most easily turn the sign:
+
+| Seed | Baseline | With the keep | Change | FDP baseline / keep |
+|---|---|---|---|---|
+| 42 | 76,332 | 76,746 | +0.54 % | 0.92 % / 0.91 % |
+| 7 | 76,673 | 77,356 | **+0.89 %** | 0.85 % / 0.85 % |
+
+The second seed agrees in direction and size, at an equal measured FDP. D8a now has two seeds, which
+leaves CI-astral and CI-diapasef as the sets measured once.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,

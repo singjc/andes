@@ -114,17 +114,31 @@ entrapment validation first, which is why these flags are hidden and off.
 
 ## Verification of this branch
 
-The benchmark numbers come from commit `06bf126f`. This branch holds the same behaviour in a clean
-history: the earlier `428aae69` mixed a one-line pool fix with a workspace-wide `rustfmt` sweep of
-209 files, and a later perf commit carried its own revert. Here the pool fix is 2 files and +17/-5,
-and the perf pair is gone.
+The benchmark numbers come from commit `06bf126f`, built on `main` at `71c614be`. This branch holds
+the same behaviour with no new constant, and two checks say so.
 
-Two checks say the cleanup kept the result:
+**The ratio removal changes nothing with the flag unset, proven at the source rather than by a run.**
+Replaying the four original commits onto today's `main` and diffing against this branch leaves only
+ratio-gated code: the flag, its doc, the `crowded_depth` function and its tests, and a restructure of
+`retained_top_n` whose unset path is the same expression. Both read
+`top_n.max(RERANK_POOL).max(fragment_index_top_k.unwrap_or(0))` when no ratio is given.
 
-- Build 62772968 (slot `rdc`, binary `a10a031b0f89d45c`): 0 warnings, clippy clean with and without
-  the bench features, 360 + 1,297 tests passed.
-- Job 62774589: one D6 run at depth 300 on this branch, against the stored run from `06bf126f`.
-  Both PIN files hold 400,538 rows and have the same sha256 (`7d34074bb8b4501c`).
+**A PIN comparison on this branch does not match the stored arm, and the cause is `main`, not this
+change.** Job 62997445 reran one D6 file and wrote 394,752 rows against the stored run's 400,538, a
+1.4 % difference; job 62997448 did the same for the keep branch, 3,852,095 against 3,918,221, 1.7 %.
+Both new branches sit on `main` at `f196dc33` and the measured arms sit on `71c614be`, about thirty
+commits earlier. So `main` itself moved the DIA result by over a per cent while this work was in
+flight. That is worth stating in the pull request: the arms are consistent with each other because
+every pair shares a base, and the absolute counts belong to the older base. The earlier branch
+`fix/dia-retrieval-depth-clean` did reproduce the stored PIN exactly (400,538 rows, sha256
+`7d34074bb8b4501c`, job 62774589) on that older base, which is what tied the cleaned history to the
+benchmark.
+
+- Build 62888762 (slot `rdk`, on today's `main`): 0 warnings, clippy clean with and without the
+  bench features, both test suites passed.
+- Build 62772968 (slot `rdc`, binary `a10a031b0f89d45c`, on `71c614be`): 0 warnings, clippy clean
+  both ways, 360 + 1,297 tests passed.
+- Job 62774589: one D6 run at depth 300 on the older base, identical PIN to `06bf126f`.
 - Job 62779142: a row-level comparison of the depth-100 and depth-300 outputs on D6 and D8a, which
   is where the statement about substituted rows and unmoved scores comes from.
 - Job 62785038: the accepted precursors of the two depths on D1, D6 and D8a, which is where the
