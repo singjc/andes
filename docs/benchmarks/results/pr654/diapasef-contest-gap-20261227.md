@@ -1427,6 +1427,30 @@ that row is not a matched comparison and is shown only for completeness.
 Cost: 2,738 s against 2,613 s of wall time (+4.8 %), 99.6 GB against 96.6 GB of peak resident size
 (+3.1 %), the same 0.52 CPU efficiency. That is far below the depth flag's 1.5x wall and 1.8x memory.
 
+### D6 replicates the direction, with one run of four against it
+
+D6, four runs, eight slices, default depth, the same pair of arms (jobs 63018659 and 63018660):
+
+| run | alpha 0.005: raw N (FDP) | share N (FDP) | alpha 0.01: raw N (FDP) | share N (FDP) |
+|---|---|---|---|---|
+| 1 | 15,652 (0.00677) | 16,389 (0.00610) | 19,142 (0.01045) | 19,565 (0.01032) |
+| 2 | 20,742 (0.00434) | 21,890 (0.00489) | 22,599 (0.01040) | 23,601 (0.01017) |
+| 3 | 16,241 (0.00474) | **15,095 (0.00351)** | 19,460 (0.00935) | **19,340 (0.00786)** |
+| 4 | 15,219 (0.00637) | 16,409 (0.00542) | 19,022 (0.01130) | 20,045 (0.01257) |
+| sum | 67,854 | 69,783 (**+2.8 %**) | 80,223 | 82,551 (**+2.9 %**) |
+
+The direction holds at +2.8 to +2.9 % over the four runs, smaller than D8a's +3.7 %, and the mean
+measured FDP is a little lower with the fair vote at both alphas.
+
+Run 3 goes the other way at both alphas, and its FDP falls furthest at the same time (0.00474 to
+0.00351, and 0.00935 to 0.00786). That is the confound this comparison always carries: the arms are
+lined up at the same nominal alpha and not at the same measured FDP, so a change that shifts a run's
+score distribution can trade identifications for a stricter real threshold. Run 3 looks like that
+rather than a loss of signal, but it is not proof, and a run that moves backwards belongs in the table
+rather than inside an average.
+
+Cost on D6: 3,145 s against 2,943 s wall (+6.9 %), 54.1 GB against 50.9 GB (+6.3 %).
+
 The two arms share one binary, so the contrast holds, but that binary came from the slot built before
 the rustfmt sweep was undone. Jobs 63034429 and 63034430 repeat the pair on the clean slot `vln2` at
 `1800fdd9`, and the number above will be replaced by the clean one.
