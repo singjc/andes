@@ -49,16 +49,22 @@ slicing in force:
 |---|---|---|---|
 | D8a | 39,743 | 0.0180 | 0.042 |
 | D6 | 2,327 | 0.0072 | 0.017 |
+| D1 | 55,280 | 0.0045 | 0.011 |
 
 A slice narrower than an ion splits that ion across slices, so the ion width is the floor.
 
 ## What this does not claim
 
-The across-set case for a width is weaker than it first appears, and the measurement says so. The ion
-width scales with the window span between sets: a D6 window is 7.4 ion widths wide and a D8a window
-7.3, although their absolute spans differ threefold. So one count travels between these two methods
-better than the span table alone suggests. The case that survives is the within-run spread, because
-an ion's width does not follow the span of the window it happens to fall in.
+The ion width cannot be compared between sets. A third set, D1, reads 0.011 against D8a's 0.042 from
+55,280 anchors, so a D1 window is 35 ion widths wide where a D6 and a D8a window are about 7. The
+measurement covers every MS1 peak inside the gate's ppm tolerance, so it mixes one ion's width with
+the separation of other species at that m/z, and a crowded set reads wider for that reason alone.
+Within one set the figure is a usable floor for the slice width; between sets it is not, and no
+constant number of ions a window exists to be derived from it.
+
+The case for this flag therefore rests on the within-run spread alone, which does not depend on the
+cross-set comparison: an ion's width does not follow the span of the window it happens to fall in,
+while a count makes every window the same.
 
 ## Measured effect
 

@@ -1372,35 +1372,37 @@ CI-diapasef gives D6 one slice a window and undoes the slicing that helps it mos
 number that can be shared across methods at a fixed value any more than a count is; what makes it the
 right unit is that it has a physical meaning a method can be measured against, while a count does not.
 
-## Measured, and it corrects my own argument: a window is about seven ion widths wide on both sets
+## Measured, then refuted by the third set: the seven-ion-widths pattern does not hold
 
-With the ion width measured on two sets, it can be put against the window span of the same set:
+With two sets measured, the ion width looked like it scaled with the window span, and I wrote that up
+as a correction to my own earlier argument. The third set arrived minutes later and refutes the new
+claim:
 
-| set | median window span | median ion width (FWHM) | window in ion widths | slices for one ion a slice |
-|---|---|---|---|---|
-| D6 | 0.1261 | 0.017 | **7.4** | 13.8 |
-| D8a | 0.3071 | 0.042 | **7.3** | 13.7 |
+| set | anchors | median spread (sd) | ion width (FWHM) | median window span | window in ion widths |
+|---|---|---|---|---|---|
+| D6 | 2,327 | 0.0072 | 0.017 | 0.1261 | 7.4 |
+| D8a | 39,743 | 0.0180 | 0.042 | 0.3071 | 7.3 |
+| D1 | 55,280 | 0.0045 | 0.011 | 0.3741 | **35.3** |
 
-The absolute numbers differ threefold and the ratio does not. The method designer sized the isolation
-windows to the ion width of the sample, so a window holds about the same number of ions on both sets.
+D6 and D8a agree at about seven and D1 is five times that, on the best-sampled measurement of the
+three. So there is no constant number of ions a window, and the tidy story the first two sets told was
+a coincidence of two points.
 
-This refutes a claim I made earlier on this page. I argued that the threefold range of window spans
-between sets means one slice count cannot serve four methods. It travels better than I said: because
-the ion width scales with the span, the same count puts about the same number of ions in a slice on
-both sets. The part of my argument that survives is the other measurement, the **within-run** spread:
-the windows of a single run span 0.1875 to 0.5840 1/K0 while the ion width is a property of the ion
-and not of the window, so inside one run the ions-per-window ratio really does vary threefold. That
-is the case for a width, and the across-set case was weaker than I presented it.
+The reason is probably in what the measurement actually covers, and it limits how this figure can be
+used. The spread runs over every MS1 peak inside the gate's ppm tolerance, so it mixes the width of
+one ion with the separation of other species sharing that m/z. A set with crowded isolation windows
+reads wider for that reason alone, not because its ions are wider. Comparing D8a's 0.042 with D1's
+0.011 therefore compares interference as much as peak width, and only within one set is the figure a
+clean floor for the slice width.
 
-It also makes a sharp prediction that the arms can refute: one ion a slice asks for about **14
-slices** on both D6 and D8a, so the gain should keep rising well past eight slices on every set, and
-flatten near fourteen. Four slices, where most of the measurement to date sits, is less than a third
-of the way there.
+What survives, and it is the part the flag needs: within a run, an ion's width does not follow the
+span of the window it happens to fall in, while a count makes every window the same. That argument
+never depended on the cross-set ratio.
 
-D8a is one run and so the cheapest place to test it. Jobs 63034982, 63034429, 63034983 and 63034984
-run 4, 8 and 14 slices on the same clean binary at the default depth, with the fair vote on and off at
-fourteen. If the prediction holds, 14 beats 8 by about as much as 8 beat 4. If 14 is flat or worse,
-the ion width is not what limits the slice count and this reasoning is wrong.
+What does not survive is the prediction that followed from the ratio. Fourteen slices is what one ion
+a slice asks for on D6 and D8a; on D1 and CI-diapasef the same rule asks for about seventy, which is
+not a thing to run. The D8a dose-response at 4, 8 and 14 slices still tests whether the gain keeps
+rising on the set the rule was derived from, and it is now a test of that set rather than of a law.
 
 ## Measured: the vote's length bias costs 3.7 % of the identifications on D8a
 
