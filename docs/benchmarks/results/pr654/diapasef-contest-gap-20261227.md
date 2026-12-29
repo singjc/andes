@@ -516,6 +516,10 @@ says something else:
   row loses nothing to a competitor at all; the far median is -0.577, so the typical far row does.
   `p2_shared`, the share of this row's claimed peaks that another row owns, says the same thing from
   the other side, 0 against 0.125, and ranks sixth. Two of the top six features are the same effect.
+  Size that 0.92 carefully, though: the feature is zero whenever a row loses nothing, so a median
+  that reads 0 against -0.577 is really the incidence crossing the halfway mark. Counted directly,
+  **39.0 % of accepted rows lose something against 54.8 % of far rows**, a 16-point difference rather
+  than a chasm, and the loss is -0.61 in both groups when it happens.
 - **Second is coverage of the strong ions.** `p2_any6` is the share of the six most intense library
   ions that are present: 1 accepted, 0.833 far, so the typical far row is missing one of six.
 - **Third is length**, 16 residues against 13.
@@ -527,6 +531,46 @@ somebody else, so the row it writes for that sequence is stripped of its evidenc
 the cut. That is an assignment problem between competing precursors, which is a different class of
 work from any of the three levers measured here, and it is also the class that the OpenSWATH and
 mProphet lineage handles with explicit interference scoring.
+
+The rule behind the feature is strict winner-take-all. `pass2.rs` maps each (spectrum, peak) pair to
+the single row with the highest `p2_llr` that claims it, and every other claimant adds that peak's
+term to its own `lost`. Two precursors that genuinely co-elute in one 25 m/z window and share a
+fragment m/z are not an unusual case in DIA, and under this rule the weaker one pays the full term.
+
+**Read before the next result lands,** because the obvious conclusion does not follow. `p2_lone`,
+`p2_lone_gap` and `p2_shared` are written into the feature vector only; grep finds no filter or gate
+that reads them. The rescorer therefore sets their weight from how well they separate targets from
+decoys, which bounds what this table can mean. If the decoy contrast is near zero the weight is near
+zero, and then these features cannot be sending the far rows far: they are a **symptom** of a row
+that lost its peaks to a better explanation, not the cause of its rejection. If the decoy contrast is
+large the weight is earned, and the penalty is doing the job it exists for. The one way the feature
+is itself at fault is narrow: a large decoy contrast for the wrong reason, because decoys do not
+co-elute with real precursors the way a true neighbour does. Job 63124547 measures the contrast; it
+cannot by itself pick between those three, and saying so now is cheaper than saying so afterwards.
+
+**The contrast came back broken, and the fault is mine again.** `scripts/shareaud.sbatch` (job
+63124547) read the median of all 7.9 M target rows against the median of all 7.9 M decoy rows and
+reported **0.00 for every one of the six features, `p2_llr` included**. `p2_llr` is the main
+discriminant; it cannot carry no information. The statistic is what failed. One run's PIN holds about
+7.9 M target rows behind roughly 50 k accepted sequences, so the great majority of target rows are
+wrong assignments and both medians sit in the same junk regime. A median cannot see a difference that
+lives in the tail. That column should be read as nothing at all, not as evidence.
+
+One part of that job does survive, because it does not depend on the median. The share of rows that
+lose any evidence to a competitor is **51.5 % of targets against 51.7 % of decoys**, nearly the same
+number, while within the targets it is 39.0 % of accepted rows against 54.8 % of far rows. Peak
+sharing is therefore about as common in decoys as in targets, which is the first hint that the
+penalty carries little information about which rows are right. The median loss when a row does lose
+is -0.61 in all four groups, so the magnitude is near constant and it is the incidence that varies.
+
+`scripts/shareauc.sbatch` replaces the median with the area under the ROC curve on a bounded random
+sample of each group, which uses the whole distribution, plus the 90th and 99th percentiles where the
+accepted rows actually live. Its prediction is in its header: `p2_llr` and `p2_gap` clearly above
+0.5, `p2_lone_gap` near 0.5 on the strength of that 51.5-against-51.7 reading.
+
+That is the third fault in my own instruments today, after the sign error in `windensity` and the
+written-set definition in the `dp_overlap` scripts. The pattern in all three is the same: a statistic
+chosen before checking what the data it reads actually looks like.
 
 `xr_max` supports the same picture from another side: the far rows carry almost no cross-run support,
 0.099 against 1.86, so whatever happens to them happens in every run rather than once.
