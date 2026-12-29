@@ -1355,6 +1355,11 @@ slices** on both D6 and D8a, so the gain should keep rising well past eight slic
 flatten near fourteen. Four slices, where most of the measurement to date sits, is less than a third
 of the way there.
 
+D8a is one run and so the cheapest place to test it. Jobs 63034982, 63034429, 63034983 and 63034984
+run 4, 8 and 14 slices on the same clean binary at the default depth, with the fair vote on and off at
+fourteen. If the prediction holds, 14 beats 8 by about as much as 8 beat 4. If 14 is flat or worse,
+the ion width is not what limits the slice count and this reasoning is wrong.
+
 ## Measured: the vote's length bias costs 3.7 % of the identifications on D8a
 
 The depth flag works because the vote cut ranks by the raw count of matched ions, which a short
