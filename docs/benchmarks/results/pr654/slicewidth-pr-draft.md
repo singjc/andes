@@ -47,37 +47,55 @@ precursor's MS1 peaks over the gate scans. `dia_ms1_mobility_peak_width` instead
 strongest scan while the mobility profile keeps falling, so it stops at the first rise and covers
 one ion rather than every species inside the gate's ppm tolerance:
 
-| set | anchors | spread, median sd | one peak, median sd | one peak as a full width at half maximum |
+| set | anchors, spread / one peak | spread, median sd | one peak, median sd | one peak as a full width at half maximum |
 |---|---|---|---|---|
-| D8a | 39,743 spread / 23,410 peak | 0.0180 | **0.0015** | **0.0035** |
-| D6 | pending | 0.0072 | pending | pending |
-| D1 | pending | 0.0045 | pending | pending |
+| D8a | 39,743 / 23,410 | 0.0180 | **0.0015** | **0.0035** |
+| D6 | 2,327 / 1,370 | 0.0072 | **0.0016** | **0.0038** |
+| D1 | 55,280 / 34,806 | 0.0045 | **0.0011** | **0.0026** |
 
-On D8a the single ion is **12 times narrower** than the spread, so the first figure was almost all
-crowd and almost no ion. A D8a window of median span 0.3071 is therefore about **88 single-ion
-widths** wide, not the 7 the spread implied. Eight slices are nowhere near the floor on this set,
-and neither would 14 be. The floor is real but it is far below any slice count measured so far, so
-it does not bound the arms in this document; what bounds them is cost.
+Two things come out of the second column against the third. The spread is 12 times the single ion on
+D8a, 4.5 times on D6 and 4.1 times on D1, so the first figure was mostly crowd on every set and most
+of all on the densest one. And the single ion itself is **nearly the same on all three methods**,
+0.0011 to 0.0016 1/K0 as a standard deviation, a factor of 1.5 across sets whose spreads differ by a
+factor of 4. The ion is the fixed thing; the crowd around it is what varies.
+
+A window therefore holds a number of ions that follows the window and not the physics: 88 ion widths
+in a median D8a window, 33 in a D6 window, 144 in a D1 window. That is the argument for a width in
+one sentence. The quantity a slice should be measured against is close to constant across methods,
+while the window it has to divide is not, so a count cannot be carried from one method to another
+and a width can.
+
+It also puts the floor far away. Slices stop paying when a slice spans about one ion, and a slice
+spans two N+1ths of its window, so D8a would need about 174 slices before a slice reached the ion
+width. Fourteen slices, the deepest arm measured, still gives each slice about 12 ion widths. No arm
+in this work is anywhere near the physical floor, so what bounds the slice count is cost alone.
 
 One limit of the new measurement, stated because it cuts the same way. The walk stops at the first
-rise, so a noisy profile can stop it after one step: the 10th percentile reads 0.0003 1/K0, which is
-under one TIMS scan step and means the walk went nowhere. Those anchors pull the median down. The
-median of 0.0015 is about four scan steps, and a full width of 0.0035 is about nine, which is the
-right order for a timsTOF mobility peak, so the median is usable even though its lower tail is not.
+rise, so a noisy profile can stop it after one step: the 10th percentile is 0.0003 on D8a and 0.0002
+on D1, under one TIMS scan step, which means the walk went nowhere and those anchors pull the median
+down. The medians of 0.0011 to 0.0016 are about three to four scan steps and the full widths about
+seven to nine, which is the right order for a timsTOF mobility peak, so the medians are usable even
+though their lower tails are not.
 
 ## What this does not claim
 
-The ion width cannot be compared between sets when it is measured as a spread. A third set, D1,
-reads 0.011 against D8a's 0.042 from 55,280 anchors, so a D1 window is 35 of those spreads wide
-where a D6 and a D8a window are about 7. The spread covers every MS1 peak inside the gate's ppm
-tolerance, so it mixes one ion's width with the separation of other species at that m/z, and a
-crowded set reads wider for that reason alone. The D8a pair above measures that directly: the
-spread is 12 times the single ion. Neither figure yields a constant number of ions a window, and
-the cross-set comparison of spreads says nothing about ion width at all.
+An earlier version of this page said the ion width cannot be compared between sets. That was a
+statement about the spread, and the better measurement refutes it. The spread does vary four-fold
+between these sets, 0.0045 on D1 against 0.0180 on D8a, and a window read in units of spread looks
+7 ion widths wide on D8a and D6 and 35 on D1, which is where the claim came from. Measured one ion
+at a time the figure is nearly constant instead, 0.0011 to 0.0016, so the earlier cross-set
+comparison was measuring the crowd and the conclusion drawn from it was wrong.
 
-The case for this flag therefore rests on the within-run spread alone, which does not depend on the
-cross-set comparison: an ion's width does not follow the span of the window it happens to fall in,
-while a count makes every window the same.
+What still does not follow is a default. A near-constant ion width does not fix a slice width,
+because the useful width sits far above the ion: every arm measured runs at ten to a hundred ion
+widths a slice and still pays, so the ion sets a floor and not a value. The flag therefore keeps no
+default, and the number a user passes stays a number they measured or chose, not one this harness
+fitted.
+
+The case for this flag now rests on two measurements that point the same way, where it used to rest
+on one. Within a run, window mobility spans differ by up to 3.1x, so no count gives two windows of
+the same run the slice width that works. Across methods, the single-ion width is nearly constant
+while the window spans are not, so the width is the quantity that carries and the count is not.
 
 ## Measured effect
 
