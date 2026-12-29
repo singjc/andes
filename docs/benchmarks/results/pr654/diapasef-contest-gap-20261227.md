@@ -300,19 +300,20 @@ That bound is much larger than this page first said. It read "at most one row pe
 peptidoform", which omitted the charge and the run, and it never gave a number. Job 62779706
 measured the stored PINs row by row:
 
-| Quantity | D6 (4 runs) | CI-exploris (6 runs) | D8a (1 run) |
-|---|---|---|---|
-| rows without the flag | 2,010,688 | 2,956,356 | 11,099,962 |
-| rows with the flag | 19,582,242 | 27,051,781 | 19,876,278 |
-| rows the flag adds | 17,571,554 | 24,095,425 | 8,776,316 |
-| rows the flag removes | 0 | 0 | 0 |
-| shared rows whose score moved | 0 | 0 | 0 |
-| added rows for each peptidoform, median | 2 | 4 | 1 |
-| added rows for each peptidoform, largest | 12 | 18 | 3 |
+| Quantity | D6 (4 runs) | CI-exploris (6 runs) | CI-astral (6 runs) | D8a (1 run) |
+|---|---|---|---|---|
+| rows without the flag | 2,010,688 | 2,956,356 | 17,075,991 | 11,099,962 |
+| rows with the flag | 19,582,242 | 27,051,781 | 82,278,761 | 19,876,278 |
+| rows the flag adds | 17,571,554 | 24,095,425 | 65,202,770 | 8,776,316 |
+| rows the flag removes | 0 | 0 | 0 | 0 |
+| shared rows whose score moved | 0 | 0 | 0 | 0 |
+| added rows for each peptidoform, median | 2 | 4 | 6 | 1 |
+| added rows for each peptidoform, largest | 12 | 18 | 18 | 3 |
 
-The PIN gets 9.7 times longer on D6, 9.1 times on CI-exploris and 1.8 times on D8a, whose baseline
-PIN is already long. The largest count for one peptidoform is three times the run count on all
-three sets, which is one row for each charge from 2 to 4, so the bound behaves as the design says.
+The PIN gets 9.7 times longer on D6, 9.1 times on CI-exploris, 4.8 times on CI-astral and 1.8 times
+on D8a, whose baseline PIN is already long. The largest count for one peptidoform is three times the
+run count on the first three sets, which is one row for each charge from 2 to 4, so the bound
+behaves as the design says. On disk the CI-astral arm is 375 GB against the baseline's 237 GB.
 The flag is purely additive: it removes no row, and not one row that both arms hold changes its
 score. The wall time and the memory in the tables below are measured with that longer PIN, so the
 rescoring absorbs the length; the cost is disk.
@@ -342,11 +343,13 @@ precursors, and the hit rate is what differs between the sets:
 | Set | rows added | new accepted precursors | new precursors for each million rows added |
 |---|---|---|---|
 | CI-exploris | 24,095,425 | 49,054 | **2,036** |
+| CI-astral | 65,202,770 | 36,197 | **555** |
 | D6 | 17,571,554 | 5,806 | **330** |
 | D8a | 8,776,316 | 1,043 | **119** |
 
 The disk cost is close to constant and the return is not: CI-exploris returns 17 times more for
-each row written than D8a does.
+each row written than D8a does. This does not predict the percentage gain either, since CI-astral
+returns more for each row than D6 and gains less, for the reason the Astral section gives.
 
 The last two rows of the table above fall together. Where the flag reaches precursors the baseline never wrote a row
 for, it gains; where the gained precursors were already in the PIN and only failed the q cut, it

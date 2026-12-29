@@ -69,20 +69,21 @@ each peptidoform.
 The rows it adds are bounded by the search space and not by the count of spectra: one row for each
 peptidoform, charge and run. Job 62779706 measured what that comes to.
 
-| Quantity | D6 (4 runs) | CI-exploris (6 runs) | D8a (1 run) |
-|---|---|---|---|
-| rows without the flag | 2,010,688 | 2,956,356 | 11,099,962 |
-| rows with the flag | 19,582,242 | 27,051,781 | 19,876,278 |
-| rows the flag adds | 17,571,554 | 24,095,425 | 8,776,316 |
-| rows the flag removes | 0 | 0 | 0 |
-| shared rows whose score moved | 0 | 0 | 0 |
-| added rows for each peptidoform, median | 2 | 4 | 1 |
-| added rows for each peptidoform, largest | 12 | 18 | 3 |
+| Quantity | D6 (4 runs) | CI-exploris (6 runs) | CI-astral (6 runs) | D8a (1 run) |
+|---|---|---|---|---|
+| rows without the flag | 2,010,688 | 2,956,356 | 17,075,991 | 11,099,962 |
+| rows with the flag | 19,582,242 | 27,051,781 | 82,278,761 | 19,876,278 |
+| rows the flag adds | 17,571,554 | 24,095,425 | 65,202,770 | 8,776,316 |
+| rows the flag removes | 0 | 0 | 0 | 0 |
+| shared rows whose score moved | 0 | 0 | 0 | 0 |
+| added rows for each peptidoform, median | 2 | 4 | 6 | 1 |
+| added rows for each peptidoform, largest | 12 | 18 | 18 | 3 |
 
-So the PIN gets about ten times longer on the two sparse sets and about twice as long on the dense
-one. The largest count for a peptidoform is three times the number of runs on all three sets, which
-is the one row for each charge from 2 to 4. State this cost plainly: the flag writes a much longer
-PIN, and the run time and the memory above show that the rescoring absorbs it.
+So the PIN gets 9.7 times longer on D6, 9.1 times on CI-exploris, 4.8 times on CI-astral and 1.8
+times on the dense D8a. On disk the CI-astral arm is 375 GB against the baseline's 237 GB. The
+largest count for a peptidoform is three times the number of runs, which is the one row for each
+charge from 2 to 4. State this cost plainly: the flag writes a much longer PIN, and the run time and
+the memory above show that the rescoring absorbs it.
 
 The flag is purely additive. It removes no row, and no row that both arms hold changes its score.
 
