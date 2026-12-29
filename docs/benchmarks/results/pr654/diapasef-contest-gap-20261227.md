@@ -608,11 +608,39 @@ figures agree: 51.5 % of targets share against 51.7 % of decoys, which is no inf
 
 Two things in that table matter more than the feature I went looking for.
 
-**Pass 2 barely counts.** `p2_llr` ranks 15th, 21st and 32nd in the three runs, and `p2_gap` 71st,
-while the cross-run `dia_jf_llr_max` and `dia_jf_llr` hold the top two places in every run by a factor
-of three over anything else. Whatever pass 2 computes about a row's elution profile reaches the
-rescorer at about a tenth of the weight of the cross-run evidence. That is a far larger lever than any
-of the features examined here, and it is the honest next question.
+**Pass 2 counts less per feature, not less in total, and I overstated this at first.** `p2_llr` ranks
+15th, 21st and 32nd in the three runs and `p2_gap` 71st, while `dia_jf_llr_max` and `dia_jf_llr` hold
+the top two places in every run. From that I first wrote that pass 2 reaches the rescorer at about a
+tenth of the weight of the cross-run evidence. Summing absolute weight by feature block says
+otherwise, because the two cross-run features concentrate their weight while pass 2 spreads over about
+thirty features. On `retr-ms4-k300`, CI-diapasef, the blocks read **p1 50.7 %, p2 17.9 %, cross-run
+`dia_jf` 26.9 %, `xr` 1.5 %**. Pass 2 holds between 15 % and 35 % of the weight on every set measured.
+The right statement is that no single pass-2 feature matters much, not that pass 2 does not matter.
+
+The same block sums show something I did not go looking for, across 30 arm-and-set pairs that already
+had weights files on disk:
+
+| set | arm | p1 | p2 | `dia_jf` |
+|---|---|---|---|---|
+| CI-diapasef | `andes` (no depth) | 55.9 % | 32.2 % | **3.7 %** |
+| CI-diapasef | `retr-ms1-k300` | 45.5 % | 27.8 % | **19.3 %** |
+| CI-diapasef | `retr-ms4-k300` | 50.7 % | 17.9 % | **26.9 %** |
+| CI-exploris | `andes` (no depth) | 53.9 % | 35.3 % | **2.3 %** |
+| CI-exploris | `retr-ms1-k300` | 54.5 % | 21.4 % | **17.7 %** |
+| D1 | `andes` (no depth) | 58.1 % | 30.5 % | **3.9 %** |
+| D1 | `retr-ms1-k300` | 54.1 % | 25.3 % | **12.5 %** |
+
+**The retrieval-depth flag moves the rescorer onto cross-run evidence.** Without it the cross-run
+block holds 2 to 4 % of the weight on every set; with it, 12 to 27 %. That is a measured mechanism for
+the depth gain rather than a guessed one, and it fits the earlier finding that the depth pays on
+diaPASEF and not on a single Orbitrap set: a deeper pool gives cross-run transfer more candidates to
+agree about. On the single-run D8a set the cross-run `xr` block is exactly 0.0 % and pass 1 takes 67
+to 77 %, which is what a set with no other run to borrow from should look like.
+
+Three cautions on that table. Each row is the first run of its arm, not an average over runs. Three
+arms parsed to zero in every block, which marks a weights file that the full fileset truncated rather
+than a result. And a weight share is not a contribution to any single identification, only a statement
+about what the fitted model leans on.
 
 **Length is weighted against, not for.** `p1_peplen` is 4th, 5th and 9th across the runs with a weight
 of -0.16 to -0.26, so the rescorer *lowers* the score of long peptides. Yet `rejlen` shows long
