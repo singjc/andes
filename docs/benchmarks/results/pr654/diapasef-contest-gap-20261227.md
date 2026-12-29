@@ -247,6 +247,28 @@ So the cut keeps ten rows per spectrum, not two. The dropped precursors are not 
 not in the ten, and the shape of the problem stands: the rule picks per spectrum, so it keeps a
 peptide where it has no competition and drops it where it matches best.
 
+### A fourth instrument class: Orbitrap Astral
+
+CI-astral is the set the keep rule had never been measured on, and it is the one that bounds the
+claim. Job 62779047 (slot `kod`, binary `db14543d718834a7`), graded by job 62822403
+(`r96/eval/pkastral.json`), at depth 300 and one mobility slice:
+
+| Arm | Prec/run at matched FDP | FDP there | Wall (min) | Peak RSS (GB) | CPU eff |
+|---|---|---|---|---|---|
+| `retr-ms1-k300` | 205,815 | 0.92 % | 249.3 | 128.3 | |
+| `pkeep-ms1-q1-k300` | **209,428 (+1.8 %)** | 0.92 % | 268.8 | 136.0 | 0.372 |
+| DIA-NN 2.7.0 | 216,176 | 0.90 % | 39.1 | 43.0 | |
+
+The gain is real and small: +1.8 % at the same measured FDP, for 8 % more wall time and 6 % more
+memory. It closes the share of DIA-NN from 95.2 % to 96.9 %.
+
+This refutes a reading that was easy to fall into. CI-exploris gains 13.7 % and is an Orbitrap set,
+so "the keep rule is worth about 10 % on Orbitrap data" was the tempting summary. Two Orbitrap sets
+now disagree by a factor of seven. The instrument is not what predicts the gain. What predicts it is
+whether the search leaves precursors that no row reaches, which the yield table above measures
+directly, and an Astral run at 205,815 precursors for each run already reaches most of what is
+there.
+
 ## The lever that follows: keep each peptidoform's best row
 
 Branch `exp/dia-peptide-keep` (commit `f946d28e`) added a hidden `--dia-keep-per-peptide K`, since

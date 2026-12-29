@@ -143,13 +143,20 @@ parameters.
 
 | Set | Instrument | Baseline | With `--dia-keep-per-peptide` | Change |
 |---|---|---|---|---|
-| CI-exploris, depth 300, seed 42 | Orbitrap | 48,305 | 54,937 | +13.7 % |
-| CI-exploris, depth 300, seed 7 | Orbitrap | 47,365 | 52,540 | +10.9 % |
-| CI-exploris, depth 100 | Orbitrap | 48,578 | 51,992 | +7.0 % |
+| CI-exploris, depth 300, seed 42 | Orbitrap Exploris | 48,305 | 54,937 | +13.7 % |
+| CI-exploris, depth 300, seed 7 | Orbitrap Exploris | 47,365 | 52,540 | +10.9 % |
+| CI-exploris, depth 100 | Orbitrap Exploris | 48,578 | 51,992 | +7.0 % |
 | D6, default decoy seed | diaPASEF, sparse | 20,628 | 22,051 | +6.9 % |
 | D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
+| **CI-astral, depth 300** | **Orbitrap Astral** | **205,815** | **209,428** | **+1.8 %** |
 | D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
 | D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
+
+The Astral row is the one that bounds the claim. Two Orbitrap sets do not agree on the size: the
+Exploris set gains 13.7 % and the Astral set gains 1.8 % at the same depth and the same measured FDP
+(0.92 % in both arms). So the flag is not "worth 10 % on Orbitrap data". It is worth a lot where the
+search leaves precursors unreachable and a little where it does not, which is what the row-level
+work below measures.
 
 On CI-exploris the arm with the flag reaches the precursor count of DIA-NN 2.7.0 on the same search
 space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the other).
