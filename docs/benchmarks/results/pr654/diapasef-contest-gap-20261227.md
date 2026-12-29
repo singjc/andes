@@ -671,6 +671,14 @@ beside every run. I should have looked for the model's own output before measuri
 `xr_max` supports the same picture from another side: the far rows carry almost no cross-run support,
 0.099 against 1.86, so whatever happens to them happens in every run rather than once.
 
+That reading can be made exact, because of how the far set is built. `rejfeat` and `rejlen` both take
+the **best q a sequence reaches in any of the six runs**, so a sequence counted as far has no accepted
+row anywhere in the set, not merely in the run whose PIN supplied the features. Cross-run transfer
+therefore had no donor to transfer from, which is why `xr_max` sits near zero on exactly these rows.
+It also bounds what transfer can do for them: the remaining quarter is not a transfer that failed to
+fire, it is a precursor that no run in the set ever found convincingly. Better transfer cannot reach
+it, and nor can a deeper pool once the depth series has flattened, which it has by 300 to 600.
+
 Two cautions on this table: the medians are over every row of those sequences rather than each
 sequence's best row, and one run of six is read, so the ordering is what this supports and not the
 exact gaps.
