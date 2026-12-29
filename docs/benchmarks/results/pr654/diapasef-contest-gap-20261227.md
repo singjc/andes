@@ -1347,6 +1347,31 @@ The third point needs the peak width itself, which job 63021407 measures. If poi
 slices plateaus, then the controlling width is nearer 0.10 and D6 at four slices is already
 over-sliced, which would refute the ordering above.
 
+## Measured: the width arm on CI-diapasef is exactly equal-cost, 128 slices against 128
+
+One window becomes N slice spectra a frame, so the sum of N over a run's windows is what multiplies
+the spectra total. Computed from `DiaFrameMsMsWindows` alone, before the arm finished (job 63037263):
+
+| set | windows | sum N at 4 slices | at width 0.1496 | 0.0831 | 0.0500 | 0.0420 |
+|---|---|---|---|---|---|---|
+| CI-diapasef | 32 | 128 | **128** | 256 | 446 | 536 |
+| D8a | 24 | 96 | 88 | 172 | 298 | 356 |
+| D6 | 33 | 132 | 33 | 66 | 132 | 165 |
+
+On CI-diapasef a width of 0.1496 asks for **exactly as many slice spectra as four slices a window**,
+128 against 128, while giving each window between 2 and 6 by its own span. So job 63035535 is a
+matched-cost comparison in the strictest sense: the same number of slices, placed differently. Any
+difference it finds is from placement, not from buying more.
+
+The last column is the cost of one ion a slice: 536 slices on CI-diapasef, 4.2 times the four-slice
+arm. That is the price of the ion-width rule, and it is why the rule needs the gain to be measured
+before it is proposed as a default.
+
+D6's row shows the other half of the picture. Its windows are narrow, so the width that suits
+CI-diapasef gives D6 one slice a window and undoes the slicing that helps it most. A width is not a
+number that can be shared across methods at a fixed value any more than a count is; what makes it the
+right unit is that it has a physical meaning a method can be measured against, while a count does not.
+
 ## Measured, and it corrects my own argument: a window is about seven ion widths wide on both sets
 
 With the ion width measured on two sets, it can be put against the window span of the same set:
