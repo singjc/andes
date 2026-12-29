@@ -1330,6 +1330,40 @@ The third point needs the peak width itself, which job 63021407 measures. If poi
 slices plateaus, then the controlling width is nearer 0.10 and D6 at four slices is already
 over-sliced, which would refute the ordering above.
 
+## Measured: a precursor's own 1/K0 peak width, the denominator a derived width needs
+
+The MS1 gate's learned margin could not serve as this denominator, because it is an anchor's
+distance from its own mobility slice and so a function of the slicing in force. `dia_ms1_mobility_width`
+measures something that is not: the intensity-weighted 1/K0 spread of a confident precursor's own MS1
+peaks within the gate's ppm tolerance, taken over the gate scans rather than a slice. On D8a, from
+39,743 calibration anchors (job 63030077, slot `vln2` at `1800fdd9`):
+
+| quantile | 10th | 25th | median | 75th | 90th |
+|---|---|---|---|---|---|
+| spread, sd of 1/K0 | 0.0010 | 0.0044 | **0.0180** | 0.0498 | 0.1000 |
+
+A Gaussian of sd 0.0180 has a full width at half maximum of 0.042 1/K0, so at the median an ion
+occupies about 0.04 1/K0 of the mobility axis.
+
+The upper tail is not trustworthy as a single ion's width, and the reason is in the method: the
+spread is taken over every MS1 peak inside the ppm tolerance, so a second species co-isolated at the
+same m/z and a different mobility widens the figure. The 90th percentile of 0.1000 is more likely two
+ions than one wide one. The median and the lower quartile are the parts that describe one ion.
+
+Read against the slice widths already measured, this says where the useful range ends:
+
+| arm | slice width | against a 0.042 ion |
+|---|---|---|
+| D6 at 4 slices | 0.0504 | about one ion wide |
+| CI-diapasef at 8 slices | 0.0831 | still two ions wide |
+| CI-diapasef at 4 slices | 0.1496 | three to four ions wide |
+| a width of 0.05 on CI-diapasef | 0.05 | about one ion wide, which needs 7 to 21 slices a window |
+
+So CI-diapasef at eight slices is not yet at the point where slicing starts to cut ions in half,
+which is what the arm now running will show, and D6 at four slices already is. That is the ordering
+the prediction above sets out, and it now has its denominator from the data rather than from a
+chosen number.
+
 ## A number not to quote: PSMs at nominal q rise with the slice count by construction
 
 While the eight-slice arms ran, the first three finished runs reported 791,585, 954,263 and 941,155
