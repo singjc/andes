@@ -15,8 +15,10 @@ flag `main` does not have. Two routes:
    both in the lists that register a hidden flag (the `HIDDEN` list of the help layout test, and
    the `params.rs` row), because the branch's hunks carry the neighbouring depth rows. Resolved by
    keeping the `dia_keep_per_peptide` line alone. Then the only arm that measures the flag at
-   `main`'s own defaults is CI-exploris at depth 100: 48,578 against 51,992, +7.0 %, at no extra
-   time or memory. That arm should lead the body. Note plainly that this arm is an Orbitrap set:
+   `main`'s own defaults is CI-exploris at depth 100: 48,578 against 51,992, +7.0 %. Do not repeat
+   the "at no extra time or memory" line that stood here: the clean single-binary D6 pair spends
+   8.6 % more wall time, so the cost reads 0 to +9 % wall and about +2 % memory. That arm should
+   lead the body. Note plainly that this arm is an Orbitrap set:
    at depth 100 the two diaPASEF sets give +2.6 % (D8a) and +2.8 % (D6), so the large diaPASEF
    gains in the table below need the depth flag with them.
    The rebase is pushed as `exp/dia-peptide-keep-main` (`ccb8fcee`). It merges into `main` at

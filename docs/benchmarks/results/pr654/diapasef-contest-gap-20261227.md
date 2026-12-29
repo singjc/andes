@@ -1856,9 +1856,10 @@ already reaches many of the short peptides the unfair ranking pushed below the c
 ranking has less left to find. Both changes attack the same loss from different ends.
 
 What the table does say for the fair vote is that it is cheap. The depth flag costs +50 % wall time
-and +84 % memory for its +10.9 %; the fair vote costs +4.8 % and +3.1 % for its +3.7 %, and adds
-+1.1 % at no extra cost even where the depth flag is already in force, at a lower measured FDP
-(0.00476 against 0.00514). It is a better ratio, not a replacement.
+and +84 % memory for its +10.9 %; the fair vote costs 5 to 13 % wall and 3 to 5 % memory across the
+arms measured for its +3.7 %, and adds +1.1 % even where the depth flag is already in force, at a
+lower measured FDP (0.00476 against 0.00514). It is a better ratio, not a replacement. The +4.8 % and
++3.1 % quoted here earlier came from seed 42 alone; seed 7 cost +13.3 % wall on the same comparison.
 
 #### Measured, not asserted: both changes gain short peptides, and two thirds are the same ones
 
