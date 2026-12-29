@@ -1454,6 +1454,33 @@ and +84 % memory for its +10.9 %; the fair vote costs +4.8 % and +3.1 % for its 
 +1.1 % at no extra cost even where the depth flag is already in force, at a lower measured FDP
 (0.00476 against 0.00514). It is a better ratio, not a replacement.
 
+#### Measured, not asserted: both changes gain short peptides, and two thirds are the same ones
+
+The overlap above was explained with a story, that a deeper pool already reaches the short peptides
+the raw count pushed below the cut. Job 63047495 reads the four arms' own identifications at
+q <= 0.01 and checks it:
+
+| arm | peptides | median length | mean |
+|---|---|---|---|
+| raw, default depth | 57,756 | 15.0 | 15.26 |
+| share, default depth | 60,272 | 14.0 | 15.07 |
+| raw, depth 300 | 64,343 | 14.0 | 15.05 |
+| share, depth 300 | 66,604 | 14.0 | 14.88 |
+
+| change | peptides gained | median length of the gain | baseline median |
+|---|---|---|---|
+| share, default depth | 5,607 | **12.0** | 15.0 |
+| raw, depth 300 | 8,301 | **12.0** | 15.0 |
+| share, depth 300 | 10,958 | **12.0** | 15.0 |
+
+Both changes gain peptides with a median length of 12 against a baseline median of 15, so the length
+bias is where both of them act. And **3,786 of the fair vote's 5,607 gained peptides, 67.5 %, are also
+gained by depth 300**, which is the overlap in peptides rather than in counts. The 1,821 it finds that
+the deeper pool does not are what the +1.1 % on top of depth 300 is made of.
+
+The arithmetic also closes: 8,301 plus 5,607 less the 3,786 shared is 10,122, against the 10,958 the
+two together actually gain, so about 800 peptides need both changes at once.
+
 ### D6 replicates the direction, with one run of four against it
 
 D6, four runs, eight slices, default depth, the same pair of arms (jobs 63018659 and 63018660):
