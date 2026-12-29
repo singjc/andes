@@ -1182,6 +1182,69 @@ than peak width. Measuring the mobility full width at half maximum of the run's 
 is the prerequisite, and it is a small measurement on the anchors the calibration pass already finds.
 Until it exists, a derived slice count has no denominator.
 
+### Measured: one global slice count cannot be right, because the windows differ threefold
+
+Job 63014849 reads `DiaFrameMsMsWindows` and the 1/K0 acquisition range of every diaPASEF set
+(`scripts/winspan.sbatch`), which gives the numerator on all four:
+
+| Set | Windows | 1/K0 range | Scans | Median window span | A slice at N=8 | at N=16 |
+|---|---|---|---|---|---|---|
+| D8a | 24 | 0.602-1.601 | 927 | 0.3071 | 0.0384 | 0.0192 |
+| D6 | 33 | 0.640-1.450 | 944 | **0.1261** | 0.0158 | 0.0079 |
+| D1 | 32 | 0.702-1.451 | 910 | **0.3741** | 0.0468 | 0.0234 |
+| CI-diapasef | 32 | 0.702-1.451 | 910 | 0.3741 | 0.0468 | 0.0234 |
+
+The window span varies by three times across the four sets, so one global `--dia-mobility-slices N`
+gives a slice of 0.0158 1/K0 on D6 and 0.0468 on D1 for the same N. If the useful slice width is a
+property of the ion rather than of the method, then no single N can be right for both, and the
+sets disagree in the direction the measurement predicts: D6, whose slices are already the finest at
+N=8, is the set where N=16 added the least (+7 %), while D8a and D1, whose slices are three times
+coarser, are the sets that were still gaining when the memory ran out. CI-diapasef and D1 are the
+same acquisition, which is why their rows match.
+
+That is the argument for deriving the count per run rather than defaulting it, and it holds without
+the denominator: the numerator alone shows a global N cannot serve four sets.
+
+One attempt at the denominator failed and is recorded so nobody repeats it. Job 63014777 counted how
+many distinct `spec_id` values each peptidoform and charge has in a stored eight-slice pass-2 table,
+on the reasoning that slices overlap by half so a narrow ion appears in one or two. Every precursor
+came back with exactly one, and the row count equals the group count, so the key is unique per row
+and the query measured nothing. The pass-2 table also carries no mobility column, so the width has
+to come from the raw frames or from a diagnostic inside andes.
+
+### Measured: the depth cut is not a tie, so a tie rule cannot replace the flag
+
+Job 63014298 instruments the vote cut itself (`scripts/votecut.sbatch`, branch `diag/dia-vote-cut`),
+on the 400 ng HeLa run at one slice. After 400,000 spectra:
+
+| Quantity | Value |
+|---|---|
+| Spectra whose candidate list was longer than the depth | 399,108 of 400,000 (**99.8 %**) |
+| Candidates dropped tied with the last one kept | 35.4 M, **88.8 a spectrum** |
+| Candidates dropped strictly weaker | 62.2 **billion**, 155,900 a spectrum |
+| Share of the dropped that are ties | **0.1 %** |
+| Spectra whose cut lands inside a tie | 395,184 (99.0 % of the bound ones) |
+| Mean matched-ion count at the cut, and of the best candidate | 18.66 of 23.21 |
+
+Two readings follow, and they point opposite ways.
+
+A tie rule is **not** the whole fix. Nearly every cut lands inside a tie, but the ties are 0.1 % of
+what the cut discards. The candidates a depth of 300 reaches are therefore strictly weaker on the
+vote, not tied, which is exactly what the short-peptide bias predicts: a peptide of nine residues
+cannot reach the matched-ion count of a long one, so it sits below the cut rather than level with it.
+So `--fragment-index-top-k` cannot be retired by keeping ties, and the vote's own ranking is the
+thing to change.
+
+A tie rule is still worth measuring on its own, because 88.8 tied candidates a spectrum against a
+depth of 100 is not a small rule: it would nearly double the pool, per spectrum, with no number in
+it. It sits between depth 100 and depth 300 by construction and costs nothing where a window is
+sparse.
+
+The cut also sits high on the vote distribution, at 18.66 matched ions against the best candidate's
+23.21, which is 80 % of the best. The `--fragment-index-vote-ratio` arms used 0.50, which admits
+everything down to half the best vote, far below where the cut already sits. That is a third reason
+that flag behaved as it did, beside its cap and its arbitrary ratio.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
