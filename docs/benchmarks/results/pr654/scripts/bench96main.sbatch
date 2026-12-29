@@ -150,7 +150,11 @@ esac
 case $SLICES in ''|*[!0-9]*) echo "bad slice count in $TOOL"; exit 2 ;; esac
 B=$XR/bin/$LABEL/andes
 [ "$(cat $XR/bin/$LABEL/COMMIT)" = "$COMMIT" ] || { echo "slot $LABEL is not at $COMMIT"; exit 1; }
-R=/nfs/research/juan/singj/pr654/r96
+# The output root is overridable so arms can be written to another fileset when one fills up. On
+# 29 Dec the /nfs/research fileset reached 100 % and killed five arms mid-run, so R96_ROOT=<dir>
+# sends an arm's output elsewhere, with the usual path as the default so every stored arm and every
+# grading still resolves.
+R=${R96_ROOT:-/nfs/research/juan/singj/pr654/r96}
 O=$R/$TOOL/$DS
 SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
 test ! -e $O || { echo "exists $O"; exit 1; }
