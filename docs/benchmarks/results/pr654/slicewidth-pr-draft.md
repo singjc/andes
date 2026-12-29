@@ -1,6 +1,11 @@
 # PR draft: ask for a diaPASEF mobility slice width, and let each window derive its count
 
-**Status: draft. Not opened. Do not open without the maintainer's approval.**
+**Status: do not open. The measurement answers the question and the answer is no.** The arm this
+change exists to justify loses 10.1 % of precursors on D8a at an identical measured FDP, and a second
+measurement explains why: a window's precursor count does not follow its mobility span, so a
+span-proportional width allocates slices against the gradient. The branch stays as the record of a
+measured negative. The sections below are kept in the order they were written, prediction before
+result, so the reasoning that led to a wrong premise is visible next to the measurement that broke it.
 
 Branch: `exp/dia-mobility-slice-width`, tip `8aa2754`, stacked on `fix/dia-retrieval-depth-k`
 (`539b5e41`), which is stacked on `main` at `f196dc33`. 8 files, +122 and -4 lines, one flag, no new
@@ -124,18 +129,45 @@ to be wrong. The second one happened: **uniform placement beats span-proportiona
 Giving a wide window more slices and a narrow window fewer makes things worse, so the premise that a
 slice should cover a fixed amount of 1/K0 is not supported by the first set that tested it.
 
-A mechanism worth measuring rather than asserting: ions are not spread evenly over 1/K0. A diaPASEF
-window is wide when it reaches into sparse mobility, and narrow where the method crowds windows into
-the band most precursors occupy. If that is right, span-proportional placement spends slices where
-there are few ions and starves the windows that carry most of them, which is exactly the sign
-observed. The test is the precursor count per window against that window's span, which the stored
-PIN files already carry. Until that is measured, the mechanism here is a hypothesis and the result
-above is the only fact.
+A mechanism, now measured rather than asserted. `scripts/windensity.sbatch` (job 63101391) counts the
+target PIN rows of one D8a run inside each of the 24 windows, against that window's share of the
+run's scan range:
+
+| window span, share of the scan range | windows | target rows a window | rows per unit span |
+|---|---|---|---|
+| 0.188 to 0.189, the narrowest | 7 | 151,155 to 167,457 | 800,690 to 887,044 |
+| 0.224 to 0.389, the middle | 10 | 107,990 to 142,311 | 362,670 to 481,282 |
+| 0.420 to 0.585, the widest | 7 | 143,649 to 153,424 | 249,036 to 342,320 |
+
+**A window's precursor count barely follows its span.** Across all 24 windows the spans range 3.11x
+and the row counts range 1.55x, and the correlation between the two is **-0.07**, which is nothing.
+The density therefore runs the other way: 887,044 rows per unit 1/K0 in the narrowest window against
+249,036 in the widest, a 3.6x range, with the narrowest windows holding the *most* precursors.
+
+That is the whole explanation of the 10 % loss, and it is an argument against this flag rather than
+for it. A slice's job is to separate co-eluting precursors. If every window holds about the same
+number of precursors, then giving every window the same number of slices puts about the same number
+of precursors in every slice, which is the allocation that equalises the work. A span-proportional
+width does the opposite: it gives the wide, sparse window more slices than it needs and takes slices
+away from the narrow, crowded window that holds more precursors than it. The arm lost because the
+flag allocates against the gradient.
+
+It also refutes the within-run argument this page opened with. Window spans do differ by 3.11x inside
+one run, which was true and is still true, but the quantity that varies with span is not the one that
+matters. The precursor count is what a slice has to divide, and that is already near-constant across
+windows, so one count per run is close to the right answer and a width is not.
 
 **CI-diapasef, job 63035535,** still running, is the second and fairer test, because there the width
 asks for exactly as many slices as the count does, 128 against 128, so nothing is confounded by
-count. If it also loses, the flag as built is answered and the question becomes what slices should be
-proportional to instead.
+count. On the measurement above it should lose too, and for the same reason.
+
+One fault of my own in the measurement, recorded because it nearly produced a confident wrong answer.
+The first run of `windensity.sbatch` compared the PIN's `ExpMass` with each window's isolation m/z.
+`ExpMass` is the neutral mass, so the comparison was wrong by a factor of the charge: windows came
+out empty, and the correlation read **+0.86**, the opposite sign to the corrected one. The fix is to
+rebuild the m/z from the mass and the charge the PIN's own one-hot columns carry, after which 123
+rows of 3.5 million fall outside every window and none falls in two. A number with the wrong sign and
+a plausible magnitude is the dangerous kind.
 
 ### The arm designs, written before either ran
 
@@ -173,13 +205,24 @@ since span-proportional would then be only the first guess to beat.
 
 ## Destination
 
-The flag's destination is to replace `--dia-mobility-slices`, because a count cannot be right for two
-windows of the same run at once. The width itself can then come from the data: andes already measures
-a precursor's own 1/K0 peak width during calibration, and that width is now known to be nearly the
-same on three diaPASEF methods, 0.0011 to 0.0016 1/K0. What that does **not** give is a default,
-because every arm that pays runs at ten to a hundred ion widths a slice, so the ion is a floor and
-not a value. Until the arms support the flag at all, it stays hidden and unset, and
-`--dia-mobility-slices` keeps its current behaviour untouched.
+**The flag should not be proposed, and this draft should not become a pull request.** Its premise was
+that a slice should cover a fixed amount of 1/K0, and the measurements say otherwise: the width arm
+loses 10.1 % on D8a at an identical FDP, and the reason is that a window's precursor count is
+near-constant while its span is not, so a count already allocates slices about evenly across
+precursors and a width un-does that.
+
+What the work leaves behind that is worth keeping:
+
+- The measured single-ion 1/K0 width on three methods, 0.0011 to 0.0016, which puts the physical
+  floor on slicing at about 174 slices a window on D8a and so tells every future slicing experiment
+  that cost, not physics, is the binding limit.
+- The per-window precursor counts, which say the quantity a slice divides is already even across
+  windows. If anything ever replaces `--dia-mobility-slices`, it should be proportional to the
+  precursors a window holds, and a uniform count is already close to that.
+- `--dia-mobility-slices` keeps its current behaviour, untouched by this branch.
+
+The code is correct and tested; it is the idea that the data rejects. The honest end for it is this
+draft, not a pull request that would ask a maintainer to read a flag whose own arms argue against it.
 
 ## Verification
 
