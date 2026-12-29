@@ -572,6 +572,59 @@ That is the third fault in my own instruments today, after the sign error in `wi
 written-set definition in the `dp_overlap` scripts. The pattern in all three is the same: a statistic
 chosen before checking what the data it reads actually looks like.
 
+#### The answer was written on disk, and it says symptom
+
+`shareauc` came back with **every feature at 0.499 to 0.504**, `p2_llr` included. That is not a
+broken statistic this time, it is arithmetic. About 50 k sequences are accepted out of 7.9 M target
+rows, so the positives are 0.6 % of the class. A feature that separated that 0.6 % perfectly and told
+nothing about the rest would score 0.5 x 0.994 + 1.0 x 0.006, which is 0.503. The measurement is
+exactly as sensitive as the dilution allows, which is to say not at all, and no marginal row-level
+statistic over a whole PIN can answer the question.
+
+The question needed the rescorer's own weights, and the rescorer writes them to
+`*.percolator.weights.txt` beside every run. Mean absolute normalised weight over the three
+cross-validation bins, from `study.*Alpha_01`, with the three runs checked for agreement:
+
+| rank | feature | mean abs weight | mean weight |
+|---|---|---|---|
+| 2 | `dia_jf_llr_max` | 0.861 | +0.861 |
+| 3 | `dia_jf_llr` | 0.735 | -0.735 |
+| 4 | `p1_andesms2_cos_norm` | 0.297 | -0.297 |
+| 5 | `p1_peplen` | 0.235 | -0.235 |
+| 25 | `p2_lone` | 0.076 | -0.076 |
+| 31 | `p2_any6` | 0.065 | -0.065 |
+| **33** | **`p2_lone_gap`** | **0.062** | +0.062 |
+| **36** | **`p2_shared`** | **0.049** | +0.049 |
+| 71 | `p2_gap` | 0.021 | -0.021 |
+
+(`m0` tops the list at 0.990 and is the intercept, not a feature.)
+
+**The pre-registered symptom branch is the one that holds.** The two competition features rank 33rd
+and 36th at about 7 % of the leading feature's weight. Alpha_02 puts them 46th and 82nd at 0.036 and
+0.016, Alpha_03 puts them 36th and 47th at 0.054 and 0.035, so across three runs they carry 2 to 9 %
+of the top weight. The rescorer is not rejecting the far rows because their peaks went to a
+competitor. Peak sharing is what happens to a row that has already lost, and `shareaud`'s incidence
+figures agree: 51.5 % of targets share against 51.7 % of decoys, which is no information at all.
+
+Two things in that table matter more than the feature I went looking for.
+
+**Pass 2 barely counts.** `p2_llr` ranks 15th, 21st and 32nd in the three runs, and `p2_gap` 71st,
+while the cross-run `dia_jf_llr_max` and `dia_jf_llr` hold the top two places in every run by a factor
+of three over anything else. Whatever pass 2 computes about a row's elution profile reaches the
+rescorer at about a tenth of the weight of the cross-run evidence. That is a far larger lever than any
+of the features examined here, and it is the honest next question.
+
+**Length is weighted against, not for.** `p1_peplen` is 4th, 5th and 9th across the runs with a weight
+of -0.16 to -0.26, so the rescorer *lowers* the score of long peptides. Yet `rejlen` shows long
+peptides accepted far more often at a fixed ion count. Both are true together only if length's whole
+advantage comes through the evidence features it correlates with, and the rescorer subtracts back the
+part that length alone predicts. That is the opposite of a length bias in the rescorer, and it means
+the fair vote's gain cannot be repeated at this stage by reweighting length.
+
+The method lesson is plainer than any of it. Two jobs, `shareaud` and `shareauc`, went to infer
+feature weights from feature distributions, and the fitted weights were already written to disk
+beside every run. I should have looked for the model's own output before measuring a proxy for it.
+
 `xr_max` supports the same picture from another side: the far rows carry almost no cross-run support,
 0.099 against 1.86, so whatever happens to them happens in every run rather than once.
 
