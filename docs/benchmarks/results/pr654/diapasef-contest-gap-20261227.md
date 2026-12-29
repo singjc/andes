@@ -1027,6 +1027,49 @@ and nobody noticed, because the release binary still builds and only `cargo test
 are unaffected, and the lists are now filled in on that branch as well. Local
 `cargo test -p <one crate>` is not enough for a new flag.
 
+## What to do next, from what every arm says
+
+The mobility work has a clear shape now, and three of its four forms are refuted.
+
+| Idea | Form | Measured | Verdict |
+|---|---|---|---|
+| Mobility slicing | split each window's scan range into N spectra | 1.9 to 2.4 times the precursors at an unchanged FDP | **works, memory bound** |
+| Predicted 1/K0 as a gate | `--dia-pred-mobility-margin` on the vote cut | D8a -7.3 %, D6 -10.1 %; even "admit all" is -0.2 % and -2.0 % | refuted |
+| Predicted against measured 1/K0 as a feature | `--predict im` pass-2 column | `main-ms8-im` 67,755 against `main-ms8` 67,579, +0.3 %; at one slice -0.2 % | flat |
+| Per-fragment mobility as features | `--dia-fragment-mobility` | D6 -5.6 % at matched FDP, D8a flat for 10.7 GB | refuted |
+
+So the one mobility lever that pays is the one that costs memory, and the ones that cost nothing do
+not pay. Slicing works because it separates the interferer in the data; a column that describes
+mobility does not, because at one slice the mean 1/K0 of a weak fragment follows whatever dominates
+its window.
+
+That points the next work at two places, in this order.
+
+1. **Make the memory of slicing independent of N.** At eight slices D8a reads 1,424,520 spectra
+   against about 178,000 at one slice, and the search holds the slices together, so sixteen slices
+   exceeds 400 GB on every set but the lightest. The payoff is already measured and needs no new
+   science: sixteen slices adds 7 % over eight on D6, and eight slices is worth 1.9 to 2.4 times one
+   slice everywhere. Measure where the N multiplier lands first (spectra, candidate pool, or PIN
+   buffer), because the three have different fixes.
+2. **Then the ranking gap, with evidence of elution rather than more mobility columns.** After the
+   keep rule, 48.3 % of DIA-NN's CI-diapasef precursors sit in andes's PIN below the cut and 9.4 %
+   are missing, and on D8a it is 34,684 against 3,708. The rows are there. What separates them is
+   dim and short: median DIA-NN quantity 36,680 against 107,100, and 59 % of the never-scored set is
+   nine residues or fewer against 16 % of the shared set. Those are the rows that a co-elution and
+   peak-shape score addresses, which is the part of the OpenSWATH and mProphet model that andes does
+   not yet have.
+
+What not to do: more retrieval depth (the pool already substitutes rather than adds), a bigger
+per-scan cut (-3.7 % on D6), and a fourth mobility column.
+
+### Open arms
+
+Jobs 62884377 and 62884378 run `retr-ms4-k300` and `pkeep-ms4-q1-k300` on CI-diapasef, which is the
+first time the depth and the keep flag meet mobility slicing on this set. Four slices, not eight,
+because eight already needs 247 GB at depth 100 and depth 300 raises the pool. The question is
+whether the two flags still pay once slicing has done its part, since both of them and slicing act
+on the same interference.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
