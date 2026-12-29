@@ -68,13 +68,21 @@ while a count makes every window the same.
 
 ## Measured effect
 
-Pending. Job 63035535 runs `--dia-mobility-slice-width 0.1496` on CI-diapasef against the stored
-four-slice arm at the same depth. That width gives the median window four slices, the narrowest two
-and the widest six, so the two arms cost about the same and differ only in where the slices are spent.
-A gain there is a gain from placing slices better, not from buying more of them.
+Pending, on two sets and in both cases at a matched cost rather than a larger one.
 
-This section will hold the graded numbers at matched paired entrapment FDP, with runtime, peak
-resident size and CPU efficiency, or it will say the arm found nothing.
+**CI-diapasef, job 63035535.** `--dia-mobility-slice-width 0.1496` against the stored four-slice arm
+at the same depth. Computed from the window table beforehand, that width asks for **exactly 128 slice
+spectra and four slices a window also asks for 128**, while the width gives each window between two
+and six by its own span. So the arms spend the same and differ only in where the slices go.
+
+**D8a, jobs 63055891 and 63055892.** `--dia-mobility-slice-width 0.1228` against four slices a
+window, both from this branch's own binary, so the comparison does not cross commits. There the width
+asks for 88 slices against the count's 96, so it is 8 % cheaper as well.
+
+These sections will hold the graded numbers at matched paired entrapment FDP, with runtime, peak
+resident size and CPU efficiency, or they will say the arms found nothing. A gain at a matched cost
+is a gain from placing slices better; that is the only claim this change can make, and if the arms do
+not show one then placement does not matter and the flag should not be proposed.
 
 ## Destination
 
