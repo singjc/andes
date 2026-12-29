@@ -156,6 +156,7 @@ parameters.
 | D6, default decoy seed | diaPASEF, sparse | 20,628 | 22,051 | +6.9 % |
 | D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
 | **CI-astral, depth 300** | **Orbitrap Astral** | **205,815** | **209,428** | **+1.8 %** |
+| **CI-diapasef, depth 300** | **diaPASEF, 6 runs** | **33,802** | **35,194** | **+4.1 %** |
 | D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
 | D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
 
@@ -173,7 +174,12 @@ On CI-exploris the arm with the flag reaches the precursor count of DIA-NN 2.7.0
 space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the other).
 
 Two decoy seeds on D6 and two on CI-exploris agree on the direction and the order of size, so the
-gain is not an artefact of one seed.
+gain is not an artefact of one seed. Five datasets and four instrument classes all move the same
+way, and none moves backward.
+
+On CI-diapasef the two arms do not sit at exactly the same FDP (0.88 % against 0.78 %, both under the
+bound). At a nominal 1 % q, where their FDPs are within 0.02 points, that set reads +2.9 %, so take
+2.9 to 4.1 % for it.
 
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it

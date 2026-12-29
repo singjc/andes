@@ -288,6 +288,26 @@ flag loses few of its own rows to the moving boundary, 0.19 lost for each gained
 0.80 elsewhere. So the honest statement is that the flag adds a similar kind of evidence everywhere
 and a similar amount of it, and the percentage depends on what the search had already found.
 
+### A fifth set: CI-diapasef, the largest gap in the harness
+
+CI-diapasef is six diaPASEF runs where andes reports a third of what DIA-NN does, the worst ratio in
+the benchmark. Job 62779030 (slot `kod`), graded by job 62866585 (`r96/eval/pkdiapasef.json`):
+
+| Arm | Prec/run at matched FDP | FDP there | Prec/run at 1 % q | FDP there | Wall (min) | Peak RSS (GB) |
+|---|---|---|---|---|---|---|
+| `retr-ms1-k300` | 33,802 | 0.78 % | 34,665 | 0.96 % | 398.3 | 112.9 |
+| `pkeep-ms1-q1-k300` | **35,194 (+4.1 %)** | 0.88 % | 35,657 (+2.9 %) | 0.98 % | 441.3 | 117.7 |
+| DIA-NN 2.7.0 | 93,652 | 0.80 % | 89,832 | 0.35 % | 162.1 | 46.3 |
+
+The gain holds on a fifth set, and it is honest to say the two arms do not sit at the same FDP here:
+the keep arm is at 0.88 % and the baseline at 0.78 %, both under the 1 % bound. At a nominal 1 % q,
+where the two FDPs are within 0.02 points of each other, the gain reads 2.9 %, so take 2.9 to 4.1 %
+as the range.
+
+The row that matters most on this page is the last one. The keep rule moves andes from 36.1 % to
+37.6 % of DIA-NN on this set. A 4 % gain against a gap of nearly three times is not progress on the
+gap. CI-diapasef needs something other than the PIN cut, and this page does not have it.
+
 ## The lever that follows: keep each peptidoform's best row
 
 Branch `exp/dia-peptide-keep` (commit `f946d28e`) added a hidden `--dia-keep-per-peptide K`, since
