@@ -1330,6 +1330,37 @@ The third point needs the peak width itself, which job 63021407 measures. If poi
 slices plateaus, then the controlling width is nearer 0.10 and D6 at four slices is already
 over-sliced, which would refute the ordering above.
 
+## Measured: the vote's length bias costs 3.7 % of the identifications on D8a
+
+The depth flag works because the vote cut ranks by the raw count of matched ions, which a short
+peptide cannot win: it has fewer ions to match. `--dia-vote-length-norm` divides the existing rank key
+by two ion series over the candidate's own residue gaps, so the divisor is the candidate's own length
+and the RT term keeps its weight. No constant.
+
+D8a, eight slices, default depth, one run, matched paired entrapment FDP (jobs 63018656 and
+63018657):
+
+| alpha | raw count, N | its FDP | matched share, N | its FDP | change |
+|---|---|---|---|---|---|
+| 0.001 | 60,227 | 0.00080 | 61,967 | 0.00092 | +2.9 % |
+| **0.005** | **66,681** | **0.00439** | **69,152** | **0.00424** | **+3.7 %** |
+| 0.01 | 69,648 | 0.00827 | 72,208 | 0.00900 | +3.7 % |
+
+The 0.005 row is the one that settles it: the matched share finds 3.7 % more precursors at a *lower*
+measured FDP, so the gain is not bought with false positives. At 0.01 the FDP is a little higher, so
+that row is not a matched comparison and is shown only for completeness.
+
+Cost: 2,738 s against 2,613 s of wall time (+4.8 %), 99.6 GB against 96.6 GB of peak resident size
+(+3.1 %), the same 0.52 CPU efficiency. That is far below the depth flag's 1.5x wall and 1.8x memory.
+
+The two arms share one binary, so the contrast holds, but that binary came from the slot built before
+the rustfmt sweep was undone. Jobs 63034429 and 63034430 repeat the pair on the clean slot `vln2` at
+`1800fdd9`, and the number above will be replaced by the clean one.
+
+What this does not yet answer is whether the fair vote can **replace** the depth flag rather than add
+to it. The arms at depth 300 (63018658 and 63020150) are the test: if the matched share at the default
+depth reaches what the raw count reaches at 300, the depth flag has no reason to exist.
+
 ## Measured: a precursor's own 1/K0 peak width, the denominator a derived width needs
 
 The MS1 gate's learned margin could not serve as this denominator, because it is an anchor's
