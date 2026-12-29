@@ -115,13 +115,32 @@ resident size and CPU efficiency, or they will say the arms found nothing. A gai
 is a gain from placing slices better; that is the only claim this change can make, and if the arms do
 not show one then placement does not matter and the flag should not be proposed.
 
+**Written before the arms land, so it can be wrong in public.** The equal-cost design removes the
+lever that does the work, which is simply having more slices: four slices against a width that asks
+for the same 128 spectra differ only in which windows get them. Under a count every window gets four,
+so a wide window's slices are wide and a narrow window's are narrow; under this width the wide
+windows take up to six and the narrow ones drop to two. The gain, if there is one, therefore has to
+come from the wide windows, and the loss from the narrow ones giving slices up. CI-diapasef's spans
+range 2.76x, so there is something to redistribute. The expectation is **small and positive, 0 to
+2 %**, well under slicing's own +70.6 %, and the measured FDP should barely move because nothing
+about the ranking changes. On D8a the width arm is also 8 % cheaper than the count, so matching the
+count there would count as a win on cost rather than on precursors.
+
+Two ways this prediction could fail, and what each would mean. If the width arm loses, uniform
+placement is already better than span-proportional placement, and the right lever is the count after
+all. If the width arm gains more than a few percent at equal cost, then placement matters far more
+than this document assumes, and the next question is what the slices should be proportional to,
+since span-proportional would then be only the first guess to beat.
+
 ## Destination
 
 The flag's destination is to replace `--dia-mobility-slices`, because a count cannot be right for two
 windows of the same run at once. The width itself can then come from the data: andes already measures
-a precursor's own 1/K0 peak width during calibration, and one ion a slice is a rule rather than a
-tuned number. Until the arms support that, the flag stays hidden and unset, and `--dia-mobility-slices`
-keeps its current behaviour untouched.
+a precursor's own 1/K0 peak width during calibration, and that width is now known to be nearly the
+same on three diaPASEF methods, 0.0011 to 0.0016 1/K0. What that does **not** give is a default,
+because every arm that pays runs at ten to a hundred ion widths a slice, so the ion is a floor and
+not a value. Until the arms support the flag at all, it stays hidden and unset, and
+`--dia-mobility-slices` keeps its current behaviour untouched.
 
 ## Verification
 
