@@ -54,8 +54,14 @@ rc = cols.get('run', cols.get('file.name', cols.get('file_name')))
 print("# CI-diapasef: where the gap sits\n")
 print(f"DIA-NN report `{os.path.basename(DN)}`, columns q={qc} peptide={pc} charge={zc} run={rc}\n")
 dn = dn[dn[qc] <= 0.01]
-dn_set = {(strip_mods(str(p)), str(z)) for p, z in zip(dn[pc], dn[zc])}
-print(f"DIA-NN precursors at 1 % q, pooled over runs, by stripped sequence and charge: {len(dn_set):,}\n")
+dn_set = {strip_mods(str(p)) for p in dn[pc]}
+print(f"DIA-NN sequences at 1 % q, pooled over runs, by stripped sequence: {len(dn_set):,}\n")
+print("The key is the stripped sequence, not the precursor. dp_overlap2 keyed on sequence and charge,")
+print("which this run cannot do: the rescored tables of the older arms (`andes`, `andes-ms4`) have no")
+print("`charge` column, only the newer ones do, and the PSMId does not carry a charge that can be read")
+print("out of it. Dropping charge for every arm keeps the arms exactly comparable with each other,")
+print("which is what this table is for, and makes the counts here differ from dp_overlap2's, since two")
+print("charge states of one sequence now count once.\n")
 
 def andes_sets(d):
     """written: any target PIN row. accepted: q <= 1 % in the rescored tables."""
@@ -65,26 +71,24 @@ def andes_sets(d):
         with open(p) as f:
             h = f.readline().rstrip("\n").split("\t")
             i_lab, i_pep = h.index("Label"), h.index("Peptide")
-            zs = [(h.index(f"charge{z}"), str(z)) for z in (2, 3, 4) if f"charge{z}" in h]
             for line in f:
                 c = line.rstrip("\n").split("\t")
                 if len(c) <= i_pep or c[i_lab] != "1": continue
-                z = next((zz for i, zz in zs if c[i] == "1"), "")
-                written.add((strip_mods(c[i_pep]), z))
+                written.add(strip_mods(c[i_pep]))
     for p in glob.glob(os.path.join(d, "study.*.percolator.target.psms.txt")):
         with open(p) as f:
             h = f.readline().rstrip("\n").split("\t")
-            i_q, i_pep, i_ch = h.index("q-value"), h.index("peptide"), h.index("charge")
+            i_q, i_pep = h.index("q-value"), h.index("peptide")
             for line in f:
                 c = line.rstrip("\n").split("\t")
-                if len(c) <= max(i_q, i_pep, i_ch): continue
+                if len(c) <= max(i_q, i_pep): continue
                 try:
-                    if float(c[i_q]) <= 0.01: accepted.add((strip_mods(c[i_pep]), c[i_ch]))
+                    if float(c[i_q]) <= 0.01: accepted.add(strip_mods(c[i_pep]))
                 except ValueError:
                     pass
     return written, accepted
 
-print("| Arm | DIA-NN precursors andes accepts | writes a row but rejects | never writes a row |")
+print("| Arm | DIA-NN sequences andes accepts | writes a row but rejects | never writes a row |")
 print("|---|---|---|---|")
 ARMS = [
     ("baseline, 1 slice", "andes"),
