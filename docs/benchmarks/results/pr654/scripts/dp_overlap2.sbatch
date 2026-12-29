@@ -3,6 +3,10 @@
 #SBATCH -c 16
 #SBATCH --mem=300G
 #SBATCH -t 08:00:00
+# SUPERSEDED, DO NOT RERUN FOR THE NEVER-WRITTEN COLUMN. Its written set comes from the per-run
+# `*.pin`, and pinsource.sbatch showed that file misses 18.2 % of what a run goes on to accept,
+# because cross-run transfer writes into the merged `study.*.pin` afterwards. The 52.2 % nomination
+# hole this script reported is therefore overstated. Use rejsplit.sbatch.
 # Where does CI-diapasef lose? This set has the widest gap in the benchmark, andes at 37.6 % of
 # DIA-NN, and it has never had the study that D8a got. For the precursors DIA-NN reports, this
 # counts how many andes never writes a row for at any q (a nomination loss) and how many it writes a

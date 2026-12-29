@@ -76,9 +76,13 @@ CI-diapasef is still running and will be added.
 
 DIA-NN's own D8a log says MBR was turned off ("at least two files are required"), so DIA-NN reached
 112,128 on that run **without** a second pass. The missing reanalysis is not the explanation. The
-measured cause is a nomination hole, written up in `diapasef-nomination-gap-20261226.md`: half of
-DIA-NN's D8a precursors never get a row in andes at any q, and the fixed 5 ppm `--dia-ms1-tol-ppm`
-gate against the run's measured 9.0 ppm MS1 error is the suspect.
+measured cause is written up in `diapasef-nomination-gap-20261226.md`, and that page's own later
+sections narrow what this line first claimed. The half that "never gets a row" came from a reader
+fault; with the keying fixed the group andes never scores is 11,771 of DIA-NN's precursors, and at
+`--fragment-index-top-k 300` it is 3,708. So D8a is mostly a **ranking** problem, not a nomination
+hole, and the fixed 5 ppm `--dia-ms1-tol-ppm` gate against the run's measured 9.0 ppm MS1 error is a
+suspect for the part that remains. The D8a study reads the rescored tables, so it is not touched by
+the per-run PIN fault that invalidated the CI-diapasef nomination figures on 29 Dec.
 
 The one-slice slowdown of point 6 is `quant extract`, not the search. On D1 the per-run search is
 unchanged (600.9 to 556.1 s) while pass 2 in `quant extract` went from 155 s to 1,282 s per run.

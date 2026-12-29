@@ -3,6 +3,11 @@
 #SBATCH -c 16
 #SBATCH --mem=300G
 #SBATCH -t 08:00:00
+# SUPERSEDED, DO NOT RERUN FOR THE NEVER-WRITTEN COLUMN. This script builds its written set from the
+# per-run `*.pin` files, and pinsource.sbatch showed that file is missing 18.2 % of what a run goes
+# on to accept, because cross-run transfer writes into the merged `study.*.pin` afterwards. Its
+# third column therefore overstates the nomination hole. Use rejsplit.sbatch, which reads the
+# rescored tables alone and cannot pick the wrong file.
 # Does slicing close the nomination hole, or does it move the loss to ranking? dp_overlap2 read two
 # one-slice arms and found 52.2 % of the DIA-NN precursors never got a row written at any q. Slicing
 # is worth +70.6 % on this set, 20x either flag, so the obvious question is which of the two classes

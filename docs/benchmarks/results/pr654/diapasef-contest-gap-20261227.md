@@ -320,6 +320,14 @@ row and then rejected, or never given a row at all (`scripts/dp_overlap2.sbatch`
 | `retr-ms1-k300` | 40,168 (42.3 %) | 13,447 (14.2 %) | **49,564 (52.2 %)** |
 | `pkeep-ms1-q1-k300` | 40,905 (43.1 %) | 45,796 (48.3 %) | **8,882 (9.4 %)** |
 
+> **This table is wrong and is kept for the record.** Its third column counts the precursors with no
+> row in the *per-run* PIN, and `scripts/pinsource.sbatch` later showed that file is missing 18.2 %
+> of what a run goes on to accept, because cross-run transfer writes into the merged PIN afterwards.
+> The 52.2 % is therefore not the nomination hole, and the 9.4 % is not the keep rule closing it. The
+> corrected split, from the rescored tables where no PIN choice can bias it, is further down this
+> page: at one slice with depth 300 the never-scored share is **6.1 %**, and the keep leaves it
+> exactly where it was. The paragraphs immediately below were written from the wrong numbers.
+
 The keep rule nearly closes the nomination hole on this set: the precursors that never get a row
 fall from 52.2 % to 9.4 %, so after the flag andes writes a row for 90.6 % of what DIA-NN reports.
 And the accepted share barely moves, 42.3 % to 43.1 %. The losses did not go away. They moved from
