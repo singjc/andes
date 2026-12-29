@@ -1,7 +1,17 @@
 # PR draft: let a DIA run ask the fragment index for more candidates
 
-Branch `fix/dia-retrieval-depth-clean` (`a22b95e4`, singjc/andes), four commits on `main`.
-Not yet opened. This file holds the body text and the evidence behind each claim.
+Branch `fix/dia-retrieval-depth-k` (`539b5e41`, singjc/andes), two commits on `main`, 4 files,
++18/-3. Not yet opened. This file holds the body text and the evidence behind each claim.
+
+The earlier branch `fix/dia-retrieval-depth-clean` (`a22b95e4`) carried a second flag,
+`--fragment-index-vote-ratio`, and that flag needed a new hard-coded constant,
+`CROWDED_DEPTH_CAP = 8`, to bound what a crowded window could return. A new improvement earns a
+parameter, never a constant, so the flag and the constant are both dropped. Nothing measured is
+lost: the adaptive arm reached 47,680 on D8a against the fixed depth's 46,425, but at a measured FDP
+of 1.05 % against 0.95 %, which is over the bound the other arms hold to, and it cost more time
+(59.6 against 52.9 min) and more memory (85.6 against 64.4 GB). So the adaptive rule never beat the
+fixed depth inside the rules of this benchmark. Its own commit also existed only to serve the ratio:
+with the ratio gone, `retained_top_n` needs one `max` and no cap.
 
 ---
 
@@ -15,15 +25,15 @@ andes retrieves DIA candidates from a fragment-ion index. The index returns a fi
 for each spectrum, ranked by matched b and y ions, with 3 matched ions at least. A candidate that
 the index does not return is never scored, so it cannot appear in the output at any q value.
 
-This change adds two hidden, experimental flags:
+This change adds one hidden, experimental flag:
 
 | Flag | What it sets |
 |---|---|
 | `--fragment-index-top-k N` | the candidates the index returns for each spectrum |
-| `--fragment-index-vote-ratio F` | a depth that follows how crowded the spectrum is |
 
 In DIA the depth also sets the re-rank pool, so the extra candidates stay in the pool instead of a
-trim straight back to 100. Neither flag has a default. With no flag, andes behaves as before.
+trim straight back to 100. The flag has no default. With no flag, andes behaves as before, and the
+only new code on that path is one `max` in `retained_top_n`.
 
 ## Why
 
@@ -74,13 +84,14 @@ CI-exploris -0.6 %, CI-astral +0.3 %, D6 at one slice -1.8 %. That is why the fl
 Depth 300 costs about 1.5 times the wall time and, at eight slices on a 400 ng run, about 1.8 times
 the memory. The memory follows the pool, so the cost is the price of the extra candidates.
 
-## The flags have no default on purpose
+## The flag has no default on purpose
 
 The right depth depends on the sample load and on the instrument, which is a property of the user's
 run and of the user's budget, not a fact about the data that andes can read. A fixed 300 would be a
-number fitted on this harness. The vote-ratio flag stays a diagnostic: the gains and the costs here
-point at a per-spectrum pool as the better shape of this fix, and that shape does not exist yet, so
-the ratio is not ready to be anyone's default.
+number fitted on this harness.
+
+The change adds no constant of its own. The depth is the user's number, the pool follows it, and
+nothing else in the diff holds a value.
 
 ## State of the evidence
 
