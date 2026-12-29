@@ -54,9 +54,25 @@ The 0.005 row is the comparison that holds: more precursors at a *lower* measure
 not bought with false positives. The 0.01 row has a higher FDP, so it is not matched and is shown only
 for completeness.
 
-Cost: 2,738 s against 2,613 s wall (+4.8 %), 99.6 GB against 96.6 GB peak resident size (+3.1 %), the
-same 0.52 CPU efficiency. The depth flag buys a similar direction for about 1.5 times the wall time
-and up to 1.8 times the memory.
+**It replicates at a second decoy seed.** The same pair at decoy seed 7 (jobs 63038174 and 63038175,
+graded by 63055850, `r96/eval/vnorm-s7-D8a.json`):
+
+| alpha | raw count, N | its FDP | matched share, N | its FDP | change |
+|---|---|---|---|---|---|
+| **0.005** | **67,645** | **0.00463** | **69,816** | **0.00454** | **+3.2 %** |
+| 0.01 | 70,082 | 0.00886 | 72,529 | 0.00852 | +3.5 % |
+
+At this seed the FDP falls at **both** alphas, so both rows are matched comparisons and both agree
+with seed 42: +3.2 % against +3.7 % at 0.005. Two seeds, one direction, never at a worse FDP.
+
+Cost, and here the second seed widens the claim rather than confirming it: 2,738 s against 2,613 s
+wall (+4.8 %) and 99.6 GB against 96.6 GB (+3.1 %) at seed 42, but 2,869 s against 2,532 s wall
+(+13.3 %) and 101.2 GB against 96.5 GB (+4.8 %) at seed 7. The two raw-count arms spend almost the
+same (2,613 and 2,532 s, 96.6 and 96.5 GB), so the spread sits in the fair-vote arms. The honest
+figure is therefore **+5 to +13 % wall and +3 to +5 % memory**, not the +4.8 % one seed suggested.
+The depth flag buys a similar direction for about 1.5 times the wall time and up to 1.8 times the
+memory, so the ratio argument survives the wider range, and it is the ratio and not the single
+number that this flag is offered on.
 
 Both arms share one binary, so the contrast holds, but that binary was built before an unrelated
 `rustfmt` sweep was undone on this branch. Jobs 63034429 and 63034430 repeat the pair from the clean
@@ -85,15 +101,17 @@ unnecessary. All four combinations were run on D8a on one binary, and that hope 
 The fair vote recovers about a third of what the deeper pool recovers, and the two overlap: on top of
 depth 300 it is worth +1.1 % rather than +3.7 %, because a deeper pool already reaches many of the
 short peptides the unfair ranking dropped. What stands is the ratio. The depth flag costs +50 % wall
-and +84 % memory for +10.9 %; this costs +4.8 % and +3.1 % for +3.7 %, and still adds +1.1 % at a
-lower measured FDP where the depth flag is already in force.
+and +84 % memory for +10.9 %; this costs +5 to +13 % wall and +3 to +5 % memory over two seeds for
++3.2 to +3.7 %, and still adds +1.1 % at a lower measured FDP where the depth flag is already in
+force.
 
 ## Destination
 
 If the gain holds across sets and seeds, this should become the behaviour and the flag should go,
-because there is no case for ranking candidates by a count their length decides. A flag that stays
-hidden and off reaches nobody. Until then it is hidden so the two rankings can be compared on one
-binary.
+because there is no case for ranking candidates by a count their length decides. Two seeds on D8a now
+agree (+3.7 % and +3.2 %, both at a lower FDP) and D6 adds a third set at +2.8 %, so the seed half of
+that condition is met on one set. A flag that stays hidden and off reaches nobody. Until then it is
+hidden so the two rankings can be compared on one binary.
 
 ## Verification
 
