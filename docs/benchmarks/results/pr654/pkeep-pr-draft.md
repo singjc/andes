@@ -203,6 +203,20 @@ ratio error, with a CV of 0.1970 against 0.1968. The higher error of the whole a
 0.497) is the composition of the extra 13.7 % of precursors, which are dimmer, and not a loss of
 quality for the precursors that both arms report.
 
+## What the evidence covers, and what it does not
+
+Covered: five datasets and four instrument classes (Orbitrap Exploris, Orbitrap Astral, timsTOF Pro,
+and timsTOF diaPASEF at two loads), two decoy seeds on two of them, paired entrapment FDP on every
+arm, runtime and memory on every arm, row-level checks of what the flag writes and where its gains
+come from, and one refuted alternative, a bigger per-scan cut.
+
+Not covered: no set outside this harness, no replicate seed on the three sets measured once, and no
+SCIEX data. The flag stays hidden and off for those reasons.
+
+Not claimed: this does not close the diaPASEF gap. On CI-diapasef, where the gap is the widest in
+the benchmark, the flag moves andes from 36.1 % to 37.6 % of DIA-NN. It is a real gain on a problem
+that is not the main one.
+
 ## Checklist notes
 
 - Goldens are unchanged, because the flag is off by default.
