@@ -1,10 +1,10 @@
 use rayon::prelude::*;
 
+use crate::candidates::records::IndexRecord;
 use crate::candidates::{
     expand_base_record_bounded, for_each_record_form_masses_bounded, record_may_have_forms_in,
     Candidate, FormWalkTables,
 };
-use crate::candidates::records::IndexRecord;
 use crate::index::SearchIndex;
 use crate::params::SearchParams;
 use crate::precursor::calibration::observed_neutral_mass;
@@ -39,6 +39,82 @@ struct VoteBuffers {
 /// log2 of the form ids per vote partition: a partition's counts (8 bytes per form) fill
 /// 32 KiB, so they stay in the L1 data cache while its matches are summed.
 const VOTE_PARTITION_BITS: u32 = 12;
+
+/// Diagnostic only, never shipped: what the per-spectrum depth cut throws away.
+///
+/// The question this answers is whether a deeper pool reaches candidates that are **tied** with
+/// the last one it keeps, or candidates that are strictly weaker on the vote. If the cut usually
+/// lands inside a tie, then "keep the ties" is the whole of the fix and it needs no number. If it
+/// lands in a gap, the extra candidates win on nothing the vote can see, and the vote itself is
+/// what to change, since it ranks by raw matched-ion count and a short peptide cannot win that.
+pub mod votecut {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+
+    pub static SPECTRA: AtomicU64 = AtomicU64::new(0);
+    /// Spectra where the candidate list was longer than the depth, so the cut bound.
+    pub static CUT_BOUND: AtomicU64 = AtomicU64::new(0);
+    /// Candidates dropped that have the same matched-ion count as the last kept one.
+    pub static TIED_DROPPED: AtomicU64 = AtomicU64::new(0);
+    /// Candidates dropped with a strictly lower matched-ion count.
+    pub static BELOW_DROPPED: AtomicU64 = AtomicU64::new(0);
+    /// Spectra whose cut lands inside a tie, so keeping the ties would change the result.
+    pub static CUT_IN_TIE: AtomicU64 = AtomicU64::new(0);
+    /// Summed matched-ion count of the last kept candidate, for its mean.
+    pub static CUT_VOTE_SUM: AtomicU64 = AtomicU64::new(0);
+    /// Summed best matched-ion count, for its mean.
+    pub static BEST_VOTE_SUM: AtomicU64 = AtomicU64::new(0);
+
+    /// Records one spectrum's cut. `sel` is the candidate list before the depth cut.
+    pub(crate) fn record(sel: &[(u32, u16, f32)], top_k: usize) {
+        SPECTRA.fetch_add(1, Relaxed);
+        if sel.len() <= top_k || top_k == 0 {
+            return;
+        }
+        let mut votes: Vec<u16> = sel.iter().map(|&(_, v, _)| v).collect();
+        votes.sort_unstable_by(|a, b| b.cmp(a));
+        let cut = votes[top_k - 1];
+        let tied = votes[top_k..].iter().filter(|&&v| v == cut).count() as u64;
+        let below = votes[top_k..].iter().filter(|&&v| v < cut).count() as u64;
+        CUT_BOUND.fetch_add(1, Relaxed);
+        TIED_DROPPED.fetch_add(tied, Relaxed);
+        BELOW_DROPPED.fetch_add(below, Relaxed);
+        if tied > 0 {
+            CUT_IN_TIE.fetch_add(1, Relaxed);
+        }
+        CUT_VOTE_SUM.fetch_add(u64::from(cut), Relaxed);
+        BEST_VOTE_SUM.fetch_add(u64::from(votes[0]), Relaxed);
+        // Logged from here so the diagnostic needs no plumbing through the search; the branch is
+        // thrown away after the measurement.
+        if SPECTRA.load(Relaxed).is_multiple_of(200_000) {
+            log::info!(target: "votecut", "{}", report());
+        }
+    }
+
+    /// One line for the run's log.
+    pub fn report() -> String {
+        let (spectra, bound) = (SPECTRA.load(Relaxed), CUT_BOUND.load(Relaxed));
+        let (tied, below) = (TIED_DROPPED.load(Relaxed), BELOW_DROPPED.load(Relaxed));
+        let in_tie = CUT_IN_TIE.load(Relaxed);
+        let share = |a: u64, b: u64| {
+            if b == 0 {
+                0.0
+            } else {
+                100.0 * a as f64 / b as f64
+            }
+        };
+        format!(
+            "votecut: {spectra} spectra, {bound} ({:.1} %) hit the depth; dropped {tied} tied and \
+             {below} strictly weaker ({:.1} % of the dropped are ties); {in_tie} spectra \
+             ({:.1} % of the bound ones) cut inside a tie; mean vote at the cut {:.2}, mean best \
+             {:.2}",
+            share(bound, spectra),
+            share(tied, tied + below),
+            share(in_tie, bound),
+            CUT_VOTE_SUM.load(Relaxed) as f64 / bound.max(1) as f64,
+            BEST_VOTE_SUM.load(Relaxed) as f64 / bound.max(1) as f64,
+        )
+    }
+}
 
 thread_local! {
     static VOTE_BUF: std::cell::RefCell<VoteBuffers> = const {
@@ -553,6 +629,7 @@ impl ChunkFragmentIndex {
             vote_peaks,
             complement_mass.as_slice(),
         );
+        votecut::record(&sel, top_k);
         match (
             spec.rt_seconds
                 .filter(|t| params.dia && t.is_finite() && !self.form_rt_min.is_empty()),
@@ -1113,7 +1190,13 @@ mod select_top_k_tests {
         for round in 0..200 {
             let n = (next() % 300) as usize;
             let base: Vec<(u32, u16, f32)> = (0..n)
-                .map(|i| (i as u32 * 7 % 1009, (next() % 12) as u16 + 3, (next() % 50) as f32))
+                .map(|i| {
+                    (
+                        i as u32 * 7 % 1009,
+                        (next() % 12) as u16 + 3,
+                        (next() % 50) as f32,
+                    )
+                })
                 .collect();
             let pen = |id: u32| -((id % 13) as f64) * 0.75;
             let keep = |id: u32| !id.is_multiple_of(5);

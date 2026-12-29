@@ -59,7 +59,15 @@ fn nothing_fits() -> Option<u64> {
     Some(0)
 }
 
-type Key = (usize, u8, u32, u32, i32, (String, bool), Vec<(String, bool)>);
+type Key = (
+    usize,
+    u8,
+    u32,
+    u32,
+    i32,
+    (String, bool),
+    Vec<(String, bool)>,
+);
 
 fn keys(s: &PreparedSearch, queues: Vec<TopNQueue>) -> Vec<Vec<Key>> {
     let candidate = |i: u32| (s.candidate_peptide(i).to_string(), s.candidate_is_decoy(i));
@@ -204,7 +212,10 @@ struct Draw(u64);
 
 impl Draw {
     fn below(&mut self, n: u64) -> u64 {
-        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         (self.0 >> 33) % n
     }
 }
@@ -215,7 +226,9 @@ fn random_database(draw: &mut Draw, proteins: usize) -> SearchIndex {
         .map(|i| Protein {
             accession: format!("P{i}"),
             description: "".into(),
-            sequence: (0..300).map(|_| residues[draw.below(residues.len() as u64) as usize]).collect(),
+            sequence: (0..300)
+                .map(|_| residues[draw.below(residues.len() as u64) as usize])
+                .collect(),
             annotation: None,
         })
         .collect();
@@ -227,7 +240,12 @@ fn random_spectrum(draw: &mut Draw, i: u64) -> Spectrum {
     let charge = 2 + (i % 3) as i32;
     let mut s = spectrum(350.0 + draw.below(700_000) as f64 / 1000.0, charge, &[&k]);
     s.peaks = (0..40 + draw.below(260))
-        .map(|_| (100.0 + draw.below(1_500_000) as f64 / 1000.0, (1 + draw.below(9)) as f32 * 0.1))
+        .map(|_| {
+            (
+                100.0 + draw.below(1_500_000) as f64 / 1000.0,
+                (1 + draw.below(9)) as f32 * 0.1,
+            )
+        })
         .collect();
     s.peaks.sort_by(|a, b| a.0.total_cmp(&b.0));
     if i.is_multiple_of(7) {
@@ -245,18 +263,34 @@ fn indexed_shortlist(
     params: &SearchParams,
     tolerance: Tolerance,
 ) -> Vec<OpenFormRef> {
-    if spectrum.precursor_charge.is_some_and(|own| own != i32::from(z)) {
+    if spectrum
+        .precursor_charge
+        .is_some_and(|own| own != i32::from(z))
+    {
         return Vec::new();
     }
     let top_k = params.fragment_index_top_k as usize;
     let min_matched = crate::params::FRAGMENT_INDEX_MIN_MATCHED;
     let peaks = crate::fragments::index::vote_peaks_for(tolerance);
     index
-        .query_where(spectrum, &[z], params, tolerance, top_k, min_matched, peaks, &|_| true, None)
+        .query_where(
+            spectrum,
+            &[z],
+            params,
+            tolerance,
+            top_k,
+            min_matched,
+            peaks,
+            &|_| true,
+            None,
+        )
         .into_iter()
         .map(|(id, _)| {
             let (record, k) = index.form_origin(id);
-            OpenFormRef { record: records[record as usize], k }
+            OpenFormRef {
+                record: records[record as usize],
+                k,
+            }
         })
         .collect()
 }
@@ -272,8 +306,18 @@ fn streaming_the_database_past_the_spectra_gives_the_shortlists_of_the_fragment_
     let any = model::ModLocation::Anywhere;
     let plain = AminoAcidSetBuilder::new_standard().build().unwrap();
     let modified = AminoAcidSetBuilder::new_standard()
-        .add_variable_mod(variable("Oxidation", 15.994915, model::ResidueSpec::Specific(b'M'), any))
-        .add_variable_mod(variable("Water loss", -18.010565, model::ResidueSpec::Specific(b'E'), any))
+        .add_variable_mod(variable(
+            "Oxidation",
+            15.994915,
+            model::ResidueSpec::Specific(b'M'),
+            any,
+        ))
+        .add_variable_mod(variable(
+            "Water loss",
+            -18.010565,
+            model::ResidueSpec::Specific(b'E'),
+            any,
+        ))
         .build()
         .unwrap();
     let cases = [
@@ -284,7 +328,11 @@ fn streaming_the_database_past_the_spectra_gives_the_shortlists_of_the_fragment_
     ];
     for (aa_set, max_mods, tolerance, offset_ppm) in cases {
         let mut params = SearchParams::default_tryptic(aa_set);
-        let open = crate::params::OpenSearch { delta_min: -150.0, delta_max: 500.0, top_k: 5 };
+        let open = crate::params::OpenSearch {
+            delta_min: -150.0,
+            delta_max: 500.0,
+            top_k: 5,
+        };
         params.precursor_tolerance = open.precursor_tolerance();
         params.open_search = Some(open);
         params.isotope_error_range = 0..=2;
@@ -333,12 +381,19 @@ fn streaming_the_database_past_the_spectra_gives_the_shortlists_of_the_fragment_
             for (i, (a, b)) in streamed.iter().zip(&indexed).enumerate() {
                 for z in 2..=4u8 {
                     let forms = a.forms_for(z).unwrap_or_default();
-                    assert_eq!(forms, b[z as usize - 2], "spectrum {i}, charge {z}, {bytes} bytes");
+                    assert_eq!(
+                        forms,
+                        b[z as usize - 2],
+                        "spectrum {i}, charge {z}, {bytes} bytes"
+                    );
                     full += usize::from(forms.len() == 5);
                 }
             }
         }
-        assert!(full > 1000, "the cut to the best forms is exercised: {full}");
+        assert!(
+            full > 1000,
+            "the cut to the best forms is exercised: {full}"
+        );
     }
 }
 
@@ -353,9 +408,14 @@ fn a_form_lighter_than_every_unmodified_peptide_is_shortlisted() {
         model::ModLocation::Anywhere,
         false,
     );
-    let aa_set = AminoAcidSetBuilder::new_standard().add_variable_mod(water_loss).build().unwrap();
-    let mut residues: Vec<AminoAcid> =
-        b"LVNELTEFAK".iter().map(|&r| AminoAcid::standard(r).unwrap()).collect();
+    let aa_set = AminoAcidSetBuilder::new_standard()
+        .add_variable_mod(water_loss)
+        .build()
+        .unwrap();
+    let mut residues: Vec<AminoAcid> = b"LVNELTEFAK"
+        .iter()
+        .map(|&r| AminoAcid::standard(r).unwrap())
+        .collect();
     let lost = aa_set
         .variants_for(b'E', model::ModLocation::Anywhere)
         .iter()
@@ -367,7 +427,11 @@ fn a_form_lighter_than_every_unmodified_peptide_is_shortlisted() {
     assert!((light.mass() - 1144.6128).abs() < 1e-3, "{}", light.mass());
 
     let mut params = SearchParams::default_tryptic(aa_set);
-    let open = crate::params::OpenSearch { delta_min: -100.0, delta_max: 300.0, top_k: 5 };
+    let open = crate::params::OpenSearch {
+        delta_min: -100.0,
+        delta_max: 300.0,
+        top_k: 5,
+    };
     params.precursor_tolerance = open.precursor_tolerance();
     params.open_search = Some(open);
     params.max_variable_mods_per_peptide = 1;
@@ -379,19 +443,33 @@ fn a_form_lighter_than_every_unmodified_peptide_is_shortlisted() {
         sequence: b"LVNELTEFAK".to_vec(),
         annotation: None,
     };
-    let idx = SearchIndex::from_target_db(&ProteinDb { proteins: vec![protein] }, "XXX");
+    let idx = SearchIndex::from_target_db(
+        &ProteinDb {
+            proteins: vec![protein],
+        },
+        "XXX",
+    );
     let mut scorer = crate::engine::coisolation::tests::tiny_scorer();
     scorer.set_fragment_tol_override(Some(Tolerance::Da(0.02)));
     let prepared = PreparedSearch::prepare_in_memory(&idx, &params, &scorer, 0.02, "XXX").unwrap();
-    assert!(prepared.mmap_index.records().iter().all(|r| r.mass_milli == 1_162_623));
+    assert!(prepared
+        .mmap_index
+        .records()
+        .iter()
+        .all(|r| r.mass_milli == 1_162_623));
 
     let spectra = [spectrum(precursor_mz(&light, 2), 2, &[&light])];
     let shortlists = prepared.open_shortlists(&spectra, &params);
     let tables = crate::candidates::FormWalkTables::new(&params);
     let found = prepared.materialize_open_shortlist(&shortlists[0], 2, &params, &tables);
     assert!(
-        found.iter().any(|c| !c.is_decoy && c.peptide.to_string() == light.to_string()),
+        found
+            .iter()
+            .any(|c| !c.is_decoy && c.peptide.to_string() == light.to_string()),
         "{:?}",
-        found.iter().map(|c| c.peptide.to_string()).collect::<Vec<_>>()
+        found
+            .iter()
+            .map(|c| c.peptide.to_string())
+            .collect::<Vec<_>>()
     );
 }

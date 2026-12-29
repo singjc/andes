@@ -7,9 +7,7 @@
 
 use smallvec::SmallVec;
 
-use super::{
-    merged_ranges, vote_intensity_floor, PRECURSOR_GATE_MARGIN_DA, VOTE_BIN_REF_MZ,
-};
+use super::{merged_ranges, vote_intensity_floor, PRECURSOR_GATE_MARGIN_DA, VOTE_BIN_REF_MZ};
 use crate::params::SearchParams;
 use crate::precursor::calibration::observed_neutral_mass;
 use model::mass::PROTON;
@@ -159,8 +157,14 @@ impl<'a> PeakBlock<'a> {
         }
         Self {
             queries,
-            lo: queries.iter().map(PeakQuery::lo).fold(f64::INFINITY, f64::min),
-            hi: queries.iter().map(PeakQuery::hi).fold(f64::NEG_INFINITY, f64::max),
+            lo: queries
+                .iter()
+                .map(PeakQuery::lo)
+                .fold(f64::INFINITY, f64::min),
+            hi: queries
+                .iter()
+                .map(PeakQuery::hi)
+                .fold(f64::NEG_INFINITY, f64::max),
             ion_lo: entries.iter().map(|e| e.0).collect(),
             ion_hi: entries.iter().map(|e| e.1).collect(),
             query: entries.iter().map(|e| e.2).collect(),
@@ -178,8 +182,15 @@ impl<'a> PeakBlock<'a> {
             return 0..0;
         };
         let start = start as usize;
-        let start = start + self.ion_hi[start..].iter().take_while(|&&hi| hi < ion).count();
-        let len = self.ion_lo[start..].iter().take_while(|&&lo| lo <= ion).count();
+        let start = start
+            + self.ion_hi[start..]
+                .iter()
+                .take_while(|&&hi| hi < ion)
+                .count();
+        let len = self.ion_lo[start..]
+            .iter()
+            .take_while(|&&lo| lo <= ion)
+            .count();
         start..start + len
     }
 
@@ -210,7 +221,11 @@ impl<'a> PeakBlock<'a> {
         for &ion in ions {
             let range = self.matching(ion);
             let peaks = self.query[range.clone()].iter().zip(&self.peak[range]);
-            matched.extend(peaks.filter(|(&of, _)| usize::from(of) == q).map(|(_, &p)| p));
+            matched.extend(
+                peaks
+                    .filter(|(&of, _)| usize::from(of) == q)
+                    .map(|(_, &p)| p),
+            );
         }
         matched.sort_unstable();
         Some(matched.iter().fold(0.0, |sum, &p| sum + query.intensity(p)))
@@ -228,7 +243,10 @@ pub(crate) fn take_votes(
     let (least, _) = thresholds.as_chunks::<SCAN_LANES>();
     let lanes = votes.iter().zip(least);
     for (i, (votes, least)) in lanes.enumerate() {
-        let reached = votes.iter().zip(least).fold(false, |any, (v, t)| any | (v >= t));
+        let reached = votes
+            .iter()
+            .zip(least)
+            .fold(false, |any, (v, t)| any | (v >= t));
         if reached {
             for (j, (&v, &t)) in votes.iter().zip(least).enumerate() {
                 if v >= t {
@@ -246,7 +264,12 @@ mod tests {
 
     #[test]
     fn the_matched_ions_are_exactly_those_within_the_tolerance() {
-        for (mz, tol) in [(114.111, 0.0023), (500.25, 0.01), (1999.7, 0.04), (733.1, 0.5)] {
+        for (mz, tol) in [
+            (114.111, 0.0023),
+            (500.25, 0.01),
+            (1999.7, 0.04),
+            (733.1, 0.5),
+        ] {
             let (lo, hi) = matched_ions(mz, tol).unwrap();
             let matches = |x: f32| (f64::from(x) - mz).abs() <= tol;
             assert!(matches(lo) && !matches(lo.next_down()), "{mz}");

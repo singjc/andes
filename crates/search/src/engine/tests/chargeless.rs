@@ -125,9 +125,8 @@ fn top_only_search_keeps_the_psms_of_the_full_search() {
         spectrum(mz2, None, &[&other, &truth]),
     ];
     type Key = (u8, u32, u32, i32, (String, bool), Vec<(String, bool)>);
-    let candidate = |s: &PreparedSearch, i: u32| {
-        (s.candidate_peptide(i).to_string(), s.candidate_is_decoy(i))
-    };
+    let candidate =
+        |s: &PreparedSearch, i: u32| (s.candidate_peptide(i).to_string(), s.candidate_is_decoy(i));
     let key = |s: &PreparedSearch, q: TopNQueue| -> Vec<Key> {
         let mut v: Vec<Key> = q
             .into_sorted_vec()
