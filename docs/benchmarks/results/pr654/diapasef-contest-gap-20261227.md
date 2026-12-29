@@ -1157,6 +1157,31 @@ proposed: four slices at depth 300 now costs 118.8 GB where the old sweep measur
 100, so the memory wall that stopped sixteen slices may have moved. Jobs 62999433 and 62999438 are
 the first test of that.
 
+### The denominator I proposed is circular, and the proposal needs a different one
+
+The paragraph above says the ion width can come from the MS1 gate's learned margin. That is wrong,
+and reading the margin off every stored run says so:
+
+| Set | Learned margin at eight slices | at one slice |
+|---|---|---|
+| D8a | 0.0218 1/K0 | **0.0000** |
+| D6 | 0.0048 to 0.0064 | 0.0051 |
+| D1 | 0.0374 to 0.1029 | **0.0000** |
+| CI-diapasef | 0.0374 to 0.0427 | **0.0000** |
+
+The margin is the quantile 0.9 of an anchor's MS1 peak distance **from its mobility slice**, so it
+is measured against the slicing in force. At one slice the slice is the whole window and almost
+nothing lies outside it, which is why three of the four sets read 0.0000 there. Dividing a window
+span by that quantity would set the slice count from a number that the slice count itself produced.
+
+So the shape of the derivation stands, slice a window to the width of a real ion, and its
+denominator does not. andes does not currently measure the 1/K0 peak width of a confident precursor:
+the nearest quantities are this slice-relative margin, the fragment-mobility branch's pair sigma of
+0.003 1/K0, and `d8a_im_err.py`'s distance from a *predicted* 1/K0, which is prediction error rather
+than peak width. Measuring the mobility full width at half maximum of the run's confident precursors
+is the prerequisite, and it is a small measurement on the anchors the calibration pass already finds.
+Until it exists, a derived slice count has no denominator.
+
 ## Scripts
 
 `eval/d8a_intensity.py`, `eval/d8a_focus.py`, `eval/d8a_focus_read.py`, `eval/d8a_scan_rank.py`,
