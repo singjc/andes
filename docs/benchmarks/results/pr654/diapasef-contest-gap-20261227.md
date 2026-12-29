@@ -376,6 +376,42 @@ of DIA-NN's sequences already have an andes row that loses, against 9.7 % that h
 and with the keep the figures are 35.8 % against 1.0 %. Work that adds candidates is close to spent
 on this set. Work that separates the rows already written from decoys is not.
 
+**Two corrections to that paragraph, both from measurements taken after it was written.**
+
+First, most of the rejected column is not within reach of any rescorer. `scripts/rejdepth.sbatch`
+(job 63110801) reads the best q each rejected sequence actually reaches in `retr-ms4-k300`:
+
+| best q reached | sequences | share of the rejected |
+|---|---|---|
+| 0.01 to 0.02 | 2,059 | 7.1 % |
+| 0.02 to 0.05 | 2,766 | 9.6 % |
+| 0.05 to 0.1 | 2,050 | 7.1 % |
+| 0.1 to 0.25 | 2,966 | 10.2 % |
+| 0.25 to 0.5 | 3,679 | 12.7 % |
+| 0.5 to 1.01 | 15,417 | 53.3 % |
+
+**76.2 % of the rejected sequences sit beyond q = 0.1** and over half beyond 0.5, while only 16.7 %
+are within five times the cut. The prediction written in the script before it ran was "two thirds or
+more beyond q = 0.1", and that holds. So the honest size of the rescoring headroom on this set is
+about 4,825 sequences, **5.8 % of DIA-NN's 83,151**, not the 26.5 % the rejected column suggests. A
+row that scores at q = 0.7 is almost certainly not the event DIA-NN reported, whatever its sequence
+says.
+
+Second, and more serious, **the never-written column of this table and of dp_overlap2 may be
+measuring the wrong file.** Both scripts build the written set from the per-run `*.pin` files and
+skip `study.*.pin`, then take the accepted set from the rescored tables. Reading only the rescored
+tables, `rejdepth` finds just **2,282** of DIA-NN's sequences that never reach any q in
+`retr-ms4-k300`, where the row above says **16,059** have no row at all. The arms and the key are
+identical, so the difference is the definition. A related sign of the same fault: the four-slice
+depth row sums to 86,140 against the baseline row's 85,970, an excess of 170, which means a few
+sequences are counted as both accepted and never-written. The likely cause is that cross-run
+transfer runs after the per-run search, so the merged study PIN carries rows the per-run PIN never
+had, and the never-written column has been counting transferred identifications as nomination
+failures. `scripts/pinsource.sbatch` tests exactly that. Until it reports, **treat the third column
+of both tables as an upper bound on the nomination hole rather than a measurement of it**; the
+ordering down the slice counts, which is what the prediction was about, does not depend on the
+absolute level.
+
 Three cautions. The second column is an upper bound on what better ranking could recover: a sequence
 counts as written if any PIN row carries it, including a row from the wrong scan while the true
 precursor was never nominated. The key here is the bare sequence without charge, because the older
