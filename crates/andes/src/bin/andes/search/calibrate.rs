@@ -108,11 +108,8 @@ pub(super) fn calibrate_dia_rt(prepared: &PreparedSearch, spectra: &[Spectrum], 
                     }));
                     if let Some(tol_ppm) = learn_margin {
                         let z = f64::from(p.charge_used);
-                        let mz =
-                            prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
-                        if let Some((_, sd, n)) =
-                            prepared.dia_ms1_mobility_width(s, mz, tol_ppm)
-                        {
+                        let mz = prepared.candidate_peptide(idx).mass() / z + model::mass::PROTON;
+                        if let Some((_, sd, n)) = prepared.dia_ms1_mobility_width(s, mz, tol_ppm) {
                             if n >= 3 && sd > 0.0 {
                                 k0_width.push(sd);
                             }
