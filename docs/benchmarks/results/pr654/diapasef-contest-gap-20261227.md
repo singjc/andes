@@ -1740,3 +1740,27 @@ No further arms will be submitted until there is room, because a submitted arm n
 an hour and then fails in the same way. The three gradings that were chained behind these jobs will
 report the arms as incomplete rather than grade a partial set, which is the behaviour the scripts
 were given for exactly this case.
+
+### What landed from the clean depth-by-keep pair before the quota hit
+
+The no-keep half finished. `pkeep-ms8-q0` on D6, eight slices, default depth, from slot `kod2`
+(`760c3fc6`, binary sha `7dbdac0e7e26b883...`), graded by job 63089150 (`r96/eval/kod2d6.json`):
+
+| alpha | N a run | paired FDP |
+|---|---|---|
+| 0.001 | 10,394 | 0.00070 |
+| 0.005 | 16,964 | 0.00556 |
+| 0.01 | 20,056 | 0.01038 |
+
+Wall 2,877 s, peak RSS 50.2 GB, CPU efficiency 0.40, four runs.
+
+The keep half, `kod2-ms8-q1`, died on the quota, so the clean 2x2 is still open. One thing the half
+that landed does say: this arm reports 20,056 at a nominal 1 % q where the Dec-25 `main-ms8` row used
+in the 2x2 above sits at a measured 1.24 % FDP, so the two binaries do not line up at nominal q and
+the caution on that row was the right call. Repeating `kod2-ms8-q1` is a half-hour arm and is the
+cheapest of the lost work to recover.
+
+The slot built for the width diagnostic's formatting fix is green and recorded: slot `k0w3`, commit
+`cf17c59b`, binary sha `1c8b477877b929d6...`, job 63105420, build with 0 warnings, clippy clean with
+the benchmark features and with the default ones, 382 `input` tests passed, `--dia-vote-length-norm`
+present and hidden. The commit changes line wrapping inside one expression and nothing else.
