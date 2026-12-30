@@ -163,6 +163,7 @@ parameters.
 | D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
 | **CI-astral, depth 300** | **Orbitrap Astral** | **205,815** | **209,428** | **+1.8 %** |
 | **CI-diapasef, depth 300, one slice** | **diaPASEF, 6 runs** | **33,802** | **35,194** | **+4.1 %** |
+| CI-diapasef, depth 300, four slices | diaPASEF, 6 runs | 55,182 | 55,901 | **+1.3 %** |
 | CI-diapasef, depth 300, **eight slices** | diaPASEF, 6 runs | 67,588 | 68,009 | **+0.6 %** |
 | D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
 | D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
@@ -284,16 +285,20 @@ The FDP is lower in both arms with the keep on, so the direction is right, but *
 wall time is a bad trade** and should be stated as one.
 
 The number also undercuts the +4.1 % in the table above, which is the same set at **one** slice.
-At eight slices the same flag on the same data is worth +0.6 %. So that row has to be read as a
-one-slice result, and the honest summary of this flag on that set is:
+At eight slices the same flag on the same data is worth +0.6 %. Job 63246932 then graded the
+four-slice arms, which were already on disk, so the curve has three points:
 
-| slices | keep gain at alpha 0.005 |
-|---|---|
-| 1 | +4.1 % (2.9 % at nominal q) |
-| 8 | **+0.6 %** |
+| slices | keep off | keep on | change | FDP, off to on | wall cost |
+|---|---|---|---|---|---|
+| 1 | 33,802 | 35,194 | +4.1 % | 0.0078 to 0.0088, **worse** | not matched |
+| 4 | 55,182 | 55,901 | +1.3 % | 0.00460 to 0.00485, **worse** | +4.5 % wall, +6.0 % RSS |
+| 8 | 67,588 | 68,009 | **+0.6 %** | 0.00473 to 0.00463, better | +8.5 % wall, flat RSS |
 
-A four-slice arm pair exists on disk (`pkeep-ms4-q1-k300` against `retr-ms4-k300`) but is not graded
-in this root, so the middle of that curve is unmeasured.
+The decay is monotone, 4.1 to 1.3 to 0.6 %, and the two coarse points are worse than they look: at
+one and at four slices the keep arm sits at a **higher** entrapment FDP than its baseline, so those
+two gains are upper bounds and the true FDP-matched values are smaller. **The only point in this
+column measured at an equal-or-better FDP is the eight-slice +0.6 %.** On this set, with slicing in
+use, the keep buys almost nothing.
 
 That is the same shape the fair vote shows, where the gain falls from 7.3 % at four slices to 3.0 % at
 fourteen, and it has the same explanation. The keep rescues rows that the per-scan cut discards, and
