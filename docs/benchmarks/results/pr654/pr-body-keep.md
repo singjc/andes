@@ -42,6 +42,7 @@ with a count in another row.
 | D6, seed 7 | timsTOF Pro | 8 | 20,103 | 21,844 | +8.7 % | matched FDP |
 | D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % | alpha 0.005, FDP 0.556 % to 0.517 % |
 | D1 | timsTOF Pro | 8 | 72,932 | 73,927 | +1.4 % | matched FDP |
+| D1, seed 7, one binary | timsTOF Pro | 8 | 69,138 | 69,976 | +1.2 % | alpha 0.005, FDP 0.434 % to 0.435 % |
 | D8a | timsTOF diaPASEF | 8 | 75,947 | 76,356 | +0.5 % | matched FDP |
 | CI-diapasef | timsTOF diaPASEF | 1 | 33,802 | 35,194 | +4.1 % | matched FDP |
 | CI-diapasef | timsTOF diaPASEF | 4 | 55,182 | 55,901 | +1.3 % | alpha 0.005, FDP 0.460 % to 0.485 % |
@@ -51,8 +52,9 @@ Every count is precursors for each run, not a total. The four alpha rows were re
 graders' own files to confirm them.
 
 Five data sets and four instrument classes move in the same direction. No count goes down. Two decoy
-seeds agree on CI-exploris and two agree on D6. Two rows are upper bounds, because the arm with the
-flag sits at a higher entrapment proportion than its baseline. The section below names them.
+seeds agree on CI-exploris, two agree on D6 and two agree on D1. Two rows are upper bounds, because
+the arm with the flag sits at a higher entrapment proportion than its baseline. The section below
+names them.
 
 ## The size depends on the instrument and on the slice count
 
