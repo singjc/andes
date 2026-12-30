@@ -163,6 +163,7 @@ parameters.
 | D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
 | **CI-astral, depth 300** | **Orbitrap Astral** | **205,815** | **209,428** | **+1.8 %** |
 | **CI-diapasef, depth 300** | **diaPASEF, 6 runs** | **33,802** | **35,194** | **+4.1 %** |
+| CI-diapasef, depth 300, **eight slices** | diaPASEF, 6 runs | 67,588 | 68,009 | **+0.6 %** |
 | D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
 | D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
 
@@ -181,7 +182,8 @@ space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the oth
 
 Two decoy seeds on D6 and two on CI-exploris agree on the direction and the order of size, so the
 gain is not an artefact of one seed. Five datasets and four instrument classes all move the same
-way, and none moves backward.
+way, and none moves backward. What they do not agree on is the size, and the slice count is one
+reason: on CI-diapasef the same flag gives +4.1 % at four slices and +0.6 % at eight, measured below.
 
 On CI-diapasef the two arms do not sit at exactly the same FDP (0.88 % against 0.78 %, both under the
 bound). At a nominal 1 % q, where their FDPs are within 0.02 points, that set reads +2.9 %, so take
@@ -268,6 +270,34 @@ Two sets, D6 at +8.6 % and CI-diapasef at +8.5 %, so the whole-pipeline cost of 
 +8.5 % wall time**. Memory is flat on this set rather than +2 %: 254,380,376 K against 254,424,404 K,
 a difference of 0.02 %. The gap between +8.5 % total and +12.6 % on the search phase is the cross-run
 phase, which the keep does not touch and which is over half the run time on a six-run set.
+
+### What those arms bought, and it is close to nothing
+
+Job 63109942 graded the same pair. Six runs, one binary, matched paired entrapment FDP:
+
+| alpha | keep off | FDP | keep on | FDP | change |
+|---|---|---|---|---|---|
+| 0.005 | 67,588 | 0.00473 | 68,009 | 0.00463 | **+0.62 %** |
+| 0.01 | 71,344 | 0.00919 | 72,118 | 0.00907 | **+1.08 %** |
+
+The FDP is lower in both arms with the keep on, so the direction is right, but **+0.6 % for +8.5 % of
+wall time is a bad trade** and should be stated as one.
+
+The number also undercuts the +4.1 % in the table above, which is the same set at **four** slices.
+At eight slices the same flag on the same data is worth +0.6 %. So the CI-diapasef row has to be read
+as a four-slice result, and the honest summary of this flag on that set is:
+
+| slices | keep gain at alpha 0.005 |
+|---|---|
+| 4 | +4.1 % |
+| 8 | **+0.6 %** |
+
+That is the same shape the fair vote shows, where the gain falls from 7.3 % at four slices to 3.0 % at
+fourteen, and it has the same explanation. The keep rescues rows that the per-scan cut discards, and
+a thinner slice puts fewer candidates in front of that cut, so there is less for the keep to rescue.
+Two independent flags both decay as slicing rises, which means **neither should be quoted without the
+slice count beside it**, and a reader comparing them against a well-sliced baseline will see less than
+these tables promise.
 
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it
