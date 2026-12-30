@@ -609,6 +609,22 @@ This session already spent two scripts, `shareaud` and `shareauc`, on proxies fo
 and both were uninformative by construction. The honest state is that the question is well posed, the
 instrument does not exist yet, and building it is a separate piece of work.
 
+> **Built.** Branch `exp/dia-peak-winner` (`7d90c52d`), off `origin/main`, pushed to the fork. The
+> answer was already inside `share_peaks`, which holds the winning row and the winning score for every
+> contested peak and then discards both. Two columns come out of data the function already has:
+> `p2_lose_decoy`, the share of a row's lost peaks whose winner is a decoy, and `p2_lose_margin`, the
+> mean amount by which the winner outscores this row. Tests: 1202 passed, 0 failed, with two new cases
+> covering a target winner six points better and a decoy winner half a point better.
+>
+> **The caveat decides how any arm from it reads.** Two new columns change the feature vector, so the
+> rescorer fits a different model. An arm from this branch is a diagnostic and **no count from it
+> belongs in either PR table**.
+>
+> The prediction is written before the run, in `reports/peak-winner-branch.md`: the far rows lose to
+> targets rather than decoys, and `p2_lose_margin` on them is small, under about 2 points, which is the
+> ranking-fault case and has a fix. If the margin is large instead, the quarter is honest ambiguity and
+> the right move is to stop spending flags on it.
+
 ### What the grader's own files said about the keep table
 
 `scripts/keeptable.sbatch` (job 63260859) rebuilt the keep arms from every eval JSON under both roots,
