@@ -397,6 +397,11 @@ The eight-slice depth-300 cell is empty for a plain reason: `retr-ms8-k300` hold
 tables on that root, so the cell cannot be read without rerunning the arm. The trend is clear from the
 two cells that exist, and we would rather leave the hole visible than interpolate it.
 
+The cell becomes measurable without a new run. The second-seed arms now running, `kodcidp-ms8-q0-k300-s7`
+and `kodcidp-ms8-q1-k300-s7`, are eight slices at depth 300, so their merged tables will fill it at a
+different decoy seed. That is a fair reading for a column share, which is a property of the search and
+not of the decoy draw, and the seed will be named in the row.
+
 ### The same reading on a second dataset
 
 Jobs 63323759 and 63323760 repeated it on a CI-diapasef pair from one binary at one slice, because one
