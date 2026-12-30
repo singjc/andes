@@ -51,16 +51,17 @@ with a count in another row.
 | CI-diapasef | timsTOF diaPASEF | 1 | 33,802 | 35,194 | +4.1 % | matched FDP |
 | CI-diapasef | timsTOF diaPASEF | 4 | 55,182 | 55,901 | +1.3 % | alpha 0.005, FDP 0.460 % to 0.485 % |
 | CI-diapasef | timsTOF diaPASEF | 8 | 67,588 | 68,009 | +0.6 % | alpha 0.005, FDP 0.473 % to 0.463 % |
+| CI-diapasef, seed 7, one binary | timsTOF diaPASEF | 8 | 65,914 | 66,237 | +0.5 % | alpha 0.005, FDP 0.451 % to 0.435 % |
 
-Every count is precursors for each run, not a total. The seven alpha rows were read back out of the
+Every count is precursors for each run, not a total. The eight alpha rows were read back out of the
 graders' own files to confirm them.
 
 Seven data sets and five instrument classes move in the same direction. No count goes down. Two decoy
-seeds agree on CI-exploris, two agree on D6, two agree on D1 and two agree on CI-astral. Three rows
-are upper bounds, because the arm with the flag sits at a higher entrapment proportion than its
-baseline: the CI-diapasef rows at one slice and at four slices, and the CI-astral second seed, where
-the proportion goes from 0.488 % to 0.502 %. The first CI-astral seed did not do that, so treat the
-Astral gain as about +1.8 % and not better.
+seeds agree on CI-exploris, two agree on D6, two agree on D1, two agree on CI-astral and two agree on
+CI-diapasef at eight slices. Three rows are upper bounds, because the arm with the flag sits at a
+higher entrapment proportion than its baseline: the CI-diapasef rows at one slice and at four slices,
+and the CI-astral second seed, where the proportion goes from 0.488 % to 0.502 %. The first CI-astral
+seed did not do that, so treat the Astral gain as about +1.8 % and not better.
 
 The SCIEX row is the strongest clean result after CI-exploris. That set is a SCIEX TripleTOF 6600 read
 from mzML rather than from vendor files, and the flag gives +6.5 % there while the entrapment
@@ -78,7 +79,9 @@ less.
 
 Two of the three CI-diapasef rows are also upper bounds. At one slice and at four slices the arm with
 the flag sits at a **higher** entrapment false discovery proportion than its baseline. Only the
-eight-slice row has an equal or better proportion. That row gives +0.6 %.
+eight-slice row has an equal or better proportion. That row gives +0.6 %, and a second decoy seed
+agrees with it: +0.5 % with the proportion falling from 0.451 % to 0.435 %. The smallest gain in the
+table is therefore also one of the best supported.
 
 Mobility slices exist only for diaPASEF data. The Orbitrap rows have no slice count, and this effect
 does not change them.
@@ -176,7 +179,8 @@ The evidence does not support one default for all data:
 - For Orbitrap Astral data the flag gives +1.8 % and +1.9 %, and the second seed sits at a worse
   proportion. The case is weak.
 - For diaPASEF data with eight slices the flag gives +0.5 % to +5.5 % for the same +8.5 % of wall
-  time. A default is not correct.
+  time, and the two CI-diapasef seeds at that slice count agree at +0.6 % and +0.5 %. A default is not
+  correct.
 
 A hidden flag that stays off gives no user the gain. A default for all data charges the diaPASEF user
 for almost nothing. The third option is a default that depends on the instrument class. The search

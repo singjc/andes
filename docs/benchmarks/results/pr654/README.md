@@ -1,18 +1,21 @@
 # PR 654 benchmark: andes vs DIA-NN 2.7.0 vs OpenDIA 0.1.0-alpha.3
 
-> **State at 2026-12-30 05:44 UTC.** Two pull request bodies are finished and unopened, waiting on the
-> maintainers' approval: `pr-body-depth.md` and `pr-body-keep.md`, with the exact commands in
-> `pr-open-commands.md`. My recommendation is to **open the depth one and hold the keep one**, because
-> three arms in flight change the keep table.
+> **State at 2026-12-30 18:46 UTC.** Both pull request bodies are written, checked and **unopened**,
+> waiting on the maintainers' approval: `pr-body-depth.md` and `pr-body-keep.md`, with the exact
+> commands in `pr-open-commands.md`. Both are now ready: the keep body was held for the CI-diapasef
+> second seed, which has landed and confirms its weakest row.
 >
-> **Seven arms finished and four gradings landed.** D1 at seed 7 gives **+1.2 %** at a proportion that
+> **Seven arms finished and five gradings landed.** D1 at seed 7 gives **+1.2 %** at a proportion that
 > moves by one part in a hundred thousand, 0.434 % to 0.435 %; CI-astral at seed 7 gives **+1.9 %** but
 > at a worse proportion, so an upper bound; SCIEX
 > gives **+6.5 %** for the keep at a **lower** proportion and **+13.2 %** for depth 300 at a worse one.
 > A single-binary depth control separated the flags from the binary, which alone is +16.0 % on that
-> set. **The last multi-seed gap is running**: CI-diapasef at seed 7, eight slices
-> (63319408/63319409, grading 63319410), about 7.5 hours per arm. It was deliberately left last
-> because the effect it tests is +0.6 %.
+> set. **The last multi-seed gap is closed**: CI-diapasef at seed 7 and eight slices gives **+0.5 %**
+> (65,914 to 66,237) with the proportion falling from 0.451 % to 0.435 %, against +0.6 % at seed 42, so
+> the weakest row in the keep table is confirmed by a second seed and remains clean. Cost on that pair:
+> +7.3 % wall, memory flat at 166 GB.
+>
+> **Both pull requests are ready.** The keep body carries every arm it was waiting for.
 >
 > **Read the corrections index** in `diapasef-contest-gap-20261227.md` before quoting anything from the
 > older sections. Twelve claims have been withdrawn there, each left in place with the measurement that
