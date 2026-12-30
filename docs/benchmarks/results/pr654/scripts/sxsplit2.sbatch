@@ -19,10 +19,21 @@
 # rises to between 55 and 62 %, consistent with 53,548 precursors for each run against the baseline's
 # 38,316. If instead never-scored stays near 25 % while accepted rises, the gain came from ranking and
 # the column account of this vendor is wrong.
+# Second vendor for the column claim. The chain above measured the depth flag's mechanism on SCIEX
+# only, and one dataset is not a general claim. The diaPASEF root holds a matched pair from one binary
+# at one slice, `andes` at depth 100 and `retr-ms1-k300` at depth 300, so the same reading costs two
+# short jobs.
+#
+# Prediction, written before the numbers. Depth is not a vendor-specific mechanism, so the never-scored
+# column must fall here too, by at least 5 points, and it must account for most of the rise in the
+# accepted column while the far column rises. The failure mode that matters: if never scored is flat
+# while accepted rises, the SCIEX result was a property of that vendor and the depth body must say so.
+# This set at eight slices and depth 300 already reads 4.9 % never scored, so at one slice and depth 100
+# the starting figure should be clearly higher than that.
 set -uo pipefail
 NR=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/pr654-r96
 O=$NR/eval/sxsplit; mkdir -p $O
-export ARM TAG ARMROOT
+export ARM TAG ARMROOT DS REFROOT
 # One output file for each arm. The chain needs three arms on one plot: the new binary at depth 100
 # with the keep off, the same binary at depth 300, and depth 300 with the keep. A fixed name would
 # overwrite the arm measured before it.
@@ -38,13 +49,23 @@ R = "/nfs/research/juan/singj/pr654/r96"
 # root and the reference root are separate variables. Reading one root was why the first attempt at
 # this measurement reported "no runs matched" against a directory that plainly held the run.
 AR = os.environ.get("ARMROOT", R)
-DS = "PXD002952"
+# The reference root moves with the dataset as well. DIA-NN's SCIEX report is under R, and its
+# CI-diapasef report is under the multibench root on /hps/nobackup. A missing reference is silent in
+# the worst way: the first diaPASEF submission passed a directory guard only because the guard sent
+# its own error to /dev/null, which is the same mistake as trusting a silent waiter.
+RR = os.environ.get("REFROOT", R)
+DS = os.environ.get("DS", "PXD002952")
 ARM = os.environ.get("ARM", "andes")
 TAG = os.environ.get("TAG", "default depth, one slice")
 D = f"{AR}/{ARM}/{DS}"
-DN = f"{R}/diann/{DS}/report.parquet"
+DN = f"{RR}/diann/{DS}/report.parquet"
 if not os.path.exists(DN):
-    DN = f"{R}/diann/{DS}/report-first-pass.parquet"
+    DN = f"{RR}/diann/{DS}/report-first-pass.parquet"
+if not os.path.exists(DN):
+    raise SystemExit(f"no DIA-NN reference for {DS} under {RR}/diann, refusing to report a split with "
+                     f"no reference to split against")
+if not os.path.isdir(D):
+    raise SystemExit(f"no arm directory {D}, check ARMROOT")
 
 def strip_mods(seq):
     s = str(seq)
@@ -60,7 +81,7 @@ def strip_mods(seq):
             out.append(ch)
     return ''.join(out)
 
-print("# PXD002952 (SCIEX TripleTOF 6600): where the gap lives\n")
+print(f"# {DS}: where the gap lives\n")
 print(f"Arm `{ARM}`, {TAG}. DIA-NN report: `{os.path.basename(DN)}`.\n")
 
 dn = pd.read_parquet(DN)
