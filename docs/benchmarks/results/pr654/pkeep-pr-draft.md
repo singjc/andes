@@ -278,6 +278,13 @@ quality for the precursors that both arms report.
 
 ## What the evidence covers, and what it does not
 
+**Merge and formatting against today's `main` (`f196dc33`).** `git merge-tree` reports 0 conflicts for
+`exp/dia-peptide-keep-main` (`ccb8fcee`) and for `exp/dia-keep-on-depth-k` (`760c3fc6`), the binary
+that produced the clean D6 pair. Per-file `rustfmt --check` flags 6 of the 11 touched `.rs` files on
+the first branch and the same 6 at the base, and 6 of 8 on the second against the same 6 at its base,
+so neither branch adds formatting drift. The repository has no `rustfmt.toml` and `main` is not clean
+under default settings, so matching the base is the result rather than the count.
+
 Covered: five datasets and four instrument classes (Orbitrap Exploris, Orbitrap Astral, timsTOF Pro,
 and timsTOF diaPASEF at two loads), two decoy seeds on two of them, paired entrapment FDP on every
 arm, runtime and memory on every arm, row-level checks of what the flag writes and where its gains

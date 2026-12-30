@@ -209,6 +209,13 @@ entrapment validation first, which is why these flags are hidden and off.
 
 ## Verification of this branch
 
+**Merge and formatting, re-checked against today's `main` (`f196dc33`).** `git merge-tree` reports
+**0 conflicts** for this branch and for the four others in this series, so the merge claim is tested
+rather than asserted. Per-file `rustfmt --check` on every `.rs` file this branch touches gives the
+same count at the branch commit as at the base: 4 files, 3 flagged at both ends. The equality is the
+result, not the count, because the repository carries no `rustfmt.toml` and `main` itself is not
+clean under default settings, so only a difference from the base would mean this branch drifted.
+
 The benchmark numbers come from commit `06bf126f`, built on `main` at `71c614be`. This branch holds
 the same behaviour with no new constant, and two checks say so.
 

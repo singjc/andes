@@ -197,6 +197,12 @@ hidden so the two rankings can be compared on one binary.
 
 ## Verification
 
+**Merge and formatting against today's `main` (`f196dc33`).** `git merge-tree` reports 0 conflicts.
+Per-file `rustfmt --check` over the 12 `.rs` files this branch touches flags 9 at the branch commit
+and the same 9 at the base, so the branch adds no formatting drift. The repository has no
+`rustfmt.toml` and `main` is not clean under default settings, so the equality with the base is the
+result rather than the count itself.
+
 `cargo check` and `cargo clippy` clean with the benchmark features and with default features. The
 build slot reports 383 input tests and 1,401 andes tests passing at the commit above. `select_top_k_by`
 had to lose its `#[cfg(test)]` gate, since the fair ranking is its first use outside tests.
