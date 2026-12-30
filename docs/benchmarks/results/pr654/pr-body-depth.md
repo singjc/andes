@@ -38,16 +38,19 @@ count at a matched paired entrapment false discovery proportion. We do not repor
 | D6, 0.75 to 15 ng | timsTOF Pro | 8 | 18,676 | 20,628 | +10.5 % | 1.24 %, 1.01 % |
 | CI-diapasef, 6 runs | timsTOF diaPASEF | 1 | 31,322 | 33,663 | +7.5 % | 1.10 %, 1.10 % |
 
-On the two diaPASEF sets the flag raises the count and lowers the measured false discovery proportion
-at the same time.
+On two of the five rows the flag raises the count and lowers the measured false discovery proportion
+at the same time: D8a at eight slices and D6. On two rows the proportion does not move. On D1 it rises,
+from 1.00 % to 1.11 %.
 
 The flag is for diaPASEF data. On the other sets it does nothing, or it costs a little: CI-exploris
 -0.6 %, CI-astral +0.3 %, and D6 at one slice -1.8 %. Do not read this flag as a general improvement.
 
 Two row-level checks say what the flag does. For a row that both arms hold, the score does not move:
 98.6 % to 99.5 % of shared rows are the same to the bit. The two arms also write the same number of
-rows, to within 0.1 % to 0.3 %, because the per-scan cut decides that number and the pool does not.
-The flag therefore substitutes rows. It does not add rows.
+candidate rows into the output that the rescorer reads, to within 0.1 % to 0.3 %, because the per-scan
+cut decides that number and the pool does not. The flag therefore substitutes candidate rows. It does
+not write more of them. The count of rows that pass the 1 % cut does go up, and that is the gain in
+the table above.
 
 The substitution is worth the cost. Of the precursors that only the deeper arm accepts, the share
 with no target row at all in the shallower output is 90.5 % on D1, 74.6 % on D6 and 53.1 % on D8a. The
