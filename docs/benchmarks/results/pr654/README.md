@@ -304,21 +304,35 @@ likely.**
 
 The deeper arm accepts **more than twice as many rows while transferring fewer of them**, in absolute
 count as well as share: 9,040 transferred rows become 4,877, and the transferred share falls 23.7
-points. Overall FDP does not move, 0.496 % against 0.499 %. So the deeper configuration does not
-harvest borrowed evidence. It **converts borrowed rows into rows each run finds for itself**, which is
-the better of the two outcomes for a flag that doubles identifications.
-
-It also refines what the weight shift meant. I wrote earlier that the depth flag "moves the rescorer
-onto cross-run evidence". That is true of the weights and false of the rows: the rescorer uses
-cross-run features harder **to rank**, while the rows it accepts are less borrowed than before. The
-entrapment share inside the transferred group rises, 0.642 % to 1.251 %, which fits the same story,
-because the easy transfers became direct identifications and a harder residue is what stays.
+points. Overall FDP does not move, 0.496 % against 0.499 %.
 
 **The honest limit, against my own script header.** I called this "a matched pair ... flag off against
 depth 300". It is not. The search logs give 100 candidates per spectrum against 300, and the deeper
-arm also runs 4 mobility slices against 1. Both settings changed, so the effect belongs to the
-configuration and not to depth alone. No CI-diapasef arm with 4 slices at default depth has a
-rescored table on disk, so this pair cannot separate them.
+arm also runs 4 mobility slices against 1. Both settings changed.
+
+> **That caveat was the whole story.** Four arms of the same run were on disk and form a complete 2x2,
+> so `scripts/xfergrid.sbatch` (job 63256210) resolved it instead of leaving it. Every depth was read
+> from the arm's own search log. **Slicing owns the effect and depth does almost nothing**, which
+> refutes the prediction in that script's header too, where I said depth would own most of it.
+>
+> Transferred share of accepted rows:
+>
+> | | depth 100 | depth 300 | depth effect |
+> |---|---|---|---|
+> | 1 slice | 32.0 % | 27.1 % | **-4.9** |
+> | 4 slices | 8.5 % | 8.3 % | **-0.2** |
+> | slice effect | **-23.5** | **-18.8** | |
+>
+> At four slices depth adds 7,854 accepted rows and leaves the mix alone, 8.5 % to 8.3 %. At one
+> slice the transferred **count rises**, 9,040 to 9,342, so depth never takes rows off transfer; it
+> adds rows at the mix the run already had. Slicing halves the count, 9,040 to 4,335 at fixed depth.
+> FDP holds across all four arms, 0.487 % to 0.499 %.
+>
+> So the sentence above, that the deeper arm converts borrowed rows into direct ones, is **withdrawn**.
+> The two-variable arm did that, and the variable responsible is the slice count. One thing survives
+> and is worth keeping: the entrapment rate inside the transferred group is about twice as high at 4
+> slices (1.25-1.27 %) as at 1 slice (0.51-0.64 %), which fits slicing converting the easy transfers
+> into direct identifications and leaving a harder, dirtier residue behind.
 
 Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
 the headline numbers use.

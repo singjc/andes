@@ -12,7 +12,8 @@ against DIA-NN 2.7.0 with the same search space.
 >
 > | what was withdrawn | what replaced it | where |
 > |---|---|---|
-> | "the depth flag moves the rescorer onto cross-run evidence" | true of the weights, false of the rows: the accepted rows are **less** borrowed, 32.0 to 8.3 % | the README transfer section |
+> | "the deeper arm converts borrowed rows into direct ones" | the 2x2 says slicing does that, -23.5 points against depth's -0.2 at 4 slices | the README transfer section |
+> | "the depth flag moves the rescorer onto cross-run evidence" | true of the weights, false of the rows: depth adds rows at the mix the run already had | same section |
 > | "the matching far shares mean one problem, not a per-instrument quirk" | equal size, different population: `xfer` leads on SCIEX at 2.06, competition does not reach the top fourteen | the README SCIEX section |
 > | "the gate features separate the rows beyond q = 0.1" | peak competition first, strong-ion coverage second, length third | the `rejfeat` section |
 > | "the top separator is fragment evidence" | `p2_lone_gap` is a competition feature; I read the name and not the code | same section |

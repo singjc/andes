@@ -63,20 +63,30 @@ A deeper pool gives the cross-run transfer step more candidates that agree with 
 rescorer then uses that evidence to rank the rows. On a single-run set there is no other run, the
 cross-run group holds 0.0 % of the weight, and this flag gives less.
 
-The weights do not tell you which rows the flag accepts. We counted those rows also. On one diaPASEF
-run, the rows that came from cross-run transfer were 32.0 % of all accepted rows in the shallow arm.
-In the deeper arm they were 8.3 %. The count of transferred rows went down from 9,040 to 4,877, and
-the count of all accepted rows went up from 28,235 to 58,715. The false discovery proportion did not
-move: 0.496 % against 0.499 %.
+The weights do not tell you which rows the flag accepts. We counted those rows also, on one diaPASEF
+run, in a 2x2 of depth against the mobility slice count. The share of accepted rows that came from
+cross-run transfer was this:
 
-So the deeper pool does not add borrowed rows. Each run finds for itself what it had to borrow before.
-This is important, because transferred rows are less accurate than rows that a run finds for itself.
-In the same measurement they carried 1.8 to 2.9 times the entrapment rate. The deeper pool makes the
-result depend less on them.
+| | depth 100 | depth 300 | depth effect |
+|---|---|---|---|
+| 1 slice | 32.0 % | 27.1 % | -4.9 points |
+| 4 slices | 8.5 % | 8.3 % | -0.2 points |
+| slice effect | -23.5 points | -18.8 points | |
 
-The two arms in that count differ in two settings, the retrieval depth and the number of mobility
-slices. We have no arm that changes only one of the two on this data. The row counts above are
-therefore a property of the deeper configuration, not of the depth parameter alone.
+The slice count controls the borrowing. The depth does not. At four slices, depth 300 adds 7,854
+accepted rows and the transferred share stays level, 8.5 % against 8.3 %. At one slice it adds a
+little, but the count of transferred rows goes up, from 9,040 to 9,342, not down. The slice count
+halves that count, from 9,040 to 4,335 at the same depth.
+
+So this flag adds rows in about the proportion the run already had. It does not move the result off
+cross-run transfer, and it does not move the result onto it. The false discovery proportion holds
+across all four arms, from 0.487 % to 0.499 %.
+
+This matters because transferred rows are less accurate than rows a run finds for itself. In the same
+measurement they carried 1.8 to 2.9 times the entrapment rate. A reader who wants fewer borrowed rows
+must use the mobility slice count for that. This flag gives more rows at the mix the run already has.
+
+The depths above come from each arm's own search log, which prints the candidates per spectrum.
 
 This is a measurement of the fitted model and of the accepted rows. It is not an explanation that we
 invented after the fact.
