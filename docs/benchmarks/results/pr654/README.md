@@ -395,6 +395,26 @@ is reliable, and where it is a last resort it is not.
 Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
 the headline numbers use.
 
+### What the grader's own files said about the keep table
+
+`scripts/keeptable.sbatch` (job 63260859) rebuilt the keep arms from every eval JSON under both roots,
+4,740 cells in all, to put a threshold and an FDP beside each of the body's eleven rows. **It took
+three wrong guesses to read the file at all**, each recorded in the script header: wrong container and
+field names, then the right fields at the wrong path, then one directory out of several. The numbers
+sit at `runs/<run>/precursor_paired`. The naming also bites: newer files carry `label`, older ones
+leave it null and set `arm` to the data set name, so `tool` is what tells two arms apart there.
+
+The result was worth the trouble. **Only 8 of the body's 22 figures appear in the grader files, and
+the other 14 are a different quantity.** They are matched-FDP counts, the count where both arms sit at
+the same entrapment proportion, which is interpolated and so appears in no file as a literal. The
+CI-exploris pair proves it: the grader has 46,905 at alpha 0.005 and 49,848 at 0.01, and the published
+48,305 sits between them; the keep arm's 54,937 sits between 53,581 and 55,754 the same way.
+
+Nothing here is wrong, and no figure changed. Each was checked against a recorded document before.
+What was missing is that **a reader comparing rows would assume one measure**, and the table held two.
+The body now names the measure in every row: matched FDP for seven rows, alpha 0.005 with its measured
+proportion for three, alpha 0.01 for CI-astral. It also says the counts are per run and not totals.
+
 It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
 acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on
 that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses

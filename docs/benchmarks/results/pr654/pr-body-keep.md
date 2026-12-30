@@ -27,23 +27,28 @@ Each pair of arms uses the same machine, the same resources and the same paramet
 precursor count at a matched paired entrapment false discovery proportion. We do not report counts at
 a nominal 1 % q value.
 
-Read each row against itself. The two arms in a row share a threshold, but the rows do not all share
-one threshold: some use alpha 0.005 and some use alpha 0.01. Compare the two arms inside a row. Do
-not compare a count in one row with a count in another row.
+Read each row against itself. The two arms in a row always share a threshold and a measure. The rows
+do not all share one measure. The last column names it. "Matched FDP" means the count where the two
+arms sit at the same entrapment proportion. "Alpha" means the count at that fixed threshold, with the
+measured proportion beside it. Compare the two arms inside a row. Do not compare a count in one row
+with a count in another row.
 
-| Data | Instrument | Slices | Baseline | With the flag | Change |
-|---|---|---|---|---|---|
-| CI-exploris, seed 42 | Orbitrap Exploris | n/a | 48,305 | 54,937 | +13.7 % |
-| CI-exploris, seed 7 | Orbitrap Exploris | n/a | 47,365 | 52,540 | +10.9 % |
-| CI-astral | Orbitrap Astral | n/a | 205,815 | 209,428 | +1.8 % |
-| D6, default seed | timsTOF Pro | 8 | 20,628 | 22,051 | +6.9 % |
-| D6, seed 7 | timsTOF Pro | 8 | 20,103 | 21,844 | +8.7 % |
-| D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % |
-| D1 | timsTOF Pro | 8 | 72,932 | 73,927 | +1.4 % |
-| D8a | timsTOF diaPASEF | 8 | 75,947 | 76,356 | +0.5 % |
-| CI-diapasef | timsTOF diaPASEF | 1 | 33,802 | 35,194 | +4.1 % |
-| CI-diapasef | timsTOF diaPASEF | 4 | 55,182 | 55,901 | +1.3 % |
-| CI-diapasef | timsTOF diaPASEF | 8 | 67,588 | 68,009 | +0.6 % |
+| Data | Instrument | Slices | Baseline | With the flag | Change | Measure |
+|---|---|---|---|---|---|---|
+| CI-exploris, seed 42 | Orbitrap Exploris | n/a | 48,305 | 54,937 | +13.7 % | matched FDP |
+| CI-exploris, seed 7 | Orbitrap Exploris | n/a | 47,365 | 52,540 | +10.9 % | matched FDP |
+| CI-astral | Orbitrap Astral | n/a | 205,815 | 209,428 | +1.8 % | alpha 0.01, FDP 0.92 % both arms |
+| D6, default seed | timsTOF Pro | 8 | 20,628 | 22,051 | +6.9 % | matched FDP |
+| D6, seed 7 | timsTOF Pro | 8 | 20,103 | 21,844 | +8.7 % | matched FDP |
+| D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % | alpha 0.005, FDP 0.556 % to 0.517 % |
+| D1 | timsTOF Pro | 8 | 72,932 | 73,927 | +1.4 % | matched FDP |
+| D8a | timsTOF diaPASEF | 8 | 75,947 | 76,356 | +0.5 % | matched FDP |
+| CI-diapasef | timsTOF diaPASEF | 1 | 33,802 | 35,194 | +4.1 % | matched FDP |
+| CI-diapasef | timsTOF diaPASEF | 4 | 55,182 | 55,901 | +1.3 % | alpha 0.005, FDP 0.460 % to 0.485 % |
+| CI-diapasef | timsTOF diaPASEF | 8 | 67,588 | 68,009 | +0.6 % | alpha 0.005, FDP 0.473 % to 0.463 % |
+
+Every count is precursors for each run, not a total. The four alpha rows were read back out of the
+graders' own files to confirm them.
 
 Five data sets and four instrument classes move in the same direction. No set moves backward. Two
 decoy seeds agree on CI-exploris and two agree on D6.
