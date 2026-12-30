@@ -50,6 +50,10 @@ from 1.00 % to 1.11 %.
 The flag is for diaPASEF data. On the other sets it does nothing, or it costs a little: CI-exploris
 -0.6 %, CI-astral +0.3 %, and D6 at one slice -1.8 %. Do not read this flag as a general improvement.
 
+The gain also falls as the mobility slice count rises. On D8a it is +27.0 % at one slice and +12.4 %
+at eight. A thinner slice puts fewer candidates in front of the cut, so a deeper pool changes less. A
+number from this flag on diaPASEF data has no meaning without its slice count.
+
 Two row-level checks say what the flag does. For a row that both arms hold, the score does not move:
 98.6 % to 99.5 % of shared rows are the same to the bit. The two arms also write the same number of
 candidate rows into the output that the rescorer reads, to within 0.1 % to 0.3 %, because the per-scan

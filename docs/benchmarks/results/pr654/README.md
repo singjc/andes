@@ -206,12 +206,21 @@ entrapment FDP unless a row says otherwise:
 | peptide keep | +13.7 % on CI-exploris, two seeds | +0.5 % on D8a and +0.6 % on CI-diapasef, both at eight slices | +8.5 % total wall, +11 to +32 % on the search phase |
 | length-fair vote | +7.3 % at four slices on D8a | +3.0 % at fourteen slices | +5 to +13 % wall, +3 to +5 % memory |
 
-Two of the three decay as the mobility slice count rises, measured rather than assumed: the keep goes
-4.1 to 1.3 to 0.6 % on CI-diapasef at 1, 4 and 8 slices, and the fair vote 7.3 to 3.7 to 3.0 % on D8a
-at 4, 8 and 14. Both act on cuts that bind less often when a slice holds fewer candidates. **A
-diaPASEF number from any of these flags cannot be read without its slice count.** The depth flag is
-the one that does not decay, and the rescorer's fitted weights say why: it moves the cross-run feature
-block from 2 to 4 % of the weight up to 12 to 27 %.
+**All three decay as the mobility slice count rises**, measured rather than assumed: the keep goes
+4.1 to 1.3 to 0.6 % on CI-diapasef at 1, 4 and 8 slices, the fair vote 7.3 to 3.7 to 3.0 % on D8a at
+4, 8 and 14, and the depth flag 27.0 to 12.4 % on D8a at 1 and 8. Each acts on a cut that binds less
+often when a slice holds fewer candidates. **A diaPASEF number from any of these flags cannot be read
+without its slice count.**
+
+> **Correction.** This paragraph said "two of the three decay" and called the depth flag "the one that
+> does not decay". My own table above contradicts that: 27.0 % at one slice against 12.4 % at eight is
+> a halving. The depth flag decays the least of the three, but it does decay.
+>
+> It also said the fitted weights "say why", because the depth flag moves the cross-run feature block
+> from 2-4 % of the weight to 12-27 %. That block shift is measured and still holds. The causal claim
+> does not: a 2x2 over depth and slice count (job 63256210) shows the accepted rows do **not** move onto
+> cross-run evidence when depth rises, so the weight shift is about how rows are ranked and not about
+> where they come from. The slice count is what moves that, by -23.5 points against depth's -0.2.
 
 The remaining gap on CI-diapasef after eight slices is 64.5 % accepted, 4.9 % never scored, about 5 %
 within reach of better ranking, and about 25 % holding a row beyond q = 0.1. That last quarter has no
