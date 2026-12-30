@@ -16,6 +16,8 @@ Checked on 2026-12-30 05:37 UTC, immediately before writing this file:
 | formatting, depth branch | 3 of 4 changed Rust files unclean under default `rustfmt` at the tip and the same 3 of 4 at the base, so no drift is added |
 | tests, depth branch | `cargo test -p andes --bin andes` at `539b5e41`: **1201 passed, 0 failed**, 2 ignored, in 382 s |
 | tests, keep branch | the same command at `ccb8fcee`: **1199 passed, 0 failed**, 2 ignored, in 378 s. The depth branch carries two more because it adds a CLI help case and a params case |
+| clippy, both branches | `cargo clippy -p andes --bin andes -- -D warnings`: **clean, 0 warnings** on each |
+| clippy with `--all-features` | **not run here.** That build needs a .NET shim in `crates/input` and this machine has no `dotnet`, so the feature-gated readers are untested locally and CI must cover them |
 
 ## Depth, the one I recommend opening first
 
