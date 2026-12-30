@@ -143,11 +143,21 @@ not exist for Orbitrap data. Therefore this benchmark cannot separate two explan
 1. Fine slicing does the same work as the flag.
 2. diaPASEF data does not need the flag.
 
+The SCIEX result adds to the first explanation without proving it. That data has no mobility slices
+either, and the flag gives +6.5 % there. Every set without slices gains: +13.7 % and +10.9 % on
+Exploris, +6.5 % on SCIEX, +1.8 % and +1.9 % on Astral. Every diaPASEF gain falls as the slice count
+rises. The Astral figure is the problem for a clean rule, because it is small and the data has no
+slices, so the slice count is not the only cause.
+
 ## The decision this needs
 
 The evidence does not support one default for all data:
 
 - For Orbitrap Exploris data the flag gives +13.7 % and +10.9 % on two seeds. A default is correct.
+- For SCIEX TripleTOF data the flag gives +6.5 % and the entrapment proportion falls. A default looks
+  correct there also.
+- For Orbitrap Astral data the flag gives +1.8 % and +1.9 %, and the second seed sits at a worse
+  proportion. The case is weak.
 - For diaPASEF data with eight slices the flag gives +0.5 % to +5.5 % for the same +8.5 % of wall
   time. A default is not correct.
 
