@@ -8,7 +8,8 @@ Branch: `exp/dia-peptide-keep-main` (`ccb8fcee`). It merges into `main` at `f196
 conflicts.
 
 **Read the last section before you approve this.** The evidence does not support one default for all
-data. It supports a different decision for Orbitrap data and for diaPASEF data.
+data. It supports a different decision for each instrument class we measured, and the sizes differ by
+more than a factor of twenty between them.
 
 ---
 
@@ -23,9 +24,10 @@ what it did before.
 
 ## Measured effect
 
-Each pair of arms uses the same machine, the same resources and the same parameters. We report the
-precursor count at a matched paired entrapment false discovery proportion. We do not report counts at
-a nominal 1 % q value.
+Each pair of arms uses the same machine, the same resources and the same parameters. Every row
+compares two arms at one threshold, and never a nominal 1 % q value alone. Some rows are counts at a
+matched paired entrapment false discovery proportion. The others are counts at a fixed alpha with the
+measured proportion printed beside them. The last column of the table names which, for each row.
 
 Read each row against itself. The two arms in a row always share a threshold and a measure. The rows
 do not all share one measure. The last column names it. "Matched FDP" means the count where the two
