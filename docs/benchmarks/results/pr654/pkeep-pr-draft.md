@@ -383,6 +383,20 @@ That arm answers two of the three gaps at once: a fifth vendor, and a set that n
 shaped on. Say plainly what it does not answer. It is one decoy seed, and it is a 2015 instrument, so
 a weak result there does not transfer to a current TripleTOF.
 
+Read the result against the reference already stored for that set, at alpha 0.005 and matched paired
+entrapment FDP, six runs:
+
+| tool | precursors for each run | FDP | wall |
+|---|---|---|---|
+| andes, default depth | 38,316 | 0.00457 | 9,714 s |
+| OpenDIA | 64,781 | 0.00486 | 4,745 s |
+| DIA-NN 2.7.0 | 81,218 | 0.00115 | 4,342 s |
+
+andes sits at **47 % of DIA-NN** on this set and at **59 % of OpenDIA**, for 2.2 times DIA-NN's wall
+time. OpenDIA leads andes by 69 % on the same input. Whatever the keep adds here, it starts from that
+position, so a few per cent will not change the standing of this set. The honest use of the arm is as
+a vendor check on the flag, not as progress on SCIEX.
+
 Not claimed: this does not close the diaPASEF gap. On CI-diapasef, where the gap is the widest in
 the benchmark, the flag moves andes from 36.1 % to 37.6 % of DIA-NN. It is a real gain on a problem
 that is not the main one.
