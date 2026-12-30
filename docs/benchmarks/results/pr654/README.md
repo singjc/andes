@@ -415,6 +415,12 @@ What was missing is that **a reader comparing rows would assume one measure**, a
 The body now names the measure in every row: matched FDP for seven rows, alpha 0.005 with its measured
 proportion for three, alpha 0.01 for CI-astral. It also says the counts are per run and not totals.
 
+**The depth body came out of the same check clean.** All ten of its figures are matched-FDP, one
+measure throughout, and each sits between its own arm's counts at alpha 0.005 and 0.01: `main-ms1`
+35,213 to 36,734 around the published 36,547, `retr-ms1-k300` 44,394 to 46,668 around 46,425,
+`main-ms8` 18,024 to 20,755 around 18,676, `retr-ms8-k300` 18,779 to 21,545 around 20,628. That body
+now states its measure in one line and needed no other change. It is the one I would open first.
+
 It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
 acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on
 that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses

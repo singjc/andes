@@ -30,6 +30,11 @@ Each arm uses the same machine, the same resources and the same parameters. We r
 count at a matched paired entrapment false discovery proportion. We do not report counts at a nominal
 1 % q value.
 
+Every row below uses that one measure: the count where the two arms sit at the same entrapment
+proportion. The counts are precursors for each run, not totals. We checked this against the graders'
+own files. Each published count lies between that arm's count at alpha 0.005 and its count at alpha
+0.01, which is what an interpolation to a matched proportion must do.
+
 | Data | Instrument | Slices | Depth 100 | Depth 300 | Change | FDP before, after |
 |---|---|---|---|---|---|---|
 | D8a, 400 ng HeLa | timsTOF diaPASEF | 1 | 36,547 | 46,425 | +27.0 % | 0.95 %, 0.95 % |
