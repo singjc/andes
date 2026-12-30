@@ -264,6 +264,40 @@ flags on diaPASEF and appears at the same size on a vendor none of those flags t
 > need different work: diaPASEF needs the peaks assigned to the right precursor, SCIEX needs its
 > transferred rows to carry real MS1 support.
 
+### Transferred rows are a disproportionate source of false positives
+
+That correction pointed at a question worth more than the vendor comparison. `xfer` separated the
+abandoned rows, but the rows that matter are the ones andes **accepts**. If a transferred row gets
+through at 1 % q, is it as likely to be right as a row the run found for itself?
+
+`scripts/xferfdp.sbatch` (job 63252399) split accepted rows by `xfer` and counted entrapment with the
+grader's own `_p_target` rule. Join coverage was 100 % on both sets, so the key matches.
+
+| set | rows found in this run | transferred | ratio |
+|---|---|---|---|
+| SCIEX PXD002952 | 0.415 % entrapment (30,840 rows) | **0.766 %** (10,581 rows) | **1.84x** |
+| CI-diapasef, depth 300 | 0.431 % entrapment (53,838 rows) | **1.251 %** (4,877 rows) | **2.90x** |
+
+My prediction said higher for transferred rows but modestly, near 1.5 to 2 times. It **held on SCIEX
+and understated diaPASEF**, which came in at 2.90x.
+
+**Nothing here is broken, and the headline is not an alarm.** Overall FDP is 0.505 % on SCIEX and
+0.499 % on diaPASEF, about half the nominal 1 %, so both arms are well inside their stated error
+rate. What the split shows is that the error is **not spread evenly across the two sources**.
+Transferred rows are 25.5 % of accepted rows on SCIEX but 38.8 % of its entrapment hits, and 8.3 % of
+accepted rows on diaPASEF against 20.8 % of its entrapment hits.
+
+That asymmetry makes a prediction, and the retrieval-depth flag is the thing that tests it. The
+fitted weights show the flag lifts the cross-run block from 2-4 % of the rescorer's weight to 12-27 %,
+so it makes the search lean harder on exactly the evidence that carries the higher error rate. If the
+flag also moves the accepted mix toward transfer, part of its gain is bought at a cost no q value
+reports. `scripts/xferdepth.sbatch` (job 63253327) reads a matched pair, the same CI-diapasef run with
+the flag off and at depth 300, to find out. The prediction is recorded in its header before the
+numbers land.
+
+Limits on both: one run per set, and the lower entrapment estimate rather than the paired one the
+headline numbers use.
+
 It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
 acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on
 that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses
