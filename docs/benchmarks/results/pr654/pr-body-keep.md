@@ -1,0 +1,114 @@
+# Pull request body: `--dia-keep-per-peptide`
+
+This file is the text to paste. It holds no working notes and no correction history. The working
+record, with every arm, job identifier and binary hash, is in `pkeep-pr-draft.md`. Written in
+ASD-STE100: short sentences, active voice, one idea in each sentence.
+
+Branch: `exp/dia-peptide-keep-main` (`ccb8fcee`). It merges into `main` at `f196dc33` with no
+conflicts.
+
+**Read the last section before you approve this.** The evidence does not support one default for all
+data. It supports a different decision for Orbitrap data and for diaPASEF data.
+
+---
+
+## What this changes
+
+The DIA search cuts the candidate rows for each scan. The cut keeps a number of the best rows. If one
+peptidoform holds two of those rows, the cut can discard the better row of a different peptidoform.
+
+This change adds `--dia-keep-per-peptide`. The parameter keeps the best row of each peptidoform
+before the cut. The parameter has no default value. If you do not give the parameter, the search does
+what it did before.
+
+## Measured effect
+
+Each pair of arms uses the same machine, the same resources and the same parameters. We report the
+precursor count at a matched paired entrapment false discovery proportion. We do not report counts at
+a nominal 1 % q value.
+
+| Data | Instrument | Slices | Baseline | With the flag | Change |
+|---|---|---|---|---|---|
+| CI-exploris, seed 42 | Orbitrap Exploris | n/a | 48,305 | 54,937 | +13.7 % |
+| CI-exploris, seed 7 | Orbitrap Exploris | n/a | 47,365 | 52,540 | +10.9 % |
+| CI-astral | Orbitrap Astral | n/a | 205,815 | 209,428 | +1.8 % |
+| D6, default seed | timsTOF Pro | 8 | 20,628 | 22,051 | +6.9 % |
+| D6, seed 7 | timsTOF Pro | 8 | 20,103 | 21,844 | +8.7 % |
+| D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % |
+| D1 | timsTOF Pro | 8 | 72,932 | 73,927 | +1.4 % |
+| D8a | timsTOF diaPASEF | 8 | 75,947 | 76,356 | +0.5 % |
+| CI-diapasef | timsTOF diaPASEF | 1 | 33,802 | 35,194 | +4.1 % |
+| CI-diapasef | timsTOF diaPASEF | 4 | 55,182 | 55,901 | +1.3 % |
+| CI-diapasef | timsTOF diaPASEF | 8 | 67,588 | 68,009 | +0.6 % |
+
+Five data sets and four instrument classes move in the same direction. No set moves backward. Two
+decoy seeds agree on CI-exploris and two agree on D6.
+
+## The size depends on the instrument and on the slice count
+
+Read the three CI-diapasef rows together. The same flag on the same data gives +4.1 % at one mobility
+slice, +1.3 % at four slices and +0.6 % at eight slices.
+
+The reason is the cut. The flag rescues rows that the per-scan cut discards. A thinner mobility slice
+puts fewer candidates in front of that cut. Therefore the cut discards less, and the flag rescues
+less.
+
+Two of the three CI-diapasef rows are also upper bounds. At one slice and at four slices the arm with
+the flag sits at a **higher** entrapment false discovery proportion than its baseline. Only the
+eight-slice row has an equal or better proportion. That row gives +0.6 %.
+
+Mobility slices exist only for diaPASEF data. The Orbitrap rows have no slice count, and this effect
+does not change them.
+
+The slice count is not the only cause. At eight slices the flag still gives +5.5 % on D6, +1.4 % on D1
+and +0.5 % on D8a. The properties of each data set are at least as important as the slice count.
+
+## Cost
+
+| Quantity | Measurement |
+|---|---|
+| Total wall time | +8.5 % on CI-diapasef and +8.6 % on D6 |
+| Search step alone | +11 % to +32 % across six sets and configurations |
+| Memory | flat on CI-diapasef, about +2 % on D6 |
+| Output file size | 1.8 to 9.7 times longer, and 375 GB on CI-astral |
+
+The total and the search step are different numbers. The cross-run step after the search does not
+change, and that step is more than half of the time on a six-run set. Give the total to a user. Give
+the search figure to a person who profiles the search.
+
+The file size is the largest practical cost. The flag writes every peptidoform's best row.
+
+## Why the parameter has no default
+
+A new improvement gets a parameter and not a new constant. The correct behaviour depends on the data,
+as the tables above show. Therefore this change adds one parameter with no default value.
+
+## What this evidence cannot tell you
+
+Nobody has measured this flag on an Orbitrap set at more than one mobility slice. Mobility slices do
+not exist for Orbitrap data. Therefore this benchmark cannot separate two explanations:
+
+1. Fine slicing does the same work as the flag.
+2. diaPASEF data does not need the flag.
+
+## The decision this needs
+
+The evidence does not support one default for all data:
+
+- For Orbitrap Exploris data the flag gives +13.7 % and +10.9 % on two seeds. A default is correct.
+- For diaPASEF data with eight slices the flag gives +0.5 % to +5.5 % for the same +8.5 % of wall
+  time. A default is not correct.
+
+A hidden flag that stays off gives no user the gain. A default for all data charges the diaPASEF user
+for almost nothing. The third option is a default that depends on the instrument class. The search
+already knows the instrument class, and the slice count is already a parameter. That option needs no
+new constant.
+
+We ask the maintainers to choose between these three. We do not propose a default in this pull
+request.
+
+## Credit
+
+The entrapment method and the paired false discovery proportion follow the FDRBench approach. The
+rescoring approach follows mProphet, PyProphet and OpenSWATH. The benchmark harness and the DIA
+comparison follow OpenDIA.
