@@ -210,6 +210,7 @@ header. The ones that examine the gap rather than run an arm:
 | `shareauc.sbatch` | the same by ROC area | 0.499 to 0.504 for everything, which is dilution arithmetic at 0.6 % positives, not information |
 | `windensity.sbatch` | do wide windows hold more precursors | no, correlation -0.07; v1 had a sign error that read +0.86 |
 | `sxsplit.sbatch` | the same three-way split on SCIEX | the far share matches diaPASEF at 24.3 %, and 25.7 % is never scored, 5.2 times diaPASEF's |
+| `sxsplit2.sbatch` | the same split on the arms that were supposed to move it, one change at a time | depth empties the never-scored column, 26.0 % to 11.5 %, and the keep leaves it identical to the decimal |
 | `sxfeat.sbatch` | is the matching far share one population or two | **two**: `xfer` leads on SCIEX at 2.06 sd where peak competition leads on diaPASEF, refuting my one-problem reading |
 | `xferfdp.sbatch` | do accepted transferred rows carry more entrapment | yes, 1.8x on SCIEX and 2.9x on diaPASEF, with overall FDP still at half of nominal |
 | `xferdepth.sbatch` | does depth buy its rows from transfer | refuted its own prediction, then proved to confound depth with slice count |
@@ -306,6 +307,39 @@ flags on diaPASEF and appears at the same size on a vendor none of those flags t
 > least as strongly on a TripleTOF because it has no ion mobility. That was wrong. The two vendors
 > need different work: diaPASEF needs the peaks assigned to the right precursor, SCIEX needs its
 > transferred rows to carry real MS1 support.
+
+### The same split after the flags, one change at a time
+
+`scripts/sxsplit2.sbatch` (jobs 63321468, 63322393, 63322394) re-read the split on the arms that were
+supposed to move it. Four arms, the same 424,699 sequences, one change between neighbours:
+
+| arm | accepted | near | far | never scored |
+|---|---|---|---|---|
+| old binary, depth 100, keep off | 44.0 % | 6.0 % | 24.3 % | 25.7 % |
+| new binary, depth 100, keep off | 48.2 % | 6.7 % | 19.1 % | 26.0 % |
+| new binary, **depth 300**, keep off | 55.2 % | 8.7 % | 24.6 % | **11.5 %** |
+| new binary, depth 300, **keep on** | 58.4 % | 8.1 % | 21.9 % | **11.5 %** |
+
+**The depth prediction held at the level it was made.** It was a claim about a column, not a count:
+depth adds candidates, so it should empty the never-scored column. Inside one binary it falls 14.5
+points, 26.0 % to 11.5 %, and the far column rises 5.5 points, which is what a deeper pool should do
+when a new candidate is scored but not scored well. The keep leaves the column **identical to the
+decimal**, and the newer binary leaves it flat too, both taking their gain out of the ranking column
+instead. The two flags act on different columns and neither does the other's work.
+
+> **Correction, caught by the chain above against my own first reading.** From the joint arm alone I
+> wrote that accepted rose 14.4 points while never scored fell 14.2, so every precursor the flags
+> gained came out of the predicted column. The arithmetic is right and the conclusion is wrong. That
+> arm changes three things at once, and the chain shows the two figures sum from **two different
+> mechanisms** that cancel into one tidy number: depth empties the retrieval column, while the binary
+> and the keep work on the ranking column. Summing a joint arm is how a mechanism claim gets made
+> without evidence, which is the fault this measurement exists to avoid. Report:
+> `reports/sxsplit-after-flags.md`.
+
+The residual gap also changed shape. After both flags the largest column on SCIEX is no longer
+retrieval at 11.5 % but **ranking at 21.9 %**, which is where CI-diapasef already sat. Two vendors that
+started with different problems now have the same one, and it is the far quarter that no flag in either
+pull request addresses.
 
 ### Transferred rows are a disproportionate source of false positives
 
