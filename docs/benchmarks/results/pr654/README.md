@@ -428,6 +428,30 @@ penalty on transferred rows is **not universal**. On the set that borrows most, 
 the safer ones. That is consistent with the residue reading: where transfer is doing routine work it
 is reliable, and where it is a last resort it is not.
 
+> **Two corrections, from testing that last sentence.** `scripts/d6load.sbatch` (job 63268788) split
+> D6 by load to test the explanation. It found something about the measurement first.
+>
+> | load, ng | accepted | transferred share | entrapment found | transferred | ratio |
+> |---|---|---|---|---|---|
+> | 0.75 | 19,242 | **43.7 %** | 0.582 % | 0.464 % | 0.80x |
+> | 1.5 | 19,557 | **33.3 %** | 0.453 % | 0.552 % | **1.22x** |
+> | 3.0 | 19,114 | **28.1 %** | 0.618 % | 0.466 % | 0.75x |
+> | 15.0 | 22,729 | **13.1 %** | 0.552 % | 0.471 % | 0.85x |
+>
+> **First: the 43.7 % and the 0.80x above are one run, not the set.** `xfervote` globbed the arm's PIN
+> files and read `pins[0]`, which is the 0.75 ng run; its 19,242 accepted and 8,409 transferred rows
+> match that row exactly. Across the four loads the borrowed share runs **13.1 % to 43.7 %** and the
+> ratio **0.75x to 1.22x**. So "D6 sits at 43.7 %" should read "D6's lightest run sits at 43.7 % and its
+> heaviest at 13.1 %", and the reversal is three runs out of four, not the set.
+>
+> **Second: the load story holds and my explanation does not.** The borrowed share falls monotonically
+> with load, 43.7 to 33.3 to 28.1 to 13.1 %, which is the first prediction in that script's header and
+> it held cleanly: the runs with least material borrow most. The second prediction failed. If borrowed
+> rows were safe because they come from a stronger neighbour, the ratio would shrink or reverse as the
+> load rises. It does not move with load at all, 0.80, 1.22, 0.75, 0.85. **Whatever makes these rows
+> safe, it is not the strength of the run they were borrowed from.** The sentence above about routine
+> work is withdrawn as an explanation; the fact it tried to explain still stands.
+
 Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
 the headline numbers use.
 
