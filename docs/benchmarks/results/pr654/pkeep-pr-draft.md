@@ -370,6 +370,11 @@ one slice, depth 300. Grading is chained as 63248352. CI-astral is the arm that 
 because the slice-count decay moved the case for this flag onto the Orbitrap sets, and Exploris is
 the only Orbitrap set with two seeds.
 
+D1 is the second of the three, as jobs 63250444 and 63250445 from the same binary at eight slices and
+depth 300, graded by 63250446. That leaves CI-diapasef as the only set still on one seed. It is left
+for last on purpose: each of its arms takes about 7.5 hours, and the flag is worth +0.6 % there, so a
+replicate of that cell buys the least for the most machine time.
+
 Not covered: no set outside this harness, no replicate seed on the three sets measured once, and no
 SCIEX data. The flag stays hidden and off for those reasons.
 
