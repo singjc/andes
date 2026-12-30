@@ -211,3 +211,34 @@ block from 2 to 4 % of the weight up to 12 to 27 %.
 The remaining gap on CI-diapasef after eight slices is 64.5 % accepted, 4.9 % never scored, about 5 %
 within reach of better ranking, and about 25 % holding a row beyond q = 0.1. That last quarter has no
 accepted row in any of the six runs, so neither cross-run transfer nor a deeper pool reaches it.
+
+### The same decomposition on SCIEX, and a quarter that does not move
+
+`scripts/sxsplit.sbatch` (job 63250581) applied that decomposition to `PXD002952`, the HYE124
+LFQBench set on a TripleTOF 6600, using the stored default-depth arm. Every DIA-NN sequence falls
+into one of four exclusive states that sum to 100 % by construction, over six runs and 424,699
+sequences:
+
+| state | SCIEX, one slice, default depth | CI-diapasef, eight slices, depth 300 |
+|---|---|---|
+| accepted by andes | 44.0 % | 64.5 % |
+| scored, near the cut (q <= 0.1) | 6.0 % | about 5 % |
+| scored, far from it (q > 0.1) | **24.3 %** | **about 25 %** |
+| never scored at all | **25.7 %** | **4.9 %** |
+
+The prediction in the script's header was that the never-scored share would be clearly larger than
+diaPASEF's 4.9 %, because a TripleTOF has wide isolation windows and no ion mobility to separate
+co-eluting precursors, and that the accepted share would land near 45 to 50 %. **Both held**: 25.7 %
+never scored, 5.2 times the diaPASEF figure, and 44.0 % accepted, a little below the range I gave.
+
+The column worth staring at is the third one. **The far share is 24.3 % on SCIEX and about 25 % on
+diaPASEF**, and the near-the-cut share is about 6 % on both, on different vendors, different window
+schemes, different slice counts and different retrieval depths. The SCIEX gap looks like the diaPASEF
+gap plus a large retrieval hole, not like a different problem. That quarter has now resisted three
+flags on diaPASEF and appears at the same size on a vendor none of those flags touched.
+
+It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
+acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on
+that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses
+depth 300, so comparing it with this default-depth baseline gives a first reading, with the usual
+caveat that the two come from different binaries.
