@@ -534,3 +534,36 @@ the same SCIEX data at default depth from the same binary as the pair already in
 from job 63248805 in the retrieval depth and in nothing else, so the fifth vendor gets a single-binary
 depth pair instead of a cross-binary hint. Grading 63263253 is chained behind all three arms and
 reads the two depths, the keep arm, DIA-NN and OpenDIA together into `sxdepth.json`.
+
+### Both SCIEX results, and the largest single step in this benchmark
+
+All four gradings finished. Everything below is six runs, slot `kod2`, matched paired entrapment FDP.
+
+| change | from | to | gain | FDP |
+|---|---|---|---|---|
+| retrieval depth 100 to 300, keep off | 44,433 | 50,279 | **+13.2 %** | 0.435 % to 0.517 %, **worse** |
+| keep off to on, at depth 300 | 50,279 | 53,548 | **+6.5 %** | 0.517 % to 0.444 %, **better** |
+| binary only, same settings | 38,316 | 44,433 | +16.0 % | 0.457 % to 0.435 %, better |
+
+**The depth prediction held and this is the vendor it was made for.** SCIEX had 25.7 % of its
+headroom in the never-scored column, five times what CI-diapasef has left, and depth 300 gives +13.2 %
+here against +7.5 % on CI-diapasef. The proportion rises with it, so that row is an upper bound.
+
+**The keep is clean on SCIEX and it is the second-best keep result on any set.** +6.5 % with the
+proportion falling from 0.517 % to 0.444 %, repeated at the other threshold at +6.9 % with the
+proportion falling again. A fifth instrument class, read from mzML rather than vendor files.
+
+**The gap to DIA-NN on this set closes from 47 % to 66 %:**
+
+| arm | precursors for each run | share of DIA-NN | share of OpenDIA |
+|---|---|---|---|
+| the reference frame recorded before these arms | 38,316 | 47.2 % | 59.1 % |
+| same settings, newer binary | 44,433 | 54.7 % | 68.6 % |
+| depth 300 | 50,279 | 61.9 % | 77.6 % |
+| depth 300 and the keep | **53,548** | **65.9 %** | **82.7 %** |
+
+**The third row of the first table is the one to be careful about.** `andes` and `kodsx-ms1-q0` run
+the same settings at the same depth and differ only in the binary, and that alone is +16.0 %. So most
+of the move from 47 % to 66 % is not these two flags: it is the fork's newer commit, which carries
+other changes. The flags account for the step from 54.7 % to 65.9 %. Quoting the whole 47-to-66 move
+as a result of this work would be wrong.

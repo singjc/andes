@@ -42,13 +42,25 @@ own files. Each published count lies between that arm's count at alpha 0.005 and
 | D1 | timsTOF Pro | 1 | 30,871 | 35,580 | +15.3 % | 1.00 %, 1.11 % |
 | D6, 0.75 to 15 ng | timsTOF Pro | 8 | 18,676 | 20,628 | +10.5 % | 1.24 %, 1.01 % |
 | CI-diapasef, 6 runs | timsTOF diaPASEF | 1 | 31,322 | 33,663 | +7.5 % | 1.10 %, 1.10 % |
+| PXD002952, 6 runs | SCIEX TripleTOF 6600 | n/a | 44,433 | 50,279 | +13.2 % | 0.435 %, 0.517 % |
 
 On two of the five rows the flag raises the count and lowers the measured false discovery proportion
 at the same time: D8a at eight slices and D6. On two rows the proportion does not move. On D1 it rises,
 from 1.00 % to 1.11 %.
 
+The SCIEX row is new and it changes what this flag is for. That data is not diaPASEF and has no
+mobility slices, and the flag still gives +13.2 %, which is more than any diaPASEF row except D8a at
+one slice. It repeats at the other threshold, +13.2 % again. Both arms came from one binary and six
+runs. The proportion rises with the flag there, from 0.435 % to 0.517 %, so **read that row as an
+upper bound**: part of the gain is bought at a higher error rate, and the true matched figure is
+smaller.
+
 The flag is for diaPASEF data. On the other sets it does nothing, or it costs a little: CI-exploris
 -0.6 %, CI-astral +0.3 %, and D6 at one slice -1.8 %. Do not read this flag as a general improvement.
+
+The SCIEX result above is the exception to that sentence, and we found it late. The flag is therefore
+for data where the candidate pool is the limit, which includes diaPASEF and includes at least one
+SCIEX set, and not for the Orbitrap sets we measured.
 
 The gain also falls as the mobility slice count rises. On D8a it is +27.0 % at one slice and +12.4 %
 at eight. A thinner slice puts fewer candidates in front of the cut, so a deeper pool changes less. A

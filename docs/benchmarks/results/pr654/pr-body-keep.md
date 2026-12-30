@@ -39,6 +39,7 @@ with a count in another row.
 | CI-exploris, seed 7 | Orbitrap Exploris | n/a | 47,365 | 52,540 | +10.9 % | matched FDP |
 | CI-astral | Orbitrap Astral | n/a | 205,815 | 209,428 | +1.8 % | alpha 0.01, FDP 0.92 % both arms |
 | CI-astral, seed 7, one binary | Orbitrap Astral | n/a | 196,524 | 200,314 | +1.9 % | alpha 0.005, FDP 0.488 % to 0.502 %, an upper bound |
+| SCIEX PXD002952, one binary | SCIEX TripleTOF 6600 | n/a | 50,279 | 53,548 | **+6.5 %** | alpha 0.005, FDP 0.517 % to 0.444 %, lower |
 | D6, default seed | timsTOF Pro | 8 | 20,628 | 22,051 | +6.9 % | matched FDP |
 | D6, seed 7 | timsTOF Pro | 8 | 20,103 | 21,844 | +8.7 % | matched FDP |
 | D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % | alpha 0.005, FDP 0.556 % to 0.517 % |
@@ -58,6 +59,12 @@ are upper bounds, because the arm with the flag sits at a higher entrapment prop
 baseline: the two CI-diapasef rows named below, and the CI-astral second seed, where the proportion
 goes from 0.488 % to 0.502 %. The first CI-astral seed did not do that, so treat the Astral gain as
 about +1.8 % and not better.
+
+The SCIEX row is new and it is the strongest clean result after CI-exploris. It is a sixth data set
+and a fifth instrument class, a SCIEX TripleTOF 6600 read from mzML rather than from vendor files, and
+the flag gives +6.5 % there while the entrapment proportion **falls**, from 0.517 % to 0.444 %. It
+repeats at the other threshold: +6.9 % with the proportion falling from 1.015 % to 0.939 %. Both arms
+came from one binary.
 
 ## The size depends on the instrument and on the slice count
 
