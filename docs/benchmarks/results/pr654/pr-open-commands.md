@@ -18,6 +18,7 @@ Checked on 2026-12-30 05:37 UTC, immediately before writing this file:
 ## Depth, the one I recommend opening first
 
 ```
+cd /home/singjc/Documents/github/andes-pr654bench
 gh pr create --repo bigbio/andes \
   --base main \
   --head singjc:fix/dia-retrieval-depth-k \
@@ -25,13 +26,19 @@ gh pr create --repo bigbio/andes \
   --body-file docs/benchmarks/results/pr654/pr-body-depth.md
 ```
 
-Its body is checked end to end. Every figure traces to a grader file, all ten counts use one measure,
-and the body states the slice decay, the costs and the sets where the flag does nothing or costs a
-little.
+The `cd` is part of the command. The body file lives in this bench repository, not in `andes`, and
+`gh` reads it from the working directory, so the command fails with a missing file if it is run from
+the code checkout.
+
+Its body is checked end to end. Every figure traces to a file in this repository, which
+`scripts/figcheck.sh` now tests on demand at 45 of 45, all ten counts use one measure, and the body
+states the slice decay with the column evidence behind it, the costs, and the sets where the flag does
+nothing or costs a little.
 
 ## Keep, which I recommend holding
 
 ```
+cd /home/singjc/Documents/github/andes-pr654bench
 gh pr create --repo bigbio/andes \
   --base main \
   --head singjc:exp/dia-peptide-keep-main \
@@ -39,9 +46,14 @@ gh pr create --repo bigbio/andes \
   --body-file docs/benchmarks/results/pr654/pr-body-keep.md
 ```
 
-Hold this one until the arms in flight land. Three of them change its table: the SCIEX pair, the
-CI-astral second seed and the D1 second seed. The body also asks the maintainers to choose the default
-rather than proposing one, so it should carry the full evidence when it arrives.
+**Hold this one until the CI-diapasef second seed lands.** The three arms this file first named have
+landed and are in the table: SCIEX at +6.5 % with the proportion falling, CI-astral at +1.9 % as an
+upper bound, and D1 at +1.2 %. One gap is left, CI-diapasef at eight slices and seed 7
+(63319408/63319409, grading 63319410), which tests the weakest row in the whole table at +0.6 %. That
+is the row most in need of a second seed, so the body will need one more revision when it arrives.
+
+The body also asks the maintainers to choose the default rather than proposing one, so it should carry
+the full evidence when it arrives.
 
 ## Note on the title lines
 
