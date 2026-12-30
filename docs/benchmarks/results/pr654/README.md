@@ -218,7 +218,8 @@ header. The ones that examine the gap rather than run an arm:
 | `windensity.sbatch` | do wide windows hold more precursors | no, correlation -0.07; v1 had a sign error that read +0.86 |
 | `sxsplit.sbatch` | the same three-way split on SCIEX | 25.7 % is never scored, 5.2 times diaPASEF's; the far shares look equal only at mismatched slice counts, see `sxsplit2.sbatch` |
 | `sxsplit2.sbatch` | the same split on the arms that were supposed to move it, one change at a time | depth empties the never-scored column, 26.0 % to 11.5 %, and the keep leaves it identical to the decimal |
-| `figcheck.sh` | does every figure in a PR body trace to a file here | yes now, 45 of 45 and 44 of 44, after one real miss was fixed and two false-alarm modes were handled |
+| `figcheck.sh` | does every figure in a PR body trace to a file here | yes now, 45 of 45 and 46 of 46, after one real miss was fixed and two false-alarm modes were handled |
+| `pkwin.sbatch` | who wins the peaks the far rows lose | decoys win exactly their 49.7 % share, and the winner's margin is the same for accepted and far rows, 3.9 against 4.1, so the winner's identity does not separate them |
 | `sxfeat.sbatch` | is the matching far share one population or two | **two**: `xfer` leads on SCIEX at 2.06 sd where peak competition leads on diaPASEF, refuting my one-problem reading |
 | `xferfdp.sbatch` | do accepted transferred rows carry more entrapment | yes, 1.8x on SCIEX and 2.9x on diaPASEF, with overall FDP still at half of nominal |
 | `xferdepth.sbatch` | does depth buy its rows from transfer | refuted its own prediction, then proved to confound depth with slice count |
@@ -628,6 +629,19 @@ instrument does not exist yet, and building it is a separate piece of work.
 > targets rather than decoys, and `p2_lose_margin` on them is small, under about 2 points, which is the
 > ranking-fault case and has a fix. If the margin is large instead, the quarter is honest ambiguity and
 > the right move is to stop spending flags on it.
+>
+> **First result, and it splits.** `reports/pkwin-d8a.md` reads the columns on D8a. The decoy half held
+> exactly: the PIN is 49.7 % decoy rows and decoys take half the contested peaks in both groups, so they
+> win at the rate their presence predicts. **The margin half failed**: 4.05 points on the far rows
+> against the under-2 I predicted, with a 90th percentile of 10.04. The figure I did not predict matters
+> more than either, because the margin is the **same in both groups**, 3.917 accepted against 4.053 far.
+> Whatever sends a row into the far quarter, it is not the quality of the row that beat it on a peak.
+>
+> **D8a was also the wrong set, and its own numbers say so.** `p2_lone_gap` leads on CI-diapasef at
+> 0.92 sd; on D8a it separates by **0.00**. D8a's far rows are a different population again: every
+> leading separator is a pass-1 feature at median 0, and `p1_present` at median 0 says more than half of
+> them never appeared in pass 1. Three sets, three populations. The arm is therefore running on
+> CI-diapasef, where the separator that raised the question actually separates.
 
 ### What the grader's own files said about the keep table
 
