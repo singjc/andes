@@ -131,9 +131,13 @@ takes its gain from rows the search already scored and ranked badly, and it reac
 search never considered.
 
 That is the behaviour the design implies, so the value of the measurement is that it could have come
-out otherwise. The other flag in this series, which widens the candidate pool, moves the same column by
-14.5 points on the same data and leaves the ranking columns almost alone. The two flags act on
-different columns, and neither does the other's work.
+out otherwise. A diaPASEF set at eight mobility slices gives the same answer: the never-scored share is
+1.6 % with the flag off and **1.6 % with it on**, while the accepted share rises 0.7 points and the
+far-from-the-cut share falls 1.0 point. Two vendors, one reading.
+
+The other flag in this series, which widens the candidate pool, moves the same column by 14.5 points on
+SCIEX and by 3.0 to 10.8 points on diaPASEF, and leaves the ranking columns almost alone. The two flags
+act on different columns, and neither does the other's work.
 
 ## Cost
 

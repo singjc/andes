@@ -389,27 +389,28 @@ tested it on a six-cell grid, one script, one denominator:
 |---|---|---|---|
 | 1 | 29.7 % / 49.2 % / **16.7 %** | 36.3 % / 52.0 % / **5.9 %** | **-10.8 points** |
 | 4 | 49.8 % / 36.7 % / **8.5 %** | 56.7 % / 34.8 % / **2.6 %** | **-5.9 points** |
-| 8 | 61.0 % / 29.8 % / **4.6 %** | not measurable, no merged tables | n/a |
+| 8 | 61.0 % / 29.8 % / **4.6 %** | 65.1 % / 28.3 % / **1.6 %** (seed 7) | **-3.0 points** |
 
 **The published explanation holds.** The never-scored column at depth 100 falls 16.7 to 8.5 to 4.6 % as
 slices rise, against the 8 to 11 % and 6 to 9 % written in the script header before the run, so the
-flag's own target shrinks by a factor of 3.6 before the flag is even set. The work it can do falls with
-it: 10.8 points of never-scored recovered at one slice, 5.9 at four. The count-level decay and the
-column-level decay agree.
+flag's own target shrinks by a factor of 3.6 before the flag is even set. The work it does falls with
+it, and now on all three slice counts: **10.8 points recovered at one slice, 5.9 at four, 3.0 at eight**.
+The count-level decay and the column-level decay agree.
 
 The grid also shows what the slice count is really for. At depth 100 it moves accepted from 29.7 % to
 61.0 % while the far column falls 49.2 to 36.7 to 29.8 %. **Slicing is a ranking fix and depth is a
 retrieval fix.** They decay against each other because the better the slicing, the less there is left
 to retrieve.
 
-The eight-slice depth-300 cell is empty for a plain reason: `retr-ms8-k300` holds no merged cross-run
-tables on that root, so the cell cannot be read without rerunning the arm. The trend is clear from the
-two cells that exist, and we would rather leave the hole visible than interpolate it.
+The eight-slice depth-300 cell came from the second-seed arm, `kodcidp-ms8-q0-k300-s7`, which is eight
+slices at depth 300 and therefore exactly the missing cell. Its seed is 7 where the other cells are
+seed 42, and the row says so. A column share is a property of the search and not of the decoy draw, so
+the comparison is fair, and the decay it completes is monotone across all three slice counts.
 
-The cell becomes measurable without a new run. The second-seed arms now running, `kodcidp-ms8-q0-k300-s7`
-and `kodcidp-ms8-q1-k300-s7`, are eight slices at depth 300, so their merged tables will fill it at a
-different decoy seed. That is a fair reading for a column share, which is a property of the search and
-not of the decoy draw, and the seed will be named in the row.
+The keep arm beside it, `kodcidp-ms8-q1-k300-s7`, repeats the SCIEX reading on diaPASEF. With the keep
+on, the never-scored share is **1.6 %, identical to the decimal**, while the accepted share rises 0.7
+points and the far column falls 1.0 point. **The keep reranks and does not retrieve on a second vendor**,
+which is the claim the keep body makes from SCIEX alone.
 
 ### The same reading on a second dataset
 
