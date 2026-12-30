@@ -314,10 +314,15 @@ through at 1 % q, is it as likely to be right as a row the run found for itself?
 `scripts/xferfdp.sbatch` (job 63252399) split accepted rows by `xfer` and counted entrapment with the
 grader's own `_p_target` rule. Join coverage was 100 % on both sets, so the key matches.
 
-| set | rows found in this run | transferred | ratio |
+| run | rows found in this run | transferred | ratio |
 |---|---|---|---|
-| SCIEX PXD002952 | 0.415 % entrapment (30,840 rows) | **0.766 %** (10,581 rows) | **1.84x** |
-| CI-diapasef, depth 300 | 0.431 % entrapment (53,838 rows) | **1.251 %** (4,877 rows) | **2.90x** |
+| SCIEX, `HYE124_TTOF6600_32fix_lgillet_I150211_002` | 0.415 % entrapment (30,840 rows) | **0.766 %** (10,581 rows) | **1.84x** |
+| diaPASEF, `Condition_A_Sample_Alpha_01`, depth 300 | 0.431 % entrapment (53,838 rows) | **1.251 %** (4,877 rows) | **2.90x** |
+
+**Each row is one run, named, not a set average.** That labelling is deliberate here because the same
+sloppiness bit me further down this page: I reported a single D6 run as if it were the D6 series, and
+only caught it when a load split disagreed with itself. Every figure in this section comes from the
+run named beside it.
 
 My prediction said higher for transferred rows but modestly, near 1.5 to 2 times. It **held on SCIEX
 and understated diaPASEF**, which came in at 2.90x.

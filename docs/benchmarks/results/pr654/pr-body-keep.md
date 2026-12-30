@@ -76,11 +76,11 @@ and +0.5 % on D8a. The properties of each data set are at least as important as 
 ## Where the extra rows come from
 
 A search can accept a row because the run itself scored it, or because the cross-run step moved an
-identification from another run onto it. On two sets the second kind is less accurate: the transferred
-rows carried 1.8 and 2.9 times the entrapment rate of the rows a run found for itself. On the four
-runs of the sparse D6 series the ratio was 0.75, 1.22, 0.75 and 0.85 times, so there the two kinds are
-about equally accurate. The penalty is therefore real on some data and absent on other data. A flag
-that gives more rows must still say which kind it gives.
+identification from another run onto it. On one run of each of two sets the second kind is less
+accurate: the transferred rows carried 1.8 and 2.9 times the entrapment rate of the rows the run found
+for itself. On the four runs of the sparse D6 series the ratio was 0.75, 1.22, 0.75 and 0.85 times, so
+there the two kinds are about equally accurate. The penalty is therefore real on some data and absent
+on other data. A flag that gives more rows must still say which kind it gives.
 
 This flag does not change the mix. We read three matched pairs on the same diaPASEF run, all at depth
 300, at one, four and eight slices:
@@ -93,9 +93,9 @@ This flag does not change the mix. We read three matched pairs on the same diaPA
 
 The share does not move. The flag does not lean on cross-run transfer for its gain.
 
-The share itself depends on the data. It is 8 % to 14 % on this diaPASEF set and 25 % on a SCIEX set.
-On the D6 series it depends on the load in each run: 43.7 % at 0.75 ng, 33.3 % at 1.5 ng, 28.1 % at
-3 ng and 13.1 % at 15 ng. A run with little material borrows more.
+The share itself depends on the data. On one run of this diaPASEF set it is 8 % to 14 %, and on one
+run of a SCIEX set 25 %. On the D6 series it depends on the load in each run: 43.7 % at 0.75 ng,
+33.3 % at 1.5 ng, 28.1 % at 3 ng and 13.1 % at 15 ng. A run with little material borrows more.
 
 The same measurement gives a figure that goes the other way, and we report it here. The entrapment
 share of that one run went up a little with the flag at four and eight slices, from 0.499 % to 0.534 %
