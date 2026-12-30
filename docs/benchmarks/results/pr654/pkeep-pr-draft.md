@@ -17,8 +17,9 @@ flag `main` does not have. Two routes:
    keeping the `dia_keep_per_peptide` line alone. Then the only arm that measures the flag at
    `main`'s own defaults is CI-exploris at depth 100: 48,578 against 51,992, +7.0 %. Do not repeat
    the "at no extra time or memory" line that stood here: the clean single-binary D6 pair spends
-   8.6 % more total wall time, and the per-run search phase costs +11 to +32 % across six sets, so
-   the cost reads about +9 % on total wall and +11 to +32 % on the search phase. That arm should
+   8.6 % more total wall time, and CI-diapasef agrees at 8.5 %, while the per-run search phase costs
+   +11 to +32 % across six sets, so the cost reads **+8.5 % on total wall** and +11 to +32 % on the
+   search phase. That arm should
    lead the body. Note plainly that this arm is an Orbitrap set:
    at depth 100 the two diaPASEF sets give +2.6 % (D8a) and +2.8 % (D6), so the large diaPASEF
    gains in the table below need the depth flag with them.
@@ -254,6 +255,20 @@ is chained behind job 63109942. Until it lands, state the cost as **about +9 % o
 +11 to +32 % on the search phase, with about +2 % memory**, and do not quote a search-phase figure as
 if a user would feel all of it.
 
+**The CI-diapasef total landed and agrees with D6 to a tenth of a point.** Both arms ran to
+completion on the same resources:
+
+| arm | total wall | peak RSS (Slurm cgroup) |
+|---|---|---|
+| `retr-ms8-k300`, keep off | 7 h 21 m 12 s (26,472 s) | 242.6 GB |
+| `pkeep-ms8-q1-k300`, keep on | 7 h 58 m 40 s (28,720 s) | 242.6 GB |
+| change | **+8.5 %** | **+0.02 %** |
+
+Two sets, D6 at +8.6 % and CI-diapasef at +8.5 %, so the whole-pipeline cost of the keep is **about
++8.5 % wall time**. Memory is flat on this set rather than +2 %: 254,380,376 K against 254,424,404 K,
+a difference of 0.02 %. The gap between +8.5 % total and +12.6 % on the search phase is the cross-run
+phase, which the keep does not touch and which is over half the run time on a six-run set.
+
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it
 is worth only 2.6 %.
@@ -304,9 +319,10 @@ this is what the destination needs.
 
 The bar for a default here is multi-seed, cross-species and entrapment validation. The arms meet
 part of it already: five datasets, four instrument classes, paired entrapment FDP on every arm, two
-decoy seeds on two sets, and none of the five moving backward. The cost is about +9 % on total wall
-time, +11 to +32 % on the per-run search phase alone across six sets and configurations, and about
-+2 % memory, which retires the earlier "no extra time or memory". What is
+decoy seeds on two sets, and none of the five moving backward. The cost is **+8.5 % on total wall
+time**, measured on D6 and CI-diapasef and agreeing to a tenth of a point, with +11 to +32 % on the
+per-run search phase alone and memory between flat and +2 %, which retires the earlier "no extra time
+or memory". What is
 missing is a second seed on the three sets measured once, one dataset outside this harness, and a
 decision about the PIN size, which is 1.8 to 9.7 times longer and 375 GB on CI-astral. Jobs 62889728
 and 62889729 start the first of those with a second seed on D8a.
