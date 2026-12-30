@@ -440,3 +440,10 @@ acts on, five times what CI-diapasef has left at eight slices, and no depth arm 
 that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses
 depth 300, so comparing it with this default-depth baseline gives a first reading, with the usual
 caveat that the two come from different binaries.
+
+**That caveat is now being removed rather than written around.** Job 63263214 runs `kodsx-ms1-q0`,
+the same SCIEX data at default depth from the same binary as the pair already in flight (slot `kod2`,
+`760c3fc602fbb1dcebea42a1f620addb74501944`, checked against the slot's own `COMMIT` file). It differs
+from job 63248805 in the retrieval depth and in nothing else, so the fifth vendor gets a single-binary
+depth pair instead of a cross-binary hint. Grading 63263253 is chained behind all three arms and
+reads the two depths, the keep arm, DIA-NN and OpenDIA together into `sxdepth.json`.
