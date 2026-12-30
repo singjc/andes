@@ -38,11 +38,14 @@ set -uo pipefail
 R=${R96_ROOT:-/nfs/research/juan/singj/pr654/r96}
 NR=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/pr654-r96
 O=$NR/eval/pkwin; mkdir -p $O
-ARM=${ARM:-pkwin-ms8-q0-k300}
+ARM=${ARM:-pkwin-ms8-q0}
 DS=${DS:-D8a}
+# One report for each dataset. The first CI-diapasef submission passed OUT and this script ignored it,
+# so it would have overwritten the D8a report with the CI-diapasef one.
+OUT=${OUT:-report}
 export ARM DS R
 unset PYTHONPATH
-/hps/software/users/juan/pride/anaconda3/bin/python3 - <<'EOF' > $O/report.md 2>&1
+/hps/software/users/juan/pride/anaconda3/bin/python3 - <<'EOF' > $O/$OUT.md 2>&1
 import glob, os
 import pandas as pd
 
@@ -62,8 +65,15 @@ if not os.path.isdir(D):
     raise SystemExit(f"no arm directory {D}")
 
 def strip_mods(seq):
+    # Percolator writes the peptide with its flanking residues, as in K.PEPTIDE.P. Keeping those two
+    # letters is what made the first run of this script match 30 sequences out of 92,784: every
+    # peptide became a different string from the DIA-NN one. sxsplit2.sbatch strips them, and this
+    # copy had dropped that line.
+    s = str(seq)
+    if len(s) > 4 and s[1] == '.' and s[-2] == '.':
+        s = s[2:-2]
     out, depth = [], 0
-    for ch in str(seq):
+    for ch in s:
         if ch in "([":
             depth += 1
         elif ch in ")]":
@@ -137,8 +147,10 @@ print("rate their presence predicts, and a value above it means they win more th
 a = pd.DataFrame(rows["accepted"], columns=feats)
 b = pd.DataFrame(rows["far"], columns=feats)
 print(f"Rows read: {len(a):,} accepted, {len(b):,} far.\n")
-if not len(a) or not len(b):
-    raise SystemExit("one group is empty")
+if len(a) < 500 or len(b) < 500:
+    raise SystemExit(f"too few rows matched ({len(a)} accepted, {len(b)} far) for a median to mean "
+                     f"anything on a set with {len(dn_set):,} DIA-NN sequences. The join is broken, "
+                     f"and a table from these rows would be noise.")
 
 print("## The two new columns\n")
 print("| column | accepted median | far median | far quartiles | difference in pooled sd |")
