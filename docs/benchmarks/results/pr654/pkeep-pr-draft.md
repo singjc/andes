@@ -373,6 +373,16 @@ the only Orbitrap set with two seeds.
 Not covered: no set outside this harness, no replicate seed on the three sets measured once, and no
 SCIEX data. The flag stays hidden and off for those reasons.
 
+**The SCIEX gap is now being closed too.** `PXD002952` is the HYE124 LFQBench set on a TripleTOF
+6600. It sits in the harness root with a finished baseline, and `grade96.sbatch` already knows its
+entrapment design, so no new staging was needed. Jobs 63248805 and 63248806 run it with the keep off
+and on, both from slot `kod2` at `760c3fc602fbb1dcebea42a1f620addb74501944`, one slice, depth 300.
+Grading is chained as 63248807.
+
+That arm answers two of the three gaps at once: a fifth vendor, and a set that none of these flags was
+shaped on. Say plainly what it does not answer. It is one decoy seed, and it is a 2015 instrument, so
+a weak result there does not transfer to a current TripleTOF.
+
 Not claimed: this does not close the diaPASEF gap. On CI-diapasef, where the gap is the widest in
 the benchmark, the flag moves andes from 36.1 % to 37.6 % of DIA-NN. It is a real gain on a problem
 that is not the main one.
