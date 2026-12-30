@@ -83,6 +83,34 @@ attributing the whole column move to depth would repeat exactly the error the co
 written to avoid. Jobs 63322393 and 63322394 added the two intermediate arms, which is what makes the
 chain above an attribution and not a guess.
 
+## A second dataset, because one is not a general claim
+
+The chain above is one vendor. The diaPASEF root holds a matched pair from one binary at one slice,
+depth 100 and depth 300, so the same reading cost two short jobs (63323759, 63323760). The prediction
+was recorded first: never scored must fall by at least 5 points and account for most of the accepted
+rise, with the far column rising; and if never scored stayed flat while accepted rose, the SCIEX result
+was a vendor property and the depth body had to say so.
+
+| state | CI-diapasef, depth 100 | depth 300 | change |
+|---|---|---|---|
+| accepted | 29.7 % | 36.3 % | +6.6 points |
+| near the cut | 4.4 % | 5.9 % | +1.5 |
+| far from it | 49.2 % | 52.0 % | +2.8 |
+| **never scored** | **16.7 %** | **5.9 %** | **-10.8** |
+
+**The same signature on a different vendor.** Never scored falls 10.8 points, more than the 5 predicted,
+and it is the only column that falls. The accepted column rises 6.6 points and the two scored-but-not-
+accepted columns take the remaining 4.2, which is the expected shape: a deeper pool turns rows that were
+never candidates into rows that are scored, and only some of those score well enough to be accepted.
+
+The starting figure also behaves. This set reads 4.9 % never scored at eight slices and depth 300, and
+16.7 % at one slice and depth 100, so the column is largest exactly where the flag pays most.
+
+One number on this pair deserves attention beyond the flag: at one slice, **49.2 % of what DIA-NN
+accepts is scored by andes and ranked far from the cut**, and depth moves that to 52.0 %. Half the gap
+on this configuration is a ranking problem, not a retrieval problem, and the far quarter seen at eight
+slices is a far half at one.
+
 ## The residual gap changed shape
 
 After the flags the largest remaining column is no longer retrieval. It is **21.9 % far from the cut**,

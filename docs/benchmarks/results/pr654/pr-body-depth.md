@@ -80,6 +80,17 @@ This is the mechanism the flag claims, read at the row level on the vendor where
 made. It also says where the flag stops: after the flag the largest remaining column on that data is
 the 24.6 % that andes scores and ranks badly, and no candidate pool reaches those.
 
+One dataset is not a general claim, so we repeated the reading on a diaPASEF pair from one binary at
+one slice, depth 100 against depth 300. The signature is the same: never scored falls from 16.7 % to
+**5.9 %**, a fall of 10.8 points, and it is again the only column that falls, while accepted rises 6.6
+points and the two scored-but-rejected columns take the remaining 4.2. The flag turns rows that were
+never candidates into rows that are scored, and some of those are then accepted.
+
+The same pair gives a figure the flag does not fix. At one mobility slice, **49.2 % of what DIA-NN
+accepts is scored by andes and ranked far from the cut**, and depth moves that to 52.0 %. On that
+configuration most of the gap is a ranking problem. The flag is correctly described as a retrieval
+flag, and a retrieval flag cannot reach that column.
+
 The gain also falls as the mobility slice count rises. On D8a it is +27.0 % at one slice and +12.4 %
 at eight. A thinner slice puts fewer candidates in front of the cut, so a deeper pool changes less. A
 number from this flag on diaPASEF data has no meaning without its slice count.

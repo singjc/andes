@@ -341,6 +341,28 @@ retrieval at 11.5 % but **ranking at 21.9 %**, which is where CI-diapasef alread
 started with different problems now have the same one, and it is the far quarter that no flag in either
 pull request addresses.
 
+### The same reading on a second dataset
+
+Jobs 63323759 and 63323760 repeated it on a CI-diapasef pair from one binary at one slice, because one
+dataset is not a general claim. **The signature repeats:**
+
+| state | depth 100 | depth 300 | change |
+|---|---|---|---|
+| accepted | 29.7 % | 36.3 % | +6.6 points |
+| near the cut | 4.4 % | 5.9 % | +1.5 |
+| far from it | 49.2 % | 52.0 % | +2.8 |
+| **never scored** | **16.7 %** | **5.9 %** | **-10.8** |
+
+Never scored falls 10.8 points against the 5 predicted, and it is again the only column that falls. The
+accepted column takes 6.6 of those points and the scored-but-rejected columns take the other 4.2, which
+is the shape a retrieval flag should give. The starting figure behaves too: 16.7 % at one slice and
+depth 100 against 4.9 % at eight slices and depth 300, so the column is largest exactly where the flag
+pays most.
+
+The same pair carries a figure that belongs to neither flag. At one slice **49.2 % of what DIA-NN
+accepts is scored by andes and ranked far from the cut**, which depth moves to 52.0 %. The far quarter
+at eight slices is a far half at one, and most of the gap in that configuration is a ranking problem.
+
 ### Transferred rows are a disproportionate source of false positives
 
 That correction pointed at a question worth more than the vendor comparison. `xfer` separated the
