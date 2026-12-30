@@ -121,7 +121,7 @@ const QUANT_BACKGROUND_MIN_CYCLES: usize = 4;
 /// Smallest half-width (cycles) of the quantity window.
 const QUANT_MIN_HALF_CYCLES: usize = 2;
 
-pub(crate) const COLUMNS: [&str; 37] = [
+pub(crate) const COLUMNS: [&str; 39] = [
     "p2_llr",
     "p2_llr2",
     "p2_z",
@@ -146,6 +146,12 @@ pub(crate) const COLUMNS: [&str; 37] = [
     "p2_shared",
     "p2_lone",
     "p2_lone_gap",
+    // Who won the peaks this row lost? `p2_lone_gap` says a row lost peak competition, and it is the
+    // strongest separator of the diaPASEF rows that andes scores but ranks far from the cut. It does
+    // not say what beat them, and that identity decides whether a fix exists. A decoy winner or a
+    // marginal target winner is a ranking fault. A clearly better target winner is honest ambiguity.
+    "p2_lose_decoy",
+    "p2_lose_margin",
     "p2_dia_llr",
     "p2_rt_pred_err",
     "p2_ok",
@@ -1142,7 +1148,7 @@ pub(crate) fn extract(
                         .ions
                         .map(|ions| mixture::own_shares(&ions.area, mixed, &pred));
                 }
-                share_peaks(&mut out);
+                share_peaks(&mut out, |k| refs[k].decoy);
                 match run_ms1 {
                     Some(m1) => ms1_into(&mut out, &refs, m1, ms1_sd, &geo),
                     None => ms1_absent(&mut out, ms1_sd, &geo),
@@ -1382,7 +1388,11 @@ fn col_ix(name: &str) -> usize {
 
 /// Peaks claimed at their best cycle by several nominees of a window go to the claimant with
 /// the highest `p2_llr`; the others count them as shared and lose their log term.
-fn share_peaks(rows: &mut [(usize, RowFeatures)]) {
+///
+/// `decoy` answers who won. For every peak a row loses, the winner is either a decoy or a target, and
+/// the winner's score is either close to this row's score or far above it. Those two facts separate a
+/// ranking fault from honest ambiguity, and neither is readable from `p2_lone_gap` alone.
+fn share_peaks(rows: &mut [(usize, RowFeatures)], decoy: impl Fn(usize) -> bool) {
     let mut owner: HashMap<PeakKey, (f64, usize)> = HashMap::new();
     for (r, (_, f)) in rows.iter().enumerate() {
         let llr = f.vals[col_ix("p2_llr")] as f64;
@@ -1393,18 +1403,31 @@ fn share_peaks(rows: &mut [(usize, RowFeatures)]) {
             }
         }
     }
+    // The winner's row index points into `rows`, and the nominee index it carries is what `decoy`
+    // takes. Reading the flag through the row keeps this function free of the nominee table.
+    let winner_is_decoy: Vec<bool> = rows.iter().map(|(k, _)| decoy(*k)).collect();
     for (r, (_, f)) in rows.iter_mut().enumerate() {
         let (mut n_shared, mut lost) = (0usize, 0f64);
+        let llr = f.vals[col_ix("p2_llr")] as f64;
+        let (mut n_decoy_win, mut margin) = (0usize, 0f64);
         for (key, term) in &f.claims {
-            if owner.get(key).is_some_and(|o| o.1 != r) {
+            if let Some(o) = owner.get(key).filter(|o| o.1 != r) {
                 n_shared += 1;
                 lost += term;
+                if winner_is_decoy[o.1] {
+                    n_decoy_win += 1;
+                }
+                margin += o.0 - llr;
             }
         }
-        let llr = f.vals[col_ix("p2_llr")] as f64;
         f.vals[col_ix("p2_shared")] = (n_shared as f64 / f.claims.len().max(1) as f64) as f32;
         f.vals[col_ix("p2_lone")] = (llr - lost) as f32;
         f.vals[col_ix("p2_lone_gap")] = (-lost) as f32;
+        // Both are zero for a row that loses no peak, which is the same value a row gets when every
+        // winner is a target at an equal score. The two cases are told apart by `p2_shared`, which is
+        // zero only in the first.
+        f.vals[col_ix("p2_lose_decoy")] = (n_decoy_win as f64 / n_shared.max(1) as f64) as f32;
+        f.vals[col_ix("p2_lose_margin")] = (margin / n_shared.max(1) as f64) as f32;
     }
 }
 

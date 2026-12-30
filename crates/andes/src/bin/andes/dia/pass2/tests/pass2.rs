@@ -369,10 +369,39 @@ fn pass2_shared_peak_goes_to_the_higher_llr() {
         }
     };
     let mut rows = vec![(0, mk(10.0, (5, 7))), (1, mk(4.0, (5, 7)))];
-    share_peaks(&mut rows);
+    share_peaks(&mut rows, |_| false);
     assert_eq!(rows[0].1.vals[col_ix("p2_shared")], 0.0);
     assert_eq!(rows[1].1.vals[col_ix("p2_shared")], 1.0);
     assert_eq!(rows[1].1.vals[col_ix("p2_lone")], 2.0);
+    // The loser lost to a target that scores 6 better, and the winner lost nothing.
+    assert_eq!(rows[1].1.vals[col_ix("p2_lose_decoy")], 0.0);
+    assert_eq!(rows[1].1.vals[col_ix("p2_lose_margin")], 6.0);
+    assert_eq!(rows[0].1.vals[col_ix("p2_lose_margin")], 0.0);
+}
+
+#[test]
+fn pass2_records_a_decoy_winner_of_a_shared_peak() {
+    // The point of the two columns: the same loss reads differently when a decoy took the peak.
+    let mk = |llr: f32, key: PeakKey| {
+        let mut vals = [0f32; COLUMNS.len()];
+        vals[col_ix("p2_llr")] = llr;
+        RowFeatures {
+            vals,
+            tr_full: [0.0; CYCLES],
+            tt: [0.0; CYCLES],
+            claims: vec![(key, 2.0)],
+            apex: 0,
+            moved_apex: false,
+            quant: RowQuant::default(),
+            quant_window: None,
+            quant_rt: None,
+        }
+    };
+    let mut rows = vec![(0, mk(10.0, (5, 7))), (1, mk(9.5, (5, 7)))];
+    share_peaks(&mut rows, |k| k == 0);
+    assert_eq!(rows[1].1.vals[col_ix("p2_shared")], 1.0);
+    assert_eq!(rows[1].1.vals[col_ix("p2_lose_decoy")], 1.0);
+    assert!((rows[1].1.vals[col_ix("p2_lose_margin")] - 0.5).abs() < 1e-6);
 }
 
 #[test]
