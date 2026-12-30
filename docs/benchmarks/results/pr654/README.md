@@ -1,5 +1,22 @@
 # PR 654 benchmark: andes vs DIA-NN 2.7.0 vs OpenDIA 0.1.0-alpha.3
 
+> **State at 2026-12-30 05:44 UTC.** Two pull request bodies are finished and unopened, waiting on the
+> maintainers' approval: `pr-body-depth.md` and `pr-body-keep.md`, with the exact commands in
+> `pr-open-commands.md`. My recommendation is to **open the depth one and hold the keep one**, because
+> three arms in flight change the keep table.
+>
+> **Seven arms are running** and four gradings are chained behind them: the CI-astral keep pair at seed
+> 7 (63248350/63248351), the SCIEX keep pair (63248805/63248806), the D1 keep pair at seed 7
+> (63250444/63250445) and a SCIEX depth control (63263214) that makes the fifth vendor's depth read
+> single-binary. Gradings 63248352, 63248807, 63250446 and 63263253. The CI-diapasef keep replicate is
+> deliberately last, because it costs about 7.5 hours per arm for a +0.6 % effect.
+>
+> **Read the corrections index** in `diapasef-contest-gap-20261227.md` before quoting anything from the
+> older sections. Twelve claims have been withdrawn, each left in place with the measurement that
+> refuted it beside it. Four more were corrected today in this file: the depth flag's slice decay, the
+> causal reading of the cross-run weight shift, the FDP cap, and "no set moves backward" in the keep
+> body.
+
 andes PR 654 head 43f29f52 (binary sha256 5fd808c719361edc...), DIA-NN 2.7.0 Academia, OpenDIA 0.1.0-alpha.3.
 14 datasets: the OpenDIA benchmark sets D1-D7 and D8a, the OpenDIA CI sets (diaPASEF, Exploris, Astral) and three
 SCIEX TripleTOF 6600 sets (PXD015912 ProCan HEK/tumour, PXD002952 LFQbench HYE124, PXD030304 HEK). Full table:
