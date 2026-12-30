@@ -39,7 +39,11 @@ The function takes the decoy flag as a closure and not the nominee table, so it 
 that table and a test can drive it directly. Two tests cover the columns: a target winner six points
 better, and a decoy winner half a point better.
 
-`cargo test -p andes --bin andes`: 1202 passed, 0 failed, 2 ignored.
+`cargo test -p andes --bin andes`: 1202 passed, 0 failed, 2 ignored. On the cluster, where the .NET
+shim exists and the feature-gated readers compile, the slot build also ran both CI lint
+configurations and the full suites: clippy rc=0 with `thermo timstof sciex` and rc=0 with default
+features, 1402 andes tests and 382 input tests passing. That closes the `--all-features` gap this
+machine cannot test.
 
 ## The caveat that decides how to read any arm from this branch
 
@@ -52,9 +56,21 @@ comes partly from the measurement itself, which is the honest version of a flag 
 
 ## What to run, and the prediction
 
-The arm to run is CI-diapasef at eight slices and depth 300, which is where the far quarter was first
-measured at about 25 %. Then read `p2_lose_decoy` and `p2_lose_margin` on the far rows against the
-accepted rows, in the same way `rejfeat` read the other features.
+The arm is D8a at eight mobility slices, job 63368373, with the analysis chained behind it as 63367380's
+replacement, 63368374. The binary is slot `pkwin`, sha256 `9917b22eb5ecd838...`, built from this commit
+and checked by the slot build: clippy clean with the benchmark features and with default features, the
+two lint runs CI does, and 1402 andes tests and 382 input tests passing.
+
+**The first submission failed in 0.01 seconds and the reason is worth recording.** I asked for
+`-k300`, which sets `--fragment-index-top-k`. That flag belongs to the depth branch, and this branch is
+off `origin/main`, so the binary rejected the argument. Depth is not part of this question, so the arm
+runs at the default depth instead of rebasing onto the depth branch to keep a suffix I did not need.
+
+The analysis script reads `p2_lose_decoy` and `p2_lose_margin` on the far rows against the accepted
+rows, in the same way `rejfeat` read the other features. It prints the decoy share of the PIN, because
+that is the number `p2_lose_decoy` must be read against, and it repeats the figures on rows that lost
+at least one peak, because a row that lost nothing scores zero on both columns and would otherwise
+dilute the medians.
 
 **Prediction, written before any run.** The far rows lose their peaks mostly to **targets**, not to
 decoys: I expect `p2_lose_decoy` near the decoy share of the candidate pool and not above it, because a
