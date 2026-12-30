@@ -38,6 +38,7 @@ with a count in another row.
 | CI-exploris, seed 42 | Orbitrap Exploris | n/a | 48,305 | 54,937 | +13.7 % | matched FDP |
 | CI-exploris, seed 7 | Orbitrap Exploris | n/a | 47,365 | 52,540 | +10.9 % | matched FDP |
 | CI-astral | Orbitrap Astral | n/a | 205,815 | 209,428 | +1.8 % | alpha 0.01, FDP 0.92 % both arms |
+| CI-astral, seed 7, one binary | Orbitrap Astral | n/a | 196,524 | 200,314 | +1.9 % | alpha 0.005, FDP 0.488 % to 0.502 %, an upper bound |
 | D6, default seed | timsTOF Pro | 8 | 20,628 | 22,051 | +6.9 % | matched FDP |
 | D6, seed 7 | timsTOF Pro | 8 | 20,103 | 21,844 | +8.7 % | matched FDP |
 | D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % | alpha 0.005, FDP 0.556 % to 0.517 % |
@@ -52,9 +53,11 @@ Every count is precursors for each run, not a total. The four alpha rows were re
 graders' own files to confirm them.
 
 Five data sets and four instrument classes move in the same direction. No count goes down. Two decoy
-seeds agree on CI-exploris, two agree on D6 and two agree on D1. Two rows are upper bounds, because
-the arm with the flag sits at a higher entrapment proportion than its baseline. The section below
-names them.
+seeds agree on CI-exploris, two agree on D6, two agree on D1 and two agree on CI-astral. Three rows
+are upper bounds, because the arm with the flag sits at a higher entrapment proportion than its
+baseline: the two CI-diapasef rows named below, and the CI-astral second seed, where the proportion
+goes from 0.488 % to 0.502 %. The first CI-astral seed did not do that, so treat the Astral gain as
+about +1.8 % and not better.
 
 ## The size depends on the instrument and on the slice count
 
