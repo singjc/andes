@@ -384,9 +384,29 @@ missing is a second seed on the three sets measured once, one dataset outside th
 decision about the PIN size, which is 1.8 to 9.7 times longer and 375 GB on CI-astral. Jobs 62889728
 and 62889729 start the first of those with a second seed on D8a.
 
-When those land, the right move is to make the keep the default and delete the switch, not to leave a
-hidden flag in the tree for anyone to find. A flag that stays hidden forever is the same as no
-change at all.
+**The recommendation changed when the slice curve landed, and this section now says something
+different from what it said this morning.** "Make the keep the default everywhere and delete the
+switch" no longer follows from the arms. The measured picture splits by instrument:
+
+| data | gain | cost | reading |
+|---|---|---|---|
+| Orbitrap Exploris | +13.7 % and +10.9 %, two seeds | +8.5 % wall | worth a default |
+| Orbitrap Astral | +1.8 %, one seed | +8.5 % wall | worth it only because the absolute gain is 48,566 precursors |
+| diaPASEF, sliced (8) | +0.5 to +5.5 % by set | +8.5 % wall | **not worth a blanket default** |
+| diaPASEF, one or four slices | +1.3 to +6.9 % | +4.5 to +8.5 % wall | upper bounds; the keep arm sits at a worse FDP in both CI-diapasef cells |
+
+So the honest destination is **not** one default for every run. Either the keep becomes the default
+and a diaPASEF user who slices finely pays 8.5 % for about half a point, or it stays a switch and the
+Orbitrap user who would gain 13.7 % never finds it. Neither is good. The third option is the one the
+evidence actually supports: decide the default per instrument class, which this project can do
+because the slice count is already a parameter and diaPASEF data is already distinguished in the code
+path. That needs no new constant and no new flag; it needs the default of an existing parameter to
+depend on something the search already knows.
+
+State the open question plainly rather than hiding it: **nobody has measured the keep on an Orbitrap
+set at more than one slice**, because mobility slices do not exist there, so the comparison that
+would separate "slicing substitutes for the keep" from "diaPASEF data does not need the keep" cannot
+be run on this harness at all.
 
 ## Checklist notes
 
