@@ -199,6 +199,12 @@ header. The ones that examine the gap rather than run an arm:
 The answer `shareaud` and `shareauc` were reaching for was already on disk in `*.percolator.weights.txt`, the
 rescorer's own fitted weights. Look for a model's own output before measuring a proxy for it.
 
+A third instrument failed the same way today, outside the benchmark. A progress waiter polled the
+cluster every ten minutes for forty minutes and reported nothing, because its output was
+block-buffered through a pipe and four short lines never reached the 4 KB threshold. It was working
+and invisible, which is worse than broken. The replacement appends each poll to a file and was checked
+against that file on its first poll. **Make an instrument prove it emits before trusting its silence.**
+
 ### Where the three levers stand
 
 Read the drafts for the arms and the job identifiers. The short version, all at matched paired
