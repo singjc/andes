@@ -115,6 +115,22 @@ and from 0.443 % to 0.472 %. That figure is a lower estimate on a single run. Th
 proportion for the full set, which is the number in the tables above, stayed clean at eight slices. A
 maintainer must use the paired number for a decision and must know that this other number exists.
 
+## The flag reranks, it does not retrieve
+
+On the SCIEX set we put every sequence DIA-NN accepts into one of four exclusive states for andes:
+accepted, scored near the cut, scored far from it, or never scored at all. The states sum to 100 % by
+construction, so no choice of input file can move work between them.
+
+The never-scored share with this flag off is 11.5 %. With it on it is **11.5 %**, the same to the
+decimal. The accepted share rises 3.2 points, and the far-from-the-cut share falls 2.7 points. The flag
+takes its gain from rows the search already scored and ranked badly, and it reaches no precursor the
+search never considered.
+
+That is the behaviour the design implies, so the value of the measurement is that it could have come
+out otherwise. The other flag in this series, which widens the candidate pool, moves the same column by
+14.5 points on the same data and leaves the ranking columns almost alone. The two flags act on
+different columns, and neither does the other's work.
+
 ## Cost
 
 | Quantity | Measurement |

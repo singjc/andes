@@ -23,8 +23,12 @@ set -uo pipefail
 NR=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/pr654-r96
 O=$NR/eval/sxsplit; mkdir -p $O
 export ARM TAG ARMROOT
+# One output file for each arm. The chain needs three arms on one plot: the new binary at depth 100
+# with the keep off, the same binary at depth 300, and depth 300 with the keep. A fixed name would
+# overwrite the arm measured before it.
+OUT=${OUT:-after-flags}
 unset PYTHONPATH
-/hps/software/users/juan/pride/anaconda3/bin/python3 - <<'EOF' > $O/after-flags.md 2>&1
+/hps/software/users/juan/pride/anaconda3/bin/python3 - <<'EOF' > $O/$OUT.md 2>&1
 import glob, os
 import pandas as pd
 

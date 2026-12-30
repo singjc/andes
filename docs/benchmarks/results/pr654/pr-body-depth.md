@@ -62,6 +62,24 @@ The SCIEX result above is the exception to that sentence, and we found it late. 
 for data where the candidate pool is the limit, which includes diaPASEF and includes at least one
 SCIEX set, and not for the Orbitrap sets we measured.
 
+That sentence is now measured and not inferred. For every sequence DIA-NN accepts on the SCIEX set, we
+put andes in one of four exclusive states: accepted, scored near the cut, scored far from it, or never
+scored at all. The states sum to 100 % by construction, so no choice of input file can move work
+between them. On the baseline **25.7 % was never scored**, which is 5.2 times the diaPASEF figure, and
+the prediction written before the arms ran was that this flag empties that column.
+
+It does, and it does nothing else. Inside one binary, with the other flag off, depth 300 takes the
+never-scored share from 26.0 % to **11.5 %**, a fall of 14.5 points, and the accepted share rises 7.0
+points. The far-from-the-cut share rises 5.5 points at the same time, which is the expected result: a
+precursor that was never a candidate becomes a candidate that is scored, and not all of them score
+well. Two neighbouring arms give the contrast. The newer binary alone leaves the never-scored share
+flat, 25.7 % to 26.0 %, and takes its gain out of the ranking column instead. The other flag in this
+series leaves it identical to the decimal, 11.5 % with it off and 11.5 % with it on.
+
+This is the mechanism the flag claims, read at the row level on the vendor where the prediction was
+made. It also says where the flag stops: after the flag the largest remaining column on that data is
+the 24.6 % that andes scores and ranks badly, and no candidate pool reaches those.
+
 The gain also falls as the mobility slice count rises. On D8a it is +27.0 % at one slice and +12.4 %
 at eight. A thinner slice puts fewer candidates in front of the cut, so a deeper pool changes less. A
 number from this flag on diaPASEF data has no meaning without its slice count.
