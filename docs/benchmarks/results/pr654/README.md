@@ -5,8 +5,9 @@
 > `pr-open-commands.md`. My recommendation is to **open the depth one and hold the keep one**, because
 > three arms in flight change the keep table.
 >
-> **Seven arms finished and four gradings landed.** D1 at seed 7 gives **+1.2 %** at an unchanged
-> proportion; CI-astral at seed 7 gives **+1.9 %** but at a worse proportion, so an upper bound; SCIEX
+> **Seven arms finished and four gradings landed.** D1 at seed 7 gives **+1.2 %** at a proportion that
+> moves by one part in a hundred thousand, 0.434 % to 0.435 %; CI-astral at seed 7 gives **+1.9 %** but
+> at a worse proportion, so an upper bound; SCIEX
 > gives **+6.5 %** for the keep at a **lower** proportion and **+13.2 %** for depth 300 at a worse one.
 > A single-binary depth control separated the flags from the binary, which alone is +16.0 % on that
 > set. **The last multi-seed gap is running**: CI-diapasef at seed 7, eight slices

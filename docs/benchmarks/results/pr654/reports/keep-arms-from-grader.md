@@ -1044,3 +1044,46 @@ Reading 87 eval JSON files under 2 roots.
 | `retr-ms4` | 0.01 | 55,411 | 0.00964 | 1 |
 | `retr-ms1-x1228` | 0.005 | 47,565 | 0.00488 | 1 |
 | `retr-ms1-x1228` | 0.01 | 49,679 | 0.01031 | 1 |
+
+## The three gradings that landed after this audit
+
+The audit above predates `sxkeep.json`, `astkeeps7.json` and `d1keeps7.json`. A traceability check found
+their paired proportions in no file in this repository: the keep body quoted them and nothing here held
+them. The same extraction, run on those three files, gives every figure the body uses.
+
+| arm | alpha | precursors for each run | paired FDP | runs |
+|---|---|---|---|---|
+| `kodsx-ms1-q0-k300` | 0.005 | 50,279 | 0.00517 | 6 |
+| `kodsx-ms1-q0-k300` | 0.01 | 54,344 | 0.01015 | 6 |
+| `kodsx-ms1-q1-k300` | 0.005 | 53,548 | 0.00444 | 6 |
+| `kodsx-ms1-q1-k300` | 0.01 | 58,079 | 0.00939 | 6 |
+| `kodast-ms1-q0-k300-s7` | 0.005 | 196,524 | 0.00488 | 6 |
+| `kodast-ms1-q0-k300-s7` | 0.01 | 208,850 | 0.00944 | 6 |
+| `kodast-ms1-q1-k300-s7` | 0.005 | 200,314 | 0.00502 | 6 |
+| `kodast-ms1-q1-k300-s7` | 0.01 | 211,928 | 0.00954 | 6 |
+| `kodd1-ms8-q0-k300-s7` | 0.005 | 69,138 | 0.00434 | 3 |
+| `kodd1-ms8-q0-k300-s7` | 0.01 | 74,550 | 0.00858 | 3 |
+| `kodd1-ms8-q1-k300-s7` | 0.005 | 69,976 | 0.00435 | 3 |
+| `kodd1-ms8-q1-k300-s7` | 0.01 | 75,661 | 0.00900 | 3 |
+
+Each published figure reproduces: SCIEX +6.5 % at alpha 0.005 with the proportion falling 0.517 % to
+0.444 %, and +6.9 % at alpha 0.01 with it falling 1.015 % to 0.939 %, so the SCIEX result is not an
+artefact of one threshold. CI-astral gives +1.9 % with the proportion rising 0.488 % to 0.502 %, which
+is why that row is an upper bound. D1 gives +1.2 % with the proportion moving 0.434 % to 0.435 %.
+
+**Two things this check corrected in the state block.** D1's proportion was called "unchanged"; it moves
+by one part in a hundred thousand, which the block now states as a figure. The D1 rows also come from
+**three runs**, not six, which is a property of that set and is now visible in the table.
+
+## The traceability check itself, and its two false alarms
+
+The check greps every percentage in a PR body against every file in `docs/benchmarks/results`. Run
+first on the depth body, it reported 17 of 45 figures as untraced and all 17 were present:
+
+1. **Line wraps.** `98.6 %` is written in the source log as `98.6` at the end of a line and `to 99.5 %`
+   on the next, so a literal search for the pair fails.
+2. **Unit form.** The keep body writes `0.434 %` where the grader audit writes `0.00434`. Eight of nine
+   remaining misses were this, and the check now tries both forms.
+
+One miss was real, which is the section above. A check that reports many false alarms teaches a reader
+to ignore it, so both conversions are now part of it.
