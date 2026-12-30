@@ -95,6 +95,17 @@ The gain also falls as the mobility slice count rises. On D8a it is +27.0 % at o
 at eight. A thinner slice puts fewer candidates in front of the cut, so a deeper pool changes less. A
 number from this flag on diaPASEF data has no meaning without its slice count.
 
+That explanation is measured and not assumed. On a diaPASEF grid of slice counts at the default depth,
+the never-scored column falls from 16.7 % at one slice to 8.5 % at four and 4.6 % at eight, so the
+flag's own target shrinks by a factor of 3.6 before the flag is set. The work the flag then does falls
+with it: it recovers 10.8 points of that column at one slice and 5.9 points at four. The count-level
+decay and the column-level decay agree.
+
+The same grid shows what the slice count does instead. At the default depth it moves the accepted share
+from 29.7 % to 61.0 %, and the far-from-the-cut column falls from 49.2 % to 29.8 %. Slicing improves
+ranking and this flag improves retrieval. They decay against each other because better slicing leaves
+less for a deeper pool to find.
+
 Two row-level checks say what the flag does. For a row that both arms hold, the score does not move:
 98.6 % to 99.5 % of shared rows are the same to the bit. The two arms also write the same number of
 candidate rows into the output that the rescorer reads, to within 0.1 % to 0.3 %, because the per-scan

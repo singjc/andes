@@ -30,6 +30,18 @@
 # while accepted rises, the SCIEX result was a property of that vendor and the depth body must say so.
 # This set at eight slices and depth 300 already reads 4.9 % never scored, so at one slice and depth 100
 # the starting figure should be clearly higher than that.
+#
+# Third use: test the published explanation for the decay. Both PR bodies say the depth gain falls as
+# the mobility slice count rises because a thinner slice puts fewer candidates in front of the cut. At
+# column level that is a testable claim, not a figure of speech: it predicts the never-scored column at
+# depth 100 shrinks as slices rise, so depth has less left to recover. The grid is slices 1, 4 and 8
+# against depth 100 and 300, six arms, of which the 1-slice pair is already read.
+#
+# Prediction, written before the numbers. Never scored at depth 100 falls from 16.7 % at one slice to
+# roughly 8 to 11 % at four and 6 to 9 % at eight, and the depth-driven fall in that column shrinks from
+# 10.8 points to a few points. The failure mode that matters: if never scored at depth 100 is still near
+# 16 % at eight slices, the published explanation is wrong and the decay comes from somewhere else, most
+# likely the added candidates being ranked worse when the slice is thin.
 set -uo pipefail
 NR=/hps/nobackup/juan/pride/reanalysis/quantms-work/andes/pr654-r96
 O=$NR/eval/sxsplit; mkdir -p $O

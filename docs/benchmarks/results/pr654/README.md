@@ -263,12 +263,24 @@ LFQBench set on a TripleTOF 6600, using the stored default-depth arm. Every DIA-
 into one of four exclusive states that sum to 100 % by construction, over six runs and 424,699
 sequences:
 
-| state | SCIEX, one slice, default depth | CI-diapasef, eight slices, depth 300 |
+| state | SCIEX, one slice, default depth | CI-diapasef, eight slices, default depth |
 |---|---|---|
 | accepted by andes | 44.0 % | 64.5 % |
 | scored, near the cut (q <= 0.1) | 6.0 % | about 5 % |
 | scored, far from it (q > 0.1) | **24.3 %** | **about 25 %** |
 | never scored at all | **25.7 %** | **4.9 %** |
+
+> **Two corrections to this table, found by measuring the same cells with one script.**
+>
+> **The depth label was wrong.** This column said "depth 300". The figures come from `rejsplit`, whose
+> eight-slice arm is `andes-ms8`, which runs at the default depth of 100. No eight-slice depth-300 arm
+> exists on that root: `retr-ms8-k300` holds no merged tables, so that cell was never measured. The
+> header now says default depth.
+>
+> **The two columns are not one measure.** The SCIEX column counts per-run states over 470,676 run-level
+> rows, and the CI-diapasef column counts states for sequences pooled over six runs. A reader comparing
+> rows would assume one denominator. Read against each other, these columns give the right shape and
+> not the right arithmetic.
 
 The prediction in the script's header was that the never-scored share would be clearly larger than
 diaPASEF's 4.9 %, because a TripleTOF has wide isolation windows and no ion mobility to separate
@@ -308,6 +320,22 @@ flags on diaPASEF and appears at the same size on a vendor none of those flags t
 > need different work: diaPASEF needs the peaks assigned to the right precursor, SCIEX needs its
 > transferred rows to carry real MS1 support.
 
+> **Second correction to the same paragraph, and it removes the observation rather than explaining it.**
+> The equal far share compared **SCIEX at one slice against diaPASEF at eight**. Read at a matched one
+> slice and matched default depth, with one script and one denominator, the shares are not close:
+>
+> | state | SCIEX, 1 slice | CI-diapasef, 1 slice |
+> |---|---|---|
+> | far from the cut | 24.3 % | **49.2 %** |
+> | never scored | **25.7 %** | 16.7 % |
+>
+> Matched, SCIEX is the retrieval-limited vendor and diaPASEF is the ranking-limited one, by a factor of
+> two in both columns and in opposite directions. The "same size" that started this thread was a product
+> of the slice counts I happened to have, so **the coincidence never existed**. `sxfeat` had already
+> shown the two populations differ; this shows the sizes differ too, which is the stronger statement and
+> the one that should have been made first. The practical reading is unchanged: these vendors need
+> different work.
+
 ### The same split after the flags, one change at a time
 
 `scripts/sxsplit2.sbatch` (jobs 63321468, 63322393, 63322394) re-read the split on the arms that were
@@ -337,9 +365,37 @@ instead. The two flags act on different columns and neither does the other's wor
 > `reports/sxsplit-after-flags.md`.
 
 The residual gap also changed shape. After both flags the largest column on SCIEX is no longer
-retrieval at 11.5 % but **ranking at 21.9 %**, which is where CI-diapasef already sat. Two vendors that
-started with different problems now have the same one, and it is the far quarter that no flag in either
-pull request addresses.
+retrieval at 11.5 % but **ranking at 21.9 %**. Read with the same script at eight slices, CI-diapasef
+sits at 29.8 % far and 4.6 % never scored, so both vendors now carry a ranking-shaped residual, and it
+is the far quarter that no flag in either pull request addresses. The two sets still differ in the
+retrieval column, 11.5 % against 4.6 %, so SCIEX keeps headroom that diaPASEF has already spent.
+
+### Does the decay have the cause both bodies claim?
+
+Both PR bodies explain the decay of the depth gain with slice count by saying a thinner slice puts
+fewer candidates in front of the cut. At column level that is testable, and jobs 63329844 to 63329847
+tested it on a six-cell grid, one script, one denominator:
+
+| slices | depth 100: accepted / far / never | depth 300: accepted / far / never | never-scored fall |
+|---|---|---|---|
+| 1 | 29.7 % / 49.2 % / **16.7 %** | 36.3 % / 52.0 % / **5.9 %** | **-10.8 points** |
+| 4 | 49.8 % / 36.7 % / **8.5 %** | 56.7 % / 34.8 % / **2.6 %** | **-5.9 points** |
+| 8 | 61.0 % / 29.8 % / **4.6 %** | not measurable, no merged tables | n/a |
+
+**The published explanation holds.** The never-scored column at depth 100 falls 16.7 to 8.5 to 4.6 % as
+slices rise, against the 8 to 11 % and 6 to 9 % written in the script header before the run, so the
+flag's own target shrinks by a factor of 3.6 before the flag is even set. The work it can do falls with
+it: 10.8 points of never-scored recovered at one slice, 5.9 at four. The count-level decay and the
+column-level decay agree.
+
+The grid also shows what the slice count is really for. At depth 100 it moves accepted from 29.7 % to
+61.0 % while the far column falls 49.2 to 36.7 to 29.8 %. **Slicing is a ranking fix and depth is a
+retrieval fix.** They decay against each other because the better the slicing, the less there is left
+to retrieve.
+
+The eight-slice depth-300 cell is empty for a plain reason: `retr-ms8-k300` holds no merged cross-run
+tables on that root, so the cell cannot be read without rerunning the arm. The trend is clear from the
+two cells that exist, and we would rather leave the hole visible than interpolate it.
 
 ### The same reading on a second dataset
 

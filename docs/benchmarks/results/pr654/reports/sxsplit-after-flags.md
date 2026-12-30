@@ -123,7 +123,56 @@ flag in these two pull requests addresses it. It is the far-quarter problem, and
 the `pass2.rs` change recorded in the README as declined work, which would record which row won a
 contested peak.
 
+## The decay has the cause the bodies claim
+
+Both PR bodies explain the decay of the depth gain with slice count by saying a thinner slice puts
+fewer candidates in front of the cut. Jobs 63329844 to 63329847 tested that at column level on a
+six-cell grid, one script and one denominator. The prediction was in the header first: never scored at
+depth 100 falls to 8-11 % at four slices and 6-9 % at eight, and the depth-driven fall shrinks from 10.8
+points to a few.
+
+| slices | depth 100: accepted / far / never | depth 300: accepted / far / never | never-scored fall |
+|---|---|---|---|
+| 1 | 29.7 % / 49.2 % / **16.7 %** | 36.3 % / 52.0 % / **5.9 %** | **-10.8 points** |
+| 4 | 49.8 % / 36.7 % / **8.5 %** | 56.7 % / 34.8 % / **2.6 %** | **-5.9 points** |
+| 8 | 61.0 % / 29.8 % / **4.6 %** | not measurable | n/a |
+
+**Held.** The flag's own target shrinks by a factor of 3.6 before the flag is set, 16.7 to 8.5 to 4.6 %,
+and the work it does falls with it, 10.8 points to 5.9. The count-level decay and the column-level decay
+agree, so the sentence in both bodies is now a measurement.
+
+The grid also says what the slice count is for. At depth 100 it takes accepted from 29.7 % to 61.0 %
+while the far column falls 49.2 to 36.7 to 29.8 %. **Slicing is a ranking fix and depth is a retrieval
+fix**, and they decay against each other because better slicing leaves less to retrieve.
+
+The eight-slice depth-300 cell is empty because `retr-ms8-k300` holds no merged cross-run tables on
+that root. The hole stays visible rather than interpolated.
+
+## Three published figures this corrected
+
+1. **A depth label.** The CI-diapasef comparison column was headed "depth 300". Its figures come from
+   `rejsplit`, whose eight-slice arm is `andes-ms8` at the default depth. No eight-slice depth-300 arm
+   exists on that root, so that cell was never measured at all.
+2. **A conflated denominator.** That same table set per-run SCIEX states beside pooled-sequence
+   CI-diapasef states, which a reader would take for one measure.
+3. **The equal far quarter, withdrawn.** The observation that started this thread compared SCIEX at one
+   slice with diaPASEF at eight. Matched at one slice, far is 24.3 % against **49.2 %** and never scored
+   is 25.7 % against 16.7 %: a factor of two in both columns, in opposite directions. SCIEX is the
+   retrieval-limited vendor, diaPASEF the ranking-limited one, and the coincidence never existed.
+
 ## Instrument
+
+Two faults in my own tooling, both of the same family as the silent waiter.
+
+The first diaPASEF submission was queued against a DIA-NN reference that does not exist under the SCIEX
+root. My directory guard sent its own error to `/dev/null`, so the guard passed on silence. The script
+now takes the reference root as a parameter and refuses to print a split when either the reference or
+the arm directory is missing.
+
+The second is still visible in the output files. `sbatch --export` separates variables with commas, so
+every `TAG` containing a comma was cut at the comma: the header of the four-slice report reads "depth
+100" and not "depth 100, four slices". No figure is affected, because the arm name is passed separately
+and is printed next to the tag, but the labels in those files are short by their slice count.
 
 The first submission reported "no runs matched" against a directory that plainly held the run. The arms
 are not all on one filesystem: the baseline arms are under `/nfs/research/juan/singj/pr654/r96` and the
