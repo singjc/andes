@@ -186,6 +186,11 @@ header. The ones that examine the gap rather than run an arm:
 | `shareaud.sbatch` | does the competition penalty separate targets from decoys | **broken**: a median over 7.9 M target rows reads 0.00 for every feature, `p2_llr` included |
 | `shareauc.sbatch` | the same by ROC area | 0.499 to 0.504 for everything, which is dilution arithmetic at 0.6 % positives, not information |
 | `windensity.sbatch` | do wide windows hold more precursors | no, correlation -0.07; v1 had a sign error that read +0.86 |
+| `sxsplit.sbatch` | the same three-way split on SCIEX | the far share matches diaPASEF at 24.3 %, and 25.7 % is never scored, 5.2 times diaPASEF's |
+| `sxfeat.sbatch` | is the matching far share one population or two | **two**: `xfer` leads on SCIEX at 2.06 sd where peak competition leads on diaPASEF, refuting my one-problem reading |
+| `xferfdp.sbatch` | do accepted transferred rows carry more entrapment | yes, 1.8x on SCIEX and 2.9x on diaPASEF, with overall FDP still at half of nominal |
+| `xferdepth.sbatch` | does depth buy its rows from transfer | refuted its own prediction, then proved to confound depth with slice count |
+| `xfergrid.sbatch` | depth or slices, in a full 2x2 | **slices**: -23.5 points against depth's -0.2 at 4 slices; refuted a third prediction of mine and withdrew the claim `xferdepth` had just produced |
 
 The answer `shareaud` and `shareauc` were reaching for was already on disk in `*.percolator.weights.txt`, the
 rescorer's own fitted weights. Look for a model's own output before measuring a proxy for it.
