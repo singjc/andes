@@ -50,21 +50,20 @@ with a count in another row.
 | CI-diapasef | timsTOF diaPASEF | 4 | 55,182 | 55,901 | +1.3 % | alpha 0.005, FDP 0.460 % to 0.485 % |
 | CI-diapasef | timsTOF diaPASEF | 8 | 67,588 | 68,009 | +0.6 % | alpha 0.005, FDP 0.473 % to 0.463 % |
 
-Every count is precursors for each run, not a total. The four alpha rows were read back out of the
+Every count is precursors for each run, not a total. The seven alpha rows were read back out of the
 graders' own files to confirm them.
 
-Five data sets and four instrument classes move in the same direction. No count goes down. Two decoy
+Seven data sets and five instrument classes move in the same direction. No count goes down. Two decoy
 seeds agree on CI-exploris, two agree on D6, two agree on D1 and two agree on CI-astral. Three rows
 are upper bounds, because the arm with the flag sits at a higher entrapment proportion than its
-baseline: the two CI-diapasef rows named below, and the CI-astral second seed, where the proportion
-goes from 0.488 % to 0.502 %. The first CI-astral seed did not do that, so treat the Astral gain as
-about +1.8 % and not better.
+baseline: the CI-diapasef rows at one slice and at four slices, and the CI-astral second seed, where
+the proportion goes from 0.488 % to 0.502 %. The first CI-astral seed did not do that, so treat the
+Astral gain as about +1.8 % and not better.
 
-The SCIEX row is new and it is the strongest clean result after CI-exploris. It is a sixth data set
-and a fifth instrument class, a SCIEX TripleTOF 6600 read from mzML rather than from vendor files, and
-the flag gives +6.5 % there while the entrapment proportion **falls**, from 0.517 % to 0.444 %. It
-repeats at the other threshold: +6.9 % with the proportion falling from 1.015 % to 0.939 %. Both arms
-came from one binary.
+The SCIEX row is the strongest clean result after CI-exploris. That set is a SCIEX TripleTOF 6600 read
+from mzML rather than from vendor files, and the flag gives +6.5 % there while the entrapment
+proportion **falls**, from 0.517 % to 0.444 %. It repeats at the other threshold: +6.9 % with the
+proportion falling from 1.015 % to 0.939 %. Both arms came from one binary.
 
 ## The size depends on the instrument and on the slice count
 
