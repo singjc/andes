@@ -5,11 +5,13 @@
 > `pr-open-commands.md`. My recommendation is to **open the depth one and hold the keep one**, because
 > three arms in flight change the keep table.
 >
-> **Seven arms are running** and four gradings are chained behind them: the CI-astral keep pair at seed
-> 7 (63248350/63248351), the SCIEX keep pair (63248805/63248806), the D1 keep pair at seed 7
-> (63250444/63250445) and a SCIEX depth control (63263214) that makes the fifth vendor's depth read
-> single-binary. Gradings 63248352, 63248807, 63250446 and 63263253. The CI-diapasef keep replicate is
-> deliberately last, because it costs about 7.5 hours per arm for a +0.6 % effect.
+> **Seven arms finished and four gradings landed.** D1 at seed 7 gives **+1.2 %** at an unchanged
+> proportion; CI-astral at seed 7 gives **+1.9 %** but at a worse proportion, so an upper bound; SCIEX
+> gives **+6.5 %** for the keep at a **lower** proportion and **+13.2 %** for depth 300 at a worse one.
+> A single-binary depth control separated the flags from the binary, which alone is +16.0 % on that
+> set. **The last multi-seed gap is running**: CI-diapasef at seed 7, eight slices
+> (63319408/63319409, grading 63319410), about 7.5 hours per arm. It was deliberately left last
+> because the effect it tests is +0.6 %.
 >
 > **Read the corrections index** in `diapasef-contest-gap-20261227.md` before quoting anything from the
 > older sections. Twelve claims have been withdrawn, each left in place with the measurement that
