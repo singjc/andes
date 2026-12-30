@@ -237,6 +237,33 @@ schemes, different slice counts and different retrieval depths. The SCIEX gap lo
 gap plus a large retrieval hole, not like a different problem. That quarter has now resisted three
 flags on diaPASEF and appears at the same size on a vendor none of those flags touched.
 
+> **Correction, half an hour later and by my own follow-up.** I wrote above that the equal size means
+> "one problem rather than a per-instrument quirk". `scripts/sxfeat.sbatch` (job 63251162) tested that
+> and **refuted it**. Equal size, different population.
+>
+> | rank | CI-diapasef | SCIEX |
+> |---|---|---|
+> | 1 | `p2_lone_gap`, peak competition, 0.92 | **`xfer`, a transferred row, 2.06** |
+> | 2 | `p2_any6`, top-six coverage, 0.79 | `p2_ms1_iso`, MS1 isotopes found, 0.95 |
+> | 3 | `pep_len`, 0.71 | `p2_gap`, 0.69 |
+>
+> On SCIEX the far rows are **cross-run transferred identifications**: the accepted median of `xfer`
+> is 0 and the far median is 1, at 2.06 pooled sd, more than twice the strongest diaPASEF separator.
+> They carry one fewer MS1 isotope (3 against 4), a worse MS1 mass error and little cross-run
+> agreement (`xr_max` 1.1 against 4.8). Peak competition, which led on diaPASEF, does not reach the
+> top fourteen here, and peptide length does not either.
+>
+> The comparison is fair on the point that matters: `xfer` is present in both PIN files and splits
+> about evenly on diaPASEF (8.1 M zeros against 7.6 M ones), so its absence from the diaPASEF ranking
+> is a weak separation there, not a missing column. What stays unfair is the configuration: the SCIEX
+> arm is default depth and one slice against depth 300 and four slices, so vendor and settings both
+> differ and only a matched arm could split them.
+>
+> My prediction in the script header was the opposite of this, and said competition should separate at
+> least as strongly on a TripleTOF because it has no ion mobility. That was wrong. The two vendors
+> need different work: diaPASEF needs the peaks assigned to the right precursor, SCIEX needs its
+> transferred rows to carry real MS1 support.
+
 It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
 acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on
 that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses
