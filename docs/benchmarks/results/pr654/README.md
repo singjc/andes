@@ -291,12 +291,37 @@ That asymmetry makes a prediction, and the retrieval-depth flag is the thing tha
 fitted weights show the flag lifts the cross-run block from 2-4 % of the rescorer's weight to 12-27 %,
 so it makes the search lean harder on exactly the evidence that carries the higher error rate. If the
 flag also moves the accepted mix toward transfer, part of its gain is bought at a cost no q value
-reports. `scripts/xferdepth.sbatch` (job 63253327) reads a matched pair, the same CI-diapasef run with
-the flag off and at depth 300, to find out. The prediction is recorded in its header before the
-numbers land.
+reports.
 
-Limits on both: one run per set, and the lower entrapment estimate rather than the paired one the
-headline numbers use.
+`scripts/xferdepth.sbatch` (job 63253327) read the same split on the deeper configuration of the same
+CI-diapasef run. **My prediction was wrong, in the direction I had called better news and less
+likely.**
+
+| arm | accepted | transferred | transferred share | entrapment, found | entrapment, transferred | overall FDP |
+|---|---|---|---|---|---|---|
+| flag off, 1 slice | 28,235 | 9,040 | **32.0 %** | 0.427 % | 0.642 % | **0.496 %** |
+| depth 300, 4 slices | 58,715 | 4,877 | **8.3 %** | 0.431 % | 1.251 % | **0.499 %** |
+
+The deeper arm accepts **more than twice as many rows while transferring fewer of them**, in absolute
+count as well as share: 9,040 transferred rows become 4,877, and the transferred share falls 23.7
+points. Overall FDP does not move, 0.496 % against 0.499 %. So the deeper configuration does not
+harvest borrowed evidence. It **converts borrowed rows into rows each run finds for itself**, which is
+the better of the two outcomes for a flag that doubles identifications.
+
+It also refines what the weight shift meant. I wrote earlier that the depth flag "moves the rescorer
+onto cross-run evidence". That is true of the weights and false of the rows: the rescorer uses
+cross-run features harder **to rank**, while the rows it accepts are less borrowed than before. The
+entrapment share inside the transferred group rises, 0.642 % to 1.251 %, which fits the same story,
+because the easy transfers became direct identifications and a harder residue is what stays.
+
+**The honest limit, against my own script header.** I called this "a matched pair ... flag off against
+depth 300". It is not. The search logs give 100 candidates per spectrum against 300, and the deeper
+arm also runs 4 mobility slices against 1. Both settings changed, so the effect belongs to the
+configuration and not to depth alone. No CI-diapasef arm with 4 slices at default depth has a
+rescored table on disk, so this pair cannot separate them.
+
+Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
+the headline numbers use.
 
 It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
 acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on

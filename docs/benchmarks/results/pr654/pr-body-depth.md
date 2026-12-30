@@ -60,10 +60,26 @@ each feature group. Without the flag, the cross-run feature group holds 2 to 4 %
 the flag, the same group holds 12 to 27 %.
 
 A deeper pool gives the cross-run transfer step more candidates that agree with each other. The
-rescorer then uses that evidence. On a single-run set there is no other run, the cross-run group
-holds 0.0 % of the weight, and this flag gives less.
+rescorer then uses that evidence to rank the rows. On a single-run set there is no other run, the
+cross-run group holds 0.0 % of the weight, and this flag gives less.
 
-This is a measurement of the fitted model. It is not an explanation that we invented after the fact.
+The weights do not tell you which rows the flag accepts. We counted those rows also. On one diaPASEF
+run, the rows that came from cross-run transfer were 32.0 % of all accepted rows in the shallow arm.
+In the deeper arm they were 8.3 %. The count of transferred rows went down from 9,040 to 4,877, and
+the count of all accepted rows went up from 28,235 to 58,715. The false discovery proportion did not
+move: 0.496 % against 0.499 %.
+
+So the deeper pool does not add borrowed rows. Each run finds for itself what it had to borrow before.
+This is important, because transferred rows are less accurate than rows that a run finds for itself.
+In the same measurement they carried 1.8 to 2.9 times the entrapment rate. The deeper pool makes the
+result depend less on them.
+
+The two arms in that count differ in two settings, the retrieval depth and the number of mobility
+slices. We have no arm that changes only one of the two on this data. The row counts above are
+therefore a property of the deeper configuration, not of the depth parameter alone.
+
+This is a measurement of the fitted model and of the accepted rows. It is not an explanation that we
+invented after the fact.
 
 ## Cost
 
