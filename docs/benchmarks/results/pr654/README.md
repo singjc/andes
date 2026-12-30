@@ -460,6 +460,28 @@ is reliable, and where it is a last resort it is not.
 Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
 the headline numbers use.
 
+### What the far quarter needs next, and why I stopped measuring it
+
+The quarter of DIA-NN sequences that andes scores but leaves beyond q = 0.1 is the largest remaining
+gap: about 25 % on CI-diapasef at eight slices and 24.3 % on SCIEX. Four flags have failed to move it
+and the separating features differ by vendor, peak competition on diaPASEF and cross-run transfer on
+SCIEX.
+
+The next question is specific and I cannot answer it from the files on disk. `p2_lone_gap` sums, for
+each ion, the evidence that **another row claims that peak more strongly**, but the PIN does not record
+**which** row won. That identity decides whether there is a fix at all:
+
+| if the winner is usually | then |
+|---|---|
+| a decoy, or a target of a different peptide at a worse score | the ranking is wrong and the fix is in the scorer |
+| a target that is genuinely better supported | the peaks are honestly ambiguous and no reweighting recovers them |
+
+Answering it needs the search to emit the winning competitor for each lost peak, which is a change to
+`pass2.rs` and not a change any of these three branches makes. **I am not measuring a proxy for it.**
+This session already spent two scripts, `shareaud` and `shareauc`, on proxies for that same question,
+and both were uninformative by construction. The honest state is that the question is well posed, the
+instrument does not exist yet, and building it is a separate piece of work.
+
 ### What the grader's own files said about the keep table
 
 `scripts/keeptable.sbatch` (job 63260859) rebuilt the keep arms from every eval JSON under both roots,
