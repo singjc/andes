@@ -84,9 +84,10 @@ So this flag adds rows in about the proportion the run already had. It does not 
 cross-run transfer, and it does not move the result onto it. The false discovery proportion holds
 across all four arms, from 0.487 % to 0.499 %.
 
-This matters because transferred rows are less accurate than rows a run finds for itself. In the same
-measurement they carried 1.8 to 2.9 times the entrapment rate. This flag gives more rows at the mix
-the run already has. It does not make that mix better or worse.
+This matters because transferred rows can be less accurate than rows a run finds for itself. On this
+set they carried 2.9 times the entrapment rate, and on a SCIEX set 1.8 times, but on the sparse D6
+series they carried 0.8 times, so the penalty is not a general rule. This flag gives more rows at the
+mix the run already has. It does not make that mix better or worse.
 
 The mobility slice count does change the mix. At the same depth, one slice gives a transferred share
 of 32.0 % and four slices give 8.5 %. We did not find a simple rule beyond that pair. An eight-slice

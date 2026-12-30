@@ -370,6 +370,28 @@ keep numbers use, on one run rather than the set, so it does not overturn the gr
 eight-slice point was clean. It is recorded here because it points the same way as the weaker points
 of the keep's dose curve.
 
+### The fair vote is flat too, and D6 reverses the entrapment penalty
+
+`scripts/xfervote.sbatch` (job 63259628) read the fourth and last lever, `vnorm-ms8-v0` against
+`vnorm-ms8-v1` on D6 at eight slices, the set where the fair vote gives +2.8 %. D8a could not answer
+it, because D8a is one run and the cross-run block holds exactly 0.0 % of the weight there.
+
+The transferred share runs **43.7 % against 43.8 %, a change of +0.1 points**. Flat. **This is the
+first of my four predictions on this axis to hold.** The scorecard for the axis: slicing moves it,
+and depth, the keep and the fair vote do not.
+
+Two things in that run matter more than the lever.
+
+**The borrowed share is a property of the data, not a constant.** D6 sits at 43.7 % where CI-diapasef
+sits at 8 to 14 % and SCIEX at 25.5 %. D6 is the 0.75 to 15 ng load series, so the runs with least
+material borrow most, which is what you would expect and had not been measured.
+
+**D6 reverses the entrapment penalty.** Transferred rows there carry **0.464 %** against 0.582 % for
+rows found in the run, a ratio of **0.80x**, where SCIEX gave 1.84x and CI-diapasef 2.90x. So the
+penalty on transferred rows is **not universal**. On the set that borrows most, the borrowed rows are
+the safer ones. That is consistent with the residue reading: where transfer is doing routine work it
+is reliable, and where it is a last resort it is not.
+
 Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
 the headline numbers use.
 

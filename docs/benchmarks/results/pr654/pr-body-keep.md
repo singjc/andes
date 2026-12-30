@@ -27,6 +27,10 @@ Each pair of arms uses the same machine, the same resources and the same paramet
 precursor count at a matched paired entrapment false discovery proportion. We do not report counts at
 a nominal 1 % q value.
 
+Read each row against itself. The two arms in a row share a threshold, but the rows do not all share
+one threshold: some use alpha 0.005 and some use alpha 0.01. Compare the two arms inside a row. Do
+not compare a count in one row with a count in another row.
+
 | Data | Instrument | Slices | Baseline | With the flag | Change |
 |---|---|---|---|---|---|
 | CI-exploris, seed 42 | Orbitrap Exploris | n/a | 48,305 | 54,937 | +13.7 % |
@@ -66,11 +70,13 @@ and +0.5 % on D8a. The properties of each data set are at least as important as 
 ## Where the extra rows come from
 
 A search can accept a row because the run itself scored it, or because the cross-run step moved an
-identification from another run onto it. The second kind is less accurate. In one measurement on two
-vendors, the transferred rows carried 1.8 to 2.9 times the entrapment rate of the rows a run found
-for itself. A flag that gives more rows must therefore say which kind it gives.
+identification from another run onto it. On two sets the second kind is less accurate: the transferred
+rows carried 1.8 and 2.9 times the entrapment rate of the rows a run found for itself. On a third set,
+the sparse D6 load series, they were a little more accurate, at 0.8 times. The penalty is therefore
+real on some data and absent on other data. A flag that gives more rows must still say which kind it
+gives.
 
-This flag gives the first kind. We read three matched pairs on the same diaPASEF run, all at depth
+This flag does not change the mix. We read three matched pairs on the same diaPASEF run, all at depth
 300, at one, four and eight slices:
 
 | Slices | Transferred share, flag off | Flag on | Change |
@@ -80,6 +86,9 @@ This flag gives the first kind. We read three matched pairs on the same diaPASEF
 | 8 | 13.8 % | 14.0 % | +0.2 points |
 
 The share does not move. The flag does not lean on cross-run transfer for its gain.
+
+The share itself depends on the data. It is 8 % to 14 % on this diaPASEF set, 25 % on a SCIEX set and
+44 % on the sparse D6 series. A run with little material borrows more.
 
 The same measurement gives a figure that goes the other way, and we report it here. The entrapment
 share of that one run went up a little with the flag at four and eight slices, from 0.499 % to 0.534 %
