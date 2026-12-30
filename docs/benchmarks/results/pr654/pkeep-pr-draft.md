@@ -307,6 +307,14 @@ Two independent flags both decay as slicing rises, which means **neither should 
 slice count beside it**, and a reader comparing them against a well-sliced baseline will see less than
 these tables promise.
 
+**This decay does not touch the Orbitrap rows, and saying so is part of reporting it honestly.**
+Mobility slices exist only on diaPASEF data, so there is no slice count to raise on CI-exploris or
+CI-astral, and the +13.7 % and +1.8 % there are unaffected by any of this. What the curve does say is
+that the diaPASEF rows of the table above, every one of which was measured at one or four slices,
+overstate what the flag gives on a diaPASEF run that is sliced properly. The case for the keep now
+rests on the Orbitrap sets, where it is strongest and where the cost is a per-run search phase rather
+than a long cross-run phase.
+
 I wrote "four slices" for the +4.1 % when first recording this, which was wrong: the arms are
 `pkeep-ms1-q1-k300` and `retr-ms1-k300`, one slice each. Corrected the same hour.
 
