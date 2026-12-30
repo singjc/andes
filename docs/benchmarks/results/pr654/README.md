@@ -215,6 +215,7 @@ header. The ones that examine the gap rather than run an arm:
 | `windensity.sbatch` | do wide windows hold more precursors | no, correlation -0.07; v1 had a sign error that read +0.86 |
 | `sxsplit.sbatch` | the same three-way split on SCIEX | 25.7 % is never scored, 5.2 times diaPASEF's; the far shares look equal only at mismatched slice counts, see `sxsplit2.sbatch` |
 | `sxsplit2.sbatch` | the same split on the arms that were supposed to move it, one change at a time | depth empties the never-scored column, 26.0 % to 11.5 %, and the keep leaves it identical to the decimal |
+| `figcheck.sh` | does every figure in a PR body trace to a file here | yes now, 45 of 45 and 44 of 44, after one real miss was fixed and two false-alarm modes were handled |
 | `sxfeat.sbatch` | is the matching far share one population or two | **two**: `xfer` leads on SCIEX at 2.06 sd where peak competition leads on diaPASEF, refuting my one-problem reading |
 | `xferfdp.sbatch` | do accepted transferred rows carry more entrapment | yes, 1.8x on SCIEX and 2.9x on diaPASEF, with overall FDP still at half of nominal |
 | `xferdepth.sbatch` | does depth buy its rows from transfer | refuted its own prediction, then proved to confound depth with slice count |
