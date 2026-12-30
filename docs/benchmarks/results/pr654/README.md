@@ -421,6 +421,20 @@ measure throughout, and each sits between its own arm's counts at alpha 0.005 an
 `main-ms8` 18,024 to 20,755 around 18,676, `retr-ms8-k300` 18,779 to 21,545 around 20,628. That body
 now states its measure in one line and needed no other change. It is the one I would open first.
 
+**The fair vote's dose curve reproduces exactly**, which is the strongest confirmation of the three.
+Straight from the grader at alpha 0.005 on D8a:
+
+| slices | fair vote off | on | change | FDP off to on |
+|---|---|---|---|---|
+| 4 | 52,921 | 56,785 | **+7.3 %** | 0.00488 to 0.00528, **worse** |
+| 8 | 66,681 | 69,152 | **+3.7 %** | 0.00439 to 0.00424, better |
+| 14 | 73,204 | 75,366 | **+3.0 %** | 0.00529 to 0.00444, better |
+
+Those are the published figures to the decimal, and the FDP column confirms the caveat published with
+them: the four-slice point is an upper bound because its proportion rises, and the eight- and
+fourteen-slice points fall. The shape also survives the threshold: at alpha 0.01 the curve reads
++6.6 %, +3.7 % and +2.8 %, so the dose effect is not an artefact of where the cut sits.
+
 It also says where each lever should pay. SCIEX has 25.7 % of headroom in the column the depth flag
 acts on, five times what CI-diapasef has left at eight slices, and no depth arm has ever been run on
 that vendor. One is running now by accident: the keep-off arm of the SCIEX pair (job 63248805) uses
