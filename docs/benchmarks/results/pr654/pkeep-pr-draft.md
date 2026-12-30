@@ -162,7 +162,7 @@ parameters.
 | D6, default decoy seed | diaPASEF, sparse | 20,628 | 22,051 | +6.9 % |
 | D6, decoy seed 7 | diaPASEF, sparse | 20,103 | 21,844 | +8.7 % |
 | **CI-astral, depth 300** | **Orbitrap Astral** | **205,815** | **209,428** | **+1.8 %** |
-| **CI-diapasef, depth 300** | **diaPASEF, 6 runs** | **33,802** | **35,194** | **+4.1 %** |
+| **CI-diapasef, depth 300, one slice** | **diaPASEF, 6 runs** | **33,802** | **35,194** | **+4.1 %** |
 | CI-diapasef, depth 300, **eight slices** | diaPASEF, 6 runs | 67,588 | 68,009 | **+0.6 %** |
 | D1, eight slices | diaPASEF | 72,932 | 73,927 | +1.4 % |
 | D8a | diaPASEF, dense | 75,947 | 76,356 | +0.5 % |
@@ -183,7 +183,7 @@ space (54,937 against 53,520 at one decoy seed, 52,540 against 53,520 at the oth
 Two decoy seeds on D6 and two on CI-exploris agree on the direction and the order of size, so the
 gain is not an artefact of one seed. Five datasets and four instrument classes all move the same
 way, and none moves backward. What they do not agree on is the size, and the slice count is one
-reason: on CI-diapasef the same flag gives +4.1 % at four slices and +0.6 % at eight, measured below.
+reason: on CI-diapasef the same flag gives +4.1 % at one slice and +0.6 % at eight, measured below.
 
 On CI-diapasef the two arms do not sit at exactly the same FDP (0.88 % against 0.78 %, both under the
 bound). At a nominal 1 % q, where their FDPs are within 0.02 points, that set reads +2.9 %, so take
@@ -283,14 +283,17 @@ Job 63109942 graded the same pair. Six runs, one binary, matched paired entrapme
 The FDP is lower in both arms with the keep on, so the direction is right, but **+0.6 % for +8.5 % of
 wall time is a bad trade** and should be stated as one.
 
-The number also undercuts the +4.1 % in the table above, which is the same set at **four** slices.
-At eight slices the same flag on the same data is worth +0.6 %. So the CI-diapasef row has to be read
-as a four-slice result, and the honest summary of this flag on that set is:
+The number also undercuts the +4.1 % in the table above, which is the same set at **one** slice.
+At eight slices the same flag on the same data is worth +0.6 %. So that row has to be read as a
+one-slice result, and the honest summary of this flag on that set is:
 
 | slices | keep gain at alpha 0.005 |
 |---|---|
-| 4 | +4.1 % |
+| 1 | +4.1 % (2.9 % at nominal q) |
 | 8 | **+0.6 %** |
+
+A four-slice arm pair exists on disk (`pkeep-ms4-q1-k300` against `retr-ms4-k300`) but is not graded
+in this root, so the middle of that curve is unmeasured.
 
 That is the same shape the fair vote shows, where the gain falls from 7.3 % at four slices to 3.0 % at
 fourteen, and it has the same explanation. The keep rescues rows that the per-scan cut discards, and
@@ -298,6 +301,9 @@ a thinner slice puts fewer candidates in front of that cut, so there is less for
 Two independent flags both decay as slicing rises, which means **neither should be quoted without the
 slice count beside it**, and a reader comparing them against a well-sliced baseline will see less than
 these tables promise.
+
+I wrote "four slices" for the +4.1 % when first recording this, which was wrong: the arms are
+`pkeep-ms1-q1-k300` and `retr-ms1-k300`, one slice each. Corrected the same hour.
 
 The rule pays where rows are lost at the per-scan cut, and it does nothing where they are lost at
 the vote that nominates the candidates. It does not replace retrieval depth: on D8a at depth 100 it
