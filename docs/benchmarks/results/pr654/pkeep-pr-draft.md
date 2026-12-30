@@ -362,6 +362,14 @@ and timsTOF diaPASEF at two loads), two decoy seeds on two of them, paired entra
 arm, runtime and memory on every arm, row-level checks of what the flag writes and where its gains
 come from, and one refuted alternative, a bigger per-scan cut.
 
+**A third seed replicate is running.** CI-astral carried one decoy seed, and its two arms came from
+**different binaries** (`06bf126f` for the baseline, `28e7ff37` for the keep), so its +1.8 % is a
+cross-binary comparison like the old D6 rows were. Jobs 63248350 and 63248351 repeat CI-astral at
+seed 7 with **both arms from one binary** (slot `kod2`, `760c3fc602fbb1dcebea42a1f620addb74501944`),
+one slice, depth 300. Grading is chained as 63248352. CI-astral is the arm that matters most now,
+because the slice-count decay moved the case for this flag onto the Orbitrap sets, and Exploris is
+the only Orbitrap set with two seeds.
+
 Not covered: no set outside this harness, no replicate seed on the three sets measured once, and no
 SCIEX data. The flag stays hidden and off for those reasons.
 
