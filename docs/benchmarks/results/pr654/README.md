@@ -189,3 +189,25 @@ header. The ones that examine the gap rather than run an arm:
 
 The answer `shareaud` and `shareauc` were reaching for was already on disk in `*.percolator.weights.txt`, the
 rescorer's own fitted weights. Look for a model's own output before measuring a proxy for it.
+
+### Where the three levers stand
+
+Read the drafts for the arms and the job identifiers. The short version, all at matched paired
+entrapment FDP unless a row says otherwise:
+
+| lever | best case | worst case | cost |
+|---|---|---|---|
+| retrieval depth 300 | +27.0 % on D8a at one slice | -0.6 % on CI-exploris | about +50 % total wall, +48 to +84 % on the search phase, up to 1.8x memory |
+| peptide keep | +13.7 % on CI-exploris, two seeds | +0.5 % on D8a and +0.6 % on CI-diapasef, both at eight slices | +8.5 % total wall, +11 to +32 % on the search phase |
+| length-fair vote | +7.3 % at four slices on D8a | +3.0 % at fourteen slices | +5 to +13 % wall, +3 to +5 % memory |
+
+Two of the three decay as the mobility slice count rises, measured rather than assumed: the keep goes
+4.1 to 1.3 to 0.6 % on CI-diapasef at 1, 4 and 8 slices, and the fair vote 7.3 to 3.7 to 3.0 % on D8a
+at 4, 8 and 14. Both act on cuts that bind less often when a slice holds fewer candidates. **A
+diaPASEF number from any of these flags cannot be read without its slice count.** The depth flag is
+the one that does not decay, and the rescorer's fitted weights say why: it moves the cross-run feature
+block from 2 to 4 % of the weight up to 12 to 27 %.
+
+The remaining gap on CI-diapasef after eight slices is 64.5 % accepted, 4.9 % never scored, about 5 %
+within reach of better ranking, and about 25 % holding a row beyond q = 0.1. That last quarter has no
+accepted row in any of the six runs, so neither cross-run transfer nor a deeper pool reaches it.
