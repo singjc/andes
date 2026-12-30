@@ -315,6 +315,14 @@ overstate what the flag gives on a diaPASEF run that is sliced properly. The cas
 rests on the Orbitrap sets, where it is strongest and where the cost is a per-run search phase rather
 than a long cross-run phase.
 
+**The slice count is not the whole story, and the table says so.** Read the rows that already sit at
+eight slices: D6 gives +5.5 % on the clean single-binary pair, D1 gives +1.4 %, D8a +0.5 % and
+CI-diapasef +0.6 %. At one fixed slice count the flag still ranges from half a point to five and a
+half, so set properties matter at least as much as slicing, and the dose curve above is measured on
+CI-diapasef alone. What the two findings share is only this: a diaPASEF number quoted without its
+slice count cannot be interpreted, and D6 is the one diaPASEF set where the flag holds up with slicing
+in use.
+
 I wrote "four slices" for the +4.1 % when first recording this, which was wrong: the arms are
 `pkeep-ms1-q1-k300` and `retr-ms1-k300`, one slice each. Corrected the same hour.
 
