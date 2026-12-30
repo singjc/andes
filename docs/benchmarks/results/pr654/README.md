@@ -97,6 +97,10 @@ OpenDIA runs several runs in parallel within `-memory_limit 400`. Its D1 arm pea
 
 1. **FDP control:** all three tools stay at or under 1.22% measured precursor FDP on every set. andes and OpenDIA are
    close to the nominal 1%; DIA-NN is conservative (0.15-0.45%) except on D8a (0.87%).
+   That sentence covers the three baseline tools only. The flag arms added since then push a little
+   higher, and the bound over **all 312 arm readings in the graders' files** is **1.239 % at alpha 0.01**
+   (`retr-ms1-k300`, followed by OpenDIA at 1.124 % and `main-ms8` at 1.092 %) and **0.635 % at alpha
+   0.005** (OpenDIA). So no arm in this benchmark, baseline or flag, exceeds 1.24 %.
 2. **andes is weak on timsTOF:** about 30-43% of DIA-NN's precursors on D1, D8a and CI-diapasef, and 54% on D6.
    On D8a the finalize log reports a learned classifier below its quality gate (held-out AUC 0.51). Outside
    timsTOF, andes is also at 47% of DIA-NN on PXD002952 read from mzML.

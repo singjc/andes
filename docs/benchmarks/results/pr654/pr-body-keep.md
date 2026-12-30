@@ -50,8 +50,9 @@ with a count in another row.
 Every count is precursors for each run, not a total. The four alpha rows were read back out of the
 graders' own files to confirm them.
 
-Five data sets and four instrument classes move in the same direction. No set moves backward. Two
-decoy seeds agree on CI-exploris and two agree on D6.
+Five data sets and four instrument classes move in the same direction. No count goes down. Two decoy
+seeds agree on CI-exploris and two agree on D6. Two rows are upper bounds, because the arm with the
+flag sits at a higher entrapment proportion than its baseline. The section below names them.
 
 ## The size depends on the instrument and on the slice count
 
