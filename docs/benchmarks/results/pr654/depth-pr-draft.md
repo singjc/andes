@@ -84,6 +84,31 @@ CI-exploris -0.6 %, CI-astral +0.3 %, D6 at one slice -1.8 %. That is why the fl
 Depth 300 costs about 1.5 times the wall time and, at eight slices on a 400 ng run, about 1.8 times
 the memory. The memory follows the pool, so the cost is the price of the extra candidates.
 
+### The search phase alone, across every set with logs on disk
+
+The table above is whole-pipeline wall time, which is what a user feels. The per-run **search phase**
+costs more than that, because the cross-run phase after it does not change with the depth. Mean
+per-run search time read from the stored logs, at no extra compute:
+
+| set | depth 100 | depth 300 | change |
+|---|---|---|---|
+| CI-exploris | 174 s | 320 s | **+83.9 %** |
+| CI-astral | 505 s | 829 s | **+64.2 %** |
+| D1 | 915 s | 1,467 s | **+60.3 %** |
+| CI-diapasef | 1,004 s | 1,524 s | **+51.8 %** |
+| D6 | 95 s | 145 s | **+52.6 %** |
+| D8a | 850 s | 1,260 s | **+48.2 %** |
+| D6, eight slices | 164 s | 265 s | **+61.6 %** |
+| D8a, eight slices | 1,761 s | 2,947 s | **+67.3 %** |
+
+So the search phase costs **+48 to +84 %** while whole-pipeline wall costs about +50 %. Quote the
+second to a user and the first to anyone profiling the search. The spread between sets is real and
+follows how much of each run's time is spent retrieving rather than scoring.
+
+One free control sits in the same logs: the arm that carries the flag's code but leaves it unset
+(`retr-ms1` on CI-diapasef) takes 1,002 s per run against the baseline's 1,004 s. The branch costs
+nothing when the flag is not given, which is the claim a hidden flag has to meet.
+
 ## The flag has no default on purpose
 
 The right depth depends on the sample load and on the instrument, which is a property of the user's
