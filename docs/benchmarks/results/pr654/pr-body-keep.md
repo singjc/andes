@@ -63,6 +63,30 @@ does not change them.
 The slice count is not the only cause. At eight slices the flag still gives +5.5 % on D6, +1.4 % on D1
 and +0.5 % on D8a. The properties of each data set are at least as important as the slice count.
 
+## Where the extra rows come from
+
+A search can accept a row because the run itself scored it, or because the cross-run step moved an
+identification from another run onto it. The second kind is less accurate. In one measurement on two
+vendors, the transferred rows carried 1.8 to 2.9 times the entrapment rate of the rows a run found
+for itself. A flag that gives more rows must therefore say which kind it gives.
+
+This flag gives the first kind. We read three matched pairs on the same diaPASEF run, all at depth
+300, at one, four and eight slices:
+
+| Slices | Transferred share, flag off | Flag on | Change |
+|---|---|---|---|
+| 1 | 27.1 % | 26.9 % | -0.2 points |
+| 4 | 8.3 % | 8.7 % | +0.4 points |
+| 8 | 13.8 % | 14.0 % | +0.2 points |
+
+The share does not move. The flag does not lean on cross-run transfer for its gain.
+
+The same measurement gives a figure that goes the other way, and we report it here. The entrapment
+share of that one run went up a little with the flag at four and eight slices, from 0.499 % to 0.534 %
+and from 0.443 % to 0.472 %. That figure is a lower estimate on a single run. The paired entrapment
+proportion for the full set, which is the number in the tables above, stayed clean at eight slices. A
+maintainer must use the paired number for a decision and must know that this other number exists.
+
 ## Cost
 
 | Quantity | Measurement |

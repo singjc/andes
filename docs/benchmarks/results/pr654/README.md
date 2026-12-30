@@ -339,6 +339,37 @@ arm also runs 4 mobility slices against 1. Both settings changed.
 > slices (1.25-1.27 %) as at 1 slice (0.51-0.64 %), which fits slicing converting the easy transfers
 > into direct identifications and leaving a harder, dirtier residue behind.
 
+### The keep does not touch this axis, and the slice curve is not monotone
+
+`scripts/xferkeep.sbatch` (job 63257801) read three matched keep pairs on the same run, all at depth
+300, at 1, 4 and 8 slices. Join coverage 100 % on all six arms.
+
+| slices | transferred share, keep off | keep on | change |
+|---|---|---|---|
+| 1 | 27.1 % | 26.9 % | **-0.2 points** |
+| 4 | 8.3 % | 8.7 % | **+0.4 points** |
+| 8 | 13.8 % | 14.0 % | **+0.2 points** |
+
+**The keep is flat here**, and that is the useful answer. Its identification gain is not bought from
+the rows that carry 1.8 to 2.9 times the entrapment rate; the keep earns its own rows. My prediction
+was half right and I will score it honestly: I said a small fall at every slice count, and the
+magnitude call held while the **direction was wrong at two of the three**. The result is best read as
+no effect rather than as a small rise.
+
+**The 8-slice row also breaks the clean story I published one section earlier.** The transferred share
+runs 27.1 % at one slice, 8.3 % at four, and back up to 13.8 % at eight, so "more slices means less
+borrowing" is wrong as a general claim. The honest limit is that the eight-slice pair comes from a
+different output root and a different day, and the search logs record no commit, so I cannot confirm
+it shares a binary with the one- and four-slice arms. What is safe to say is the matched
+within-root comparison: at fixed depth, one slice borrows far more than four.
+
+One more thing the table shows, and it belongs to the keep rather than to transfer: the lower
+entrapment estimate on this single run rises slightly with the keep at 4 and 8 slices, 0.499 % to
+0.534 % and 0.443 % to 0.472 %. That is a different measure from the graded paired FDP the headline
+keep numbers use, on one run rather than the set, so it does not overturn the graded reading where the
+eight-slice point was clean. It is recorded here because it points the same way as the weaker points
+of the keep's dose curve.
+
 Limits on both scripts: one run per set, and the lower entrapment estimate rather than the paired one
 the headline numbers use.
 

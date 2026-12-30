@@ -75,16 +75,20 @@ cross-run transfer was this:
 
 The slice count controls the borrowing. The depth does not. At four slices, depth 300 adds 7,854
 accepted rows and the transferred share stays level, 8.5 % against 8.3 %. At one slice it adds a
-little, but the count of transferred rows goes up, from 9,040 to 9,342, not down. The slice count
-halves that count, from 9,040 to 4,335 at the same depth.
+little, but the count of transferred rows goes up, from 9,040 to 9,342, not down.
 
 So this flag adds rows in about the proportion the run already had. It does not move the result off
 cross-run transfer, and it does not move the result onto it. The false discovery proportion holds
 across all four arms, from 0.487 % to 0.499 %.
 
 This matters because transferred rows are less accurate than rows a run finds for itself. In the same
-measurement they carried 1.8 to 2.9 times the entrapment rate. A reader who wants fewer borrowed rows
-must use the mobility slice count for that. This flag gives more rows at the mix the run already has.
+measurement they carried 1.8 to 2.9 times the entrapment rate. This flag gives more rows at the mix
+the run already has. It does not make that mix better or worse.
+
+The mobility slice count does change the mix. At the same depth, one slice gives a transferred share
+of 32.0 % and four slices give 8.5 %. We did not find a simple rule beyond that pair. An eight-slice
+arm gives 13.8 %, which is more than the four-slice arm, and that arm comes from a different output
+directory on a different day, so we cannot put the three points on one curve.
 
 The depths above come from each arm's own search log, which prints the candidates per spectrum.
 
