@@ -14,10 +14,13 @@
 > because the effect it tests is +0.6 %.
 >
 > **Read the corrections index** in `diapasef-contest-gap-20261227.md` before quoting anything from the
-> older sections. Twelve claims have been withdrawn, each left in place with the measurement that
-> refuted it beside it. Four more were corrected today in this file: the depth flag's slice decay, the
-> causal reading of the cross-run weight shift, the FDP cap, and "no set moves backward" in the keep
-> body.
+> older sections. Twelve claims have been withdrawn there, each left in place with the measurement that
+> refuted it beside it. **Eight more were corrected today in this file:** the depth flag's slice decay,
+> the causal reading of the cross-run weight shift, the FDP cap, "no set moves backward" in the keep
+> body, the mechanism read from a joint arm that changed three things at once, the "depth 300" label on
+> a comparison column whose arm runs at the default depth, the per-run and pooled denominators set side
+> by side in that same table, and **the equal far quarter, withdrawn outright** because it compared one
+> slice against eight.
 
 andes PR 654 head 43f29f52 (binary sha256 5fd808c719361edc...), DIA-NN 2.7.0 Academia, OpenDIA 0.1.0-alpha.3.
 14 datasets: the OpenDIA benchmark sets D1-D7 and D8a, the OpenDIA CI sets (diaPASEF, Exploris, Astral) and three
@@ -209,7 +212,7 @@ header. The ones that examine the gap rather than run an arm:
 | `shareaud.sbatch` | does the competition penalty separate targets from decoys | **broken**: a median over 7.9 M target rows reads 0.00 for every feature, `p2_llr` included |
 | `shareauc.sbatch` | the same by ROC area | 0.499 to 0.504 for everything, which is dilution arithmetic at 0.6 % positives, not information |
 | `windensity.sbatch` | do wide windows hold more precursors | no, correlation -0.07; v1 had a sign error that read +0.86 |
-| `sxsplit.sbatch` | the same three-way split on SCIEX | the far share matches diaPASEF at 24.3 %, and 25.7 % is never scored, 5.2 times diaPASEF's |
+| `sxsplit.sbatch` | the same three-way split on SCIEX | 25.7 % is never scored, 5.2 times diaPASEF's; the far shares look equal only at mismatched slice counts, see `sxsplit2.sbatch` |
 | `sxsplit2.sbatch` | the same split on the arms that were supposed to move it, one change at a time | depth empties the never-scored column, 26.0 % to 11.5 %, and the keep leaves it identical to the decimal |
 | `sxfeat.sbatch` | is the matching far share one population or two | **two**: `xfer` leads on SCIEX at 2.06 sd where peak competition leads on diaPASEF, refuting my one-problem reading |
 | `xferfdp.sbatch` | do accepted transferred rows carry more entrapment | yes, 1.8x on SCIEX and 2.9x on diaPASEF, with overall FDP still at half of nominal |
@@ -252,9 +255,10 @@ without its slice count.**
 > cross-run evidence when depth rises, so the weight shift is about how rows are ranked and not about
 > where they come from. The slice count is what moves that, by -23.5 points against depth's -0.2.
 
-The remaining gap on CI-diapasef after eight slices is 64.5 % accepted, 4.9 % never scored, about 5 %
-within reach of better ranking, and about 25 % holding a row beyond q = 0.1. That last quarter has no
-accepted row in any of the six runs, so neither cross-run transfer nor a deeper pool reaches it.
+The remaining gap on CI-diapasef after eight slices at the default depth is 64.5 % accepted, 4.9 % never
+scored, about 5 % within reach of better ranking, and about 25 % holding a row beyond q = 0.1. That last
+quarter has no accepted row in any of the six runs, so neither cross-run transfer nor a deeper pool
+reaches it.
 
 ### The same decomposition on SCIEX, and a quarter that does not move
 
@@ -417,8 +421,8 @@ dataset is not a general claim. **The signature repeats:**
 Never scored falls 10.8 points against the 5 predicted, and it is again the only column that falls. The
 accepted column takes 6.6 of those points and the scored-but-rejected columns take the other 4.2, which
 is the shape a retrieval flag should give. The starting figure behaves too: 16.7 % at one slice and
-depth 100 against 4.9 % at eight slices and depth 300, so the column is largest exactly where the flag
-pays most.
+depth 100 against 4.9 % at eight slices and the default depth, so the column is largest exactly where
+the flag pays most.
 
 The same pair carries a figure that belongs to neither flag. At one slice **49.2 % of what DIA-NN
 accepts is scored by andes and ranked far from the cut**, which depth moves to 52.0 %. The far quarter
@@ -582,9 +586,11 @@ the headline numbers use.
 ### What the far quarter needs next, and why I stopped measuring it
 
 The quarter of DIA-NN sequences that andes scores but leaves beyond q = 0.1 is the largest remaining
-gap: about 25 % on CI-diapasef at eight slices and 24.3 % on SCIEX. Four flags have failed to move it
-and the separating features differ by vendor, peak competition on diaPASEF and cross-run transfer on
-SCIEX.
+gap on a well-sliced diaPASEF run, about 25 % to 29.8 % at eight slices, and it is the largest column
+left on SCIEX after both flags at 21.9 %. Read at a matched one slice the two vendors are not alike at
+all, 49.2 % on diaPASEF against 24.3 % on SCIEX, so the sizes converge only after slicing. Four flags
+have failed to move it and the separating features differ by vendor, peak competition on diaPASEF and
+cross-run transfer on SCIEX.
 
 The next question is specific and I cannot answer it from the files on disk. `p2_lone_gap` sums, for
 each ion, the evidence that **another row claims that peak more strongly**, but the PIN does not record
