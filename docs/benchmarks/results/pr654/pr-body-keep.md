@@ -96,8 +96,11 @@ directory sizes are lower bounds:
 | CI-astral | 16.5 million | 56.4 million | 14.1 GB to 48.4 GB | 98.3 GB to 160.4 GB |
 
 The change writes the best row of every peptidoform, so the PIN grows with the number of peptidoforms
-that have a row. This is the largest practical cost of the change. On the deeper pool the CI-astral
-run directory reached 375 GB against 237 GB.
+that have a row. This is the largest practical cost of the change. On PXD002952 the PIN accounts for
+almost all of it: of 28.1 GB more on disk, 24.6 GB is the PIN, which this benchmark writes twice (with
+`--output-pin` and inside `--quant-dir`), and 3.4 GB is the Percolator PSM tables. The quantification
+files do not grow. A search that does not need the PIN can set the existing `--keep-pin false`. On the
+deeper pool the CI-astral run directory reached 375 GB against 237 GB.
 
 ## Why there is no parameter
 
