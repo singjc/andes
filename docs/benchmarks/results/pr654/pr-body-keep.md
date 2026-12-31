@@ -84,11 +84,20 @@ transferred share moved by -0.2, +0.4 and +0.2 points.
 |---|---|
 | Total wall time | CI-exploris 131.0 min against 130.5; D8a 46.7 min against 43.9 |
 | Memory | CI-exploris 52.3 GB against 54.1; D8a 96.6 GB on both |
-| Output size | pending: the five arms above record it |
+| Output size | PIN 3.4 to 4.6 times longer; whole run directory 1.6 to 1.9 times larger (interim, see below) |
 
-On the deeper pool the PIN got 1.8 to 9.7 times longer, and the CI-astral arm used 375 GB on disk
-against 237 GB. The change writes the best row of every peptidoform, so the PIN grows with the
-number of peptidoforms that have a row. The default-depth arms measure what a `main` user pays.
+PIN rows and disk use for the same one-binary pairs, read while the cross-run step still ran, so the
+directory sizes are lower bounds:
+
+| Data | PIN rows, `main` behaviour | This change | PIN size | Run directory |
+|---|---|---|---|---|
+| PXD002952 | 4.2 million | 18.8 million | 3.6 GB to 15.9 GB | 29.8 GB to 58.0 GB |
+| CI-exploris | 3.0 million | 13.6 million | 2.6 GB to 11.8 GB | 23.8 GB to 44.9 GB |
+| CI-astral | 16.5 million | 56.4 million | 14.1 GB to 48.4 GB | 98.3 GB to 160.4 GB |
+
+The change writes the best row of every peptidoform, so the PIN grows with the number of peptidoforms
+that have a row. This is the largest practical cost of the change. On the deeper pool the CI-astral
+run directory reached 375 GB against 237 GB.
 
 ## Why there is no parameter
 
@@ -100,7 +109,8 @@ is a parameter that nobody needs to set. So the change is the behaviour.
 
 Most rows have one decoy seed at `main`'s depth. The second seeds were run on the deeper pool. Three
 rows on the deeper pool are upper bounds, because the arm with the change sits at a higher entrapment
-proportion than its baseline. The output size at `main`'s depth is not measured yet.
+proportion than its baseline. The run directory sizes above are lower bounds read before the runs
+ended.
 
 ## Credit
 
