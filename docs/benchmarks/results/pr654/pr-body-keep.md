@@ -8,7 +8,8 @@ Branch: `exp/dia-peptide-keep-main` (`59c26683`). It merges into `main` at `f196
 conflicts.
 
 **Status: draft. Every row of the main table has landed. Not opened: it waits for the maintainers'
-approval.**
+approval, and for one check: if the diaPASEF slice default moves to 14 (`pr-body-slices.md`), this
+change must not lose at 14 slices. Arms 63635067, 63635069 and 63635071 measure that.**
 
 ---
 

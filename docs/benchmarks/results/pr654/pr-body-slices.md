@@ -6,7 +6,8 @@ in the README of this directory. Written in ASD-STE100.
 Branch: `exp/dia-slices-default` (`c50b232c`), off `main`.
 
 **Status: draft. One arm (20 slices on CI-diapasef, job 63609288) can change the count from 14 to 20.
-Not opened: it waits for that arm and for the maintainers' approval.**
+Not opened: it waits for that arm, for the check that the peptidoform keep (`pr-body-keep.md`) does
+not lose at 14 slices (arms 63635067, 63635069, 63635071), and for the maintainers' approval.**
 
 ---
 
