@@ -11,7 +11,7 @@
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
-> | mobility slices default 1 -> 8 (diaPASEF only) | D6 landed: **+71.6 %** at 8 slices, **+94.6 %** at 14, matched FDP; D1: **+144 %** at 8, **+186 %** at 14, alpha 0.005 at equal FDP; CI-diapasef pending | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
+> | mobility slices default 1 -> 14 (diaPASEF only) | **yes on all three sets**, each step matched at the previous arm's FDP: 1 -> 8 is +52 to +144 %, 8 -> 14 is +12 to +18 %; 20 still pending on CI-diapasef | branch `exp/dia-slices-default`, default 14; ships if the PR is approved |
 >
 > **Slicing default, predictions written 2026-12-31 05:32 UTC, before any result.** This is the largest
 > lever measured (1.9 to 2.4x precursors in the 2026-12-10 sweep below) and it already exists behind
@@ -84,6 +84,35 @@
 > counts). Predictions, written before it runs: 14 beats 8 on CI-diapasef; 20 adds 0 to +8 % over 14;
 > 20 peaks between 230 and 320 GB (14 is at 215 GB while still running). The decision rule extends
 > to 20 unchanged: the largest count that finishes and wins on all three sets, with its memory reported.
+>
+> **CI-diapasef result, 11:48 UTC** (`r96/eval-sl/slice-CI-diapasef.json`, grader 63563527):
+>
+> | slices | N at alpha 0.005 (FDP) | N at alpha 0.01 (FDP) | wall min | peak GB |
+> |---|---|---|---|---|
+> | 1 (`main`) | 26,698 (0.503 %) | 28,924 (1.036 %) | 308.4 | 87.2 |
+> | 8 | 63,490 (0.449 %) | 66,787 (0.913 %) | 314.1 | 110.2 |
+> | 14 | 74,293 (0.464 %) | 78,082 (0.962 %) | 377.9 | 129.2 |
+>
+> **Every step matched to the step before it**, at that arm's own paired FDP (`curve` and `at_fdp`
+> from `scripts/nfread.py`), on all three sets:
+>
+> | step | D6 | D1 | CI-diapasef |
+> |---|---|---|---|
+> | 1 -> 8 | +71.6 % at 0.980 %; +51.8 % at 0.446 % | +144.0 % at 0.485 % | +139.2 % at 0.503 % |
+> | 8 -> 14 | +12.2 % at 0.556 % | +17.5 % at 0.484 % and at 0.953 % | +16.4 % at 0.449 %; +16.3 % at 0.913 % |
+> | 14 -> 20 | +4.0 % at 0.501 %; +1.3 % at 0.980 % | +7.8 % at 0.472 % | pending (arm 63609288) |
+>
+> **Decision by the fixed rule: 14 beats 8 on all three sets, so the default is at least 14.** Branch
+> `exp/dia-slices-default` moves to 14. 20 is decided by its CI-diapasef arm.
+>
+> Against the predictions: "+60 % or more for 8 over 1 on every set" holds on D1 and CI-diapasef at
+> the alpha-0.005 match (their alpha-0.01 match falls outside the curve) and on D6 at the alpha-0.01 match (+71.6 %), but **fails on D6 at the alpha-0.005
+> match (+51.8 %)**. The prediction did not name an alpha, so it is half wrong on D6. It stays above the
+> +30 % "wrong if" line everywhere. Cost at 8 over 1 on CI-diapasef: 1.02x wall, 1.26x memory, again cheaper than predicted.
+> **A memory figure to correct:** I wrote that 14 was "at 215 GB" on CI-diapasef while it ran. That
+> was `sstat` MaxRSS, which is not the measure in these tables; the harness's own peak for the same
+> arm is 129.2 GB. So the 230 to 320 GB range I predicted for 20 is on the wrong measure. On the
+> harness measure the prediction becomes 140 to 175 GB (14 to 20 added +11 % and +20 % on D6 and D1).
 >
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
