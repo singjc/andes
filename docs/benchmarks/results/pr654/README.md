@@ -69,6 +69,12 @@
 > 20 adds 0 to +10 % over 14 on both sets at comparable FDP (a gain that keeps shrinking: D6 went +71.6 %
 > then +13.4 %); D1 peaks under 200 GB. Wrong if 20 loses to 14 on either set, or adds more than +15 %.
 >
+> **D6 at 20 slices, 10:18 UTC** (`r96/eval-sl/slice20-D6.json`, grader 63588551; the 1, 8 and 14 rows
+> reproduce the first grading exactly): 22,611 at matched FDP 0.980 %, **+1.3 % over 14** (22,324), and
+> 18,840 at alpha 0.005 with FDP 0.427 % against 18,610 at 0.501 %. Wall 72.3 min, peak 76.3 GB (+13 %
+> and +11 % over 14). Inside the prediction. On D6 the gain per step is +71.6 %, +13.4 %, +1.3 %: the
+> curve is flat between 14 and 20.
+>
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
 > which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %
 > (one binary), D8a +2.6 % and CI-exploris +7.0 % (two binaries each). So ten single-binary arms now
