@@ -642,6 +642,14 @@ instrument does not exist yet, and building it is a separate piece of work.
 > leading separator is a pass-1 feature at median 0, and `p1_present` at median 0 says more than half of
 > them never appeared in pass 1. Three sets, three populations. The arm is therefore running on
 > CI-diapasef, where the separator that raised the question actually separates.
+>
+> **Warning, corrected by the CI-diapasef arm (`reports/pkwin-cidp.md`).** It does not separate there
+> either: `p2_lone_gap` reads **0.00** sd at eight slices and default depth. The 0.92 came from
+> `retr-ms4-k300`, four slices at depth 300 and one run, so the sentence above compared across
+> configurations. The winner's margin is again the same in both groups (median 3.25 accepted, 3.475
+> far) and decoys again win their 0.5 share. **The thread is closed: the peak winner separates the far
+> rows on neither diaPASEF set, and the branch yields no method.** At eight slices the far rows on
+> CI-diapasef are led by `xfer` at 2.03 sd, the SCIEX picture.
 
 ### What the grader's own files said about the keep table
 

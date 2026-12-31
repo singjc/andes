@@ -32,6 +32,11 @@ the far quarter, it is not the quality of the row that beat it on a peak.
 
 ## The dataset was the wrong one, and the report says how I know
 
+> **Warning, added after the CI-diapasef arm (`pkwin-cidp.md`).** The 0.92 below holds only for
+> `retr-ms4-k300` (four slices, depth 300, one run). At eight slices and default depth CI-diapasef
+> separates by 0.00 too, so "the wrong dataset" was really the wrong configuration, and the right one
+> gives the same answer as D8a.
+
 The question came from `rejfeat`, which ranked `p2_lone_gap` first on **CI-diapasef** at 0.92 pooled
 standard deviations. On D8a that same feature separates the two groups by **0.00**. The separator that
 motivated the question does not separate on the set I measured, so this arm cannot answer the question
