@@ -23,8 +23,8 @@ fn median_mut(v: &mut [f64]) -> f64 {
 }
 
 /// Keeps the best `keep` rows of every scan of the PIN (by RawScore, the MS2 spectral angle and
-/// the RT term) and, when `keep_best_per_peptide`, also the best row of every peptidoform in the
-/// run; returns the SpecIds of the dropped rows when `want_dropped`,
+/// the RT term) and also the best row of every peptidoform in the run (when the PIN has a
+/// `Peptide` column); returns the SpecIds of the dropped rows when `want_dropped`,
 /// an empty set otherwise, which saves holding every dropped id when no output needs them.
 ///
 /// The per-scan cut alone prefers a peptide's emptiest spectra: a candidate is kept where it has
@@ -35,7 +35,6 @@ fn median_mut(v: &mut [f64]) -> f64 {
 pub(crate) fn rerank_pin(
     pin: &Path,
     keep: usize,
-    keep_best_per_peptide: bool,
     want_dropped: bool,
 ) -> Result<std::collections::HashSet<String>, String> {
     use std::io::{BufRead, BufReader};
@@ -57,7 +56,7 @@ pub(crate) fn rerank_pin(
     let c_run = at("FileName");
     // The peptidoform key of a row: its residues with modifications, and the charge one-hot
     // columns, so the same sequence at two charges stays two precursors.
-    let c_pep = keep_best_per_peptide.then(|| at("Peptide")).flatten();
+    let c_pep = at("Peptide");
     let c_charges: Vec<usize> = c_pep
         .map(|_| {
             ["charge2", "charge3", "charge4"]
@@ -222,17 +221,13 @@ pub(crate) fn rerank_pin(
         add_rt_term(&mut score, &rt_diff, &target, &run, &group, &names);
     }
     drop((rt_diff, target, run));
-    let (keep_row, per_peptide) = mark_kept(&group, &pep, &score, keep, keep_best_per_peptide);
+    let (keep_row, per_peptide) = mark_kept(&group, &pep, &score, keep);
     drop((pep, score, group));
     let kept = keep_row.iter().filter(|k| **k).count();
     let dropped = write_kept_rows(pin, &header, &keep_row, want_dropped)?;
     log::info!(
-        "kept {kept} of {n_rows} PIN rows, {keep} per scan by RawScore + {RERANK_FEATURE}{} [{:.2}s]",
-        if keep_best_per_peptide {
-            format!(", plus {per_peptide} as the best row of a peptidoform")
-        } else {
-            String::new()
-        },
+        "kept {kept} of {n_rows} PIN rows, {keep} per scan by RawScore + {RERANK_FEATURE}, plus \
+         {per_peptide} as the best row of a peptidoform [{:.2}s]",
         t0.elapsed().as_secs_f64()
     );
     Ok(dropped)
@@ -309,8 +304,8 @@ fn write_kept_rows(
     Ok(dropped)
 }
 
-/// Marks the rows to keep: the best `keep` of every scan `group`, and when `keep_best_per_peptide`
-/// the best row of every peptidoform in `pep` as well. Returns the mask and how
+/// Marks the rows to keep: the best `keep` of every scan `group`, and the best row of every
+/// peptidoform in `pep` as well (when `pep` covers every row). Returns the mask and how
 /// many rows only the peptidoform rule kept.
 ///
 /// The per-scan rule alone prefers a peptide's emptiest spectra, where it has few competitors,
@@ -321,7 +316,6 @@ fn mark_kept(
     pep: &[u32],
     score: &[f64],
     keep: usize,
-    keep_best_per_peptide: bool,
 ) -> (Vec<bool>, usize) {
     let n_rows = group.len();
     // The rows of one key, best score first; ties keep the earlier row of the PIN.
@@ -354,7 +348,7 @@ fn mark_kept(
         added
     };
     mark(group, keep, &mut keep_row);
-    let per_peptide = if keep_best_per_peptide && pep.len() == n_rows {
+    let per_peptide = if pep.len() == n_rows {
         mark(pep, 1, &mut keep_row)
     } else {
         0
