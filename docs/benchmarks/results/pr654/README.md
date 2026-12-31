@@ -114,6 +114,14 @@
 > arm is 129.2 GB. So the 230 to 320 GB range I predicted for 20 is on the wrong measure. On the
 > harness measure the prediction becomes 140 to 175 GB (14 to 20 added +11 % and +20 % on D6 and D1).
 >
+> **Do the two shipping changes stack? Keep at 14 slices, 12:36 UTC.** The keep was measured at 8
+> slices, and its gain falls as slices thin (CI-diapasef +4.1 %, +1.3 %, +0.6 % at 1, 4, 8). If both
+> ship, the keep must not lose at 14. Arms `pkb-ms14-q1` on D6, D1 and CI-diapasef (63635067, 63635069,
+> 63635071) against the existing `pkb-ms14-q0`; graders 63635068, 63635070, 63635072. Predictions: the
+> keep gives 0 to +1 % on D1 and CI-diapasef and +1 to +5 % on D6 at matched FDP. Wrong if any set
+> goes negative beyond -0.3 %, which would mean the keep must become conditional on the slice count
+> or be dropped, since a conditional rule is a new constant.
+>
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
 > four runs is 0.0000, 0.0053, 0.0071 and 0.0084 1/K0 at 1, 8, 14 and 20 slices. It keeps rising with
