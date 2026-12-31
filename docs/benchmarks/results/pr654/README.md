@@ -1,6 +1,29 @@
 # PR 654 benchmark: andes vs DIA-NN 2.7.0 vs OpenDIA 0.1.0-alpha.3
 
-> **State at 2026-12-30 18:46 UTC.** Both pull request bodies are written, checked and **unopened**,
+> **Direction change, 2026-12-31 02:20 UTC: no new flags.** The maintainer's rule: a method that beats
+> the baseline becomes the behavior, with no parameter; a method that does not, does not ship. A
+> default-off flag reaches nobody. Both PR bodies below were written as default-off flags and are
+> **superseded**; neither will be opened in that form.
+>
+> | change | beats `main` everywhere measured? | decision |
+> |---|---|---|
+> | peptidoform keep | yes on every set, no count down, +8.5 % wall | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
+> | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
+> | length-fair vote | +2.8 to +7.3 % on diaPASEF; never run off diaPASEF until now | **under test** as the no-constant replacement for depth |
+> | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
+>
+> **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
+> which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %
+> (one binary), D8a +2.6 % and CI-exploris +7.0 % (two binaries each). So ten single-binary arms now
+> run at default depth on SCIEX, CI-astral, CI-exploris, D1 and CI-diapasef (jobs 63541428 to 63541445).
+> D8a could not be added: its raw data was deleted from the cluster between 30 and 31 Dec, and both of
+> its arms died on a missing input.
+>
+> The fair vote runs on the four sets it never saw: SCIEX, CI-astral, D1 and CI-diapasef (jobs
+> 63542705 to 63542719), plus a regrade of the Orbitrap control, whose first grading (job 63055849)
+> wrote an empty list although both arms had finished.
+
+> **State at 2026-12-30 18:46 UTC, superseded by the note above.** Both pull request bodies are written, checked and **unopened**,
 > waiting on the maintainers' approval: `pr-body-depth.md` and `pr-body-keep.md`, with the exact
 > commands in `pr-open-commands.md`. Both are now ready: the keep body was held for the CI-diapasef
 > second seed, which has landed and confirms its weakest row.
