@@ -92,3 +92,13 @@ matched at baseline FDP 0.484 % (its alpha 0.005): 67,331 -> 68,282 (+1.4 %)
 time vnorm2-ms8-v0: wall 134.8 min, peak 107.1 GB, cpu_eff 0.54
 time vnorm2-ms8-v1: wall 144.7 min, peak 113.8 GB, cpu_eff 0.54
 
+## r96/eval-nf/vnorm2-PXD002952.json: vnorm2-ms1-v0 -> vnorm2-ms1-v1 (PXD002952)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 44,433 | 0.435 % | 46,812 | 0.453 % | +5.4 % | 6/6 |
+| 0.01 | 47,996 | 0.931 % | 50,700 | 0.916 % | +5.6 % | 6/6 |
+matched at baseline FDP 0.931 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.435 % (its alpha 0.005): 44,433 -> 46,307 (+4.2 %)
+time vnorm2-ms1-v0: wall 246.5 min, peak 64.2 GB, cpu_eff 0.35
+time vnorm2-ms1-v1: wall 353.7 min, peak 83.2 GB, cpu_eff 0.32
+
