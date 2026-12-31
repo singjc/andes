@@ -7,7 +7,7 @@ this directory. Written in ASD-STE100: short sentences, active voice, one idea i
 Branch: `exp/dia-peptide-keep-main` (`59c26683`). It merges into `main` at `f196dc33` with no
 conflicts.
 
-**Status: draft. Five rows of the main table wait for arms that are running. Do not open before they
+**Status: draft. Four rows of the main table wait for arms that are running. Do not open before they
 land.**
 
 ---
@@ -35,7 +35,7 @@ beside it. The last column says which.
 | D6, one binary | timsTOF Pro | 8 | 16,964 | 17,897 | +5.5 % | alpha 0.005, FDP 0.556 % to 0.517 % |
 | D8a, two binaries | timsTOF diaPASEF | 8 | 67,579 | 69,352 | +2.6 % | matched FDP |
 | CI-exploris, two binaries | Orbitrap Exploris | n/a | 48,578 | 51,992 | +7.0 % | matched FDP |
-| CI-exploris, one binary | Orbitrap Exploris | n/a | pending (job 63541438) | | | |
+| CI-exploris, one binary | Orbitrap Exploris | n/a | 50,661 | 54,869 | +8.3 % | matched FDP 0.973 %; +7.1 % matched at 0.518 % |
 | CI-astral, one binary | Orbitrap Astral | n/a | pending (job 63541434) | | | |
 | PXD002952, one binary | SCIEX TripleTOF 6600 | n/a | pending (job 63541430) | | | |
 | D1, one binary | timsTOF Pro | 8 | pending (job 63541441) | | | |
@@ -82,8 +82,8 @@ transferred share moved by -0.2, +0.4 and +0.2 points.
 
 | Quantity | Measurement at `main`'s depth |
 |---|---|
-| Total wall time | CI-exploris 131.0 min against 130.5; D8a 46.7 min against 43.9 |
-| Memory | CI-exploris 52.3 GB against 54.1; D8a 96.6 GB on both |
+| Total wall time | CI-exploris 135.8 min against 133.6 (one binary); D8a 46.7 min against 43.9 |
+| Memory | CI-exploris 56.3 GB against 53.4 (one binary); D8a 96.6 GB on both |
 | Output size | PIN 3.4 to 4.6 times longer; whole run directory 1.6 to 1.9 times larger (interim, see below) |
 
 PIN rows and disk use for the same one-binary pairs, read while the cross-run step still ran, so the
