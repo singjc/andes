@@ -7,7 +7,7 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices D6 is +1.9 % at the alpha-0.01 match; at the strict match the two seeds disagree (about -8 % and +1.9 %); D1 and CI-diapasef pending** |
+> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices D6 is +1.9 % at the alpha-0.01 match; at the strict match the two seeds disagree (about -8 % and +1.9 %); D1 +0.1 % at both matches for +9 % wall; CI-diapasef pending** |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
@@ -188,6 +188,12 @@
 > seeds disagree at the strict end (about -8 % and +1.9 %) and agree at the alpha-0.01 match (+1.9 %
 > and +2.5 %). The strict end of a four-run set rests on about 80 entrapment hits at alpha 0.005, so
 > one seed there swings by several points. The "may turn" above is not confirmed.
+>
+> **D1 keep at 20 slices, 23:45 UTC** (`r96/eval-nf/k20-D1.json`, grader 63727192): **+0.1 %** matched at
+> 0.476 % (85,316 -> 85,426) and **+0.1 %** matched at 0.937 % (91,431 -> 91,529). At fixed alpha +0.8 %
+> and +0.7 %, with FDP slightly up (0.476 -> 0.490 %, 0.937 -> 0.978 %). Wall 199.6 against 182.4 min
+> (+9.4 %), memory flat at 155 GB. Inside the prediction, and it does not cross the -0.3 % line. Said
+> plainly: on D1 the keep buys nothing at 20 slices and costs 9 % more wall time.
 >
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
