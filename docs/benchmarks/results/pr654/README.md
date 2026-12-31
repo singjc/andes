@@ -7,11 +7,11 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices, D1 loses -1.3 % at the strict match on one seed (D6 +6.2 %); seed 7 running, see below** |
+> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices it is being measured** |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
-> | mobility slices default 1 -> 14 (diaPASEF only) | **yes on all three sets**, each step matched at the previous arm's FDP: 1 -> 8 is +52 to +144 %, 8 -> 14 is +12 to +18 %; 20 still pending on CI-diapasef | branch `exp/dia-slices-default` `c50b232c`, default 14, pushed; body `pr-body-slices.md`; ships if the PR is approved |
+> | mobility slices default 1 -> 20 (diaPASEF only) | **yes on all three sets**, each step matched at the previous arm's FDP: 1 -> 8 is +52 to +144 %, 8 -> 14 is +12 to +18 %, 14 -> 20 is +1.3 to +7.8 % | branch `exp/dia-slices-default`, default 20; body `pr-body-slices.md`; ships if the PR is approved |
 >
 > **Slicing default, predictions written 2026-12-31 05:32 UTC, before any result.** This is the largest
 > lever measured (1.9 to 2.4x precursors in the 2026-12-10 sweep below) and it already exists behind
@@ -136,6 +136,38 @@
 > decides it: `pkb-ms14-q0-s7` and `pkb-ms14-q1-s7` on D1 (63661307, 63661308, grader 63661309). If
 > the seed-7 pair also loses at the strict match, the keep does not stack with 14 slices on D1, and by
 > the no-constant rule it cannot ship unconditionally next to the slicing default.
+>
+> **Seed 7 and CI-diapasef, 20:17 UTC** (late: the EBI VPN was down from about 18:30 to 20:15 UTC).
+>
+> | set | keep at 14 slices, matched at the strict FDP | matched at the alpha-0.01 FDP | wall |
+> |---|---|---|---|
+> | D6 | +6.2 % at 0.501 % | outside | +3.9 % |
+> | D1, seed 42 | **-1.3 %** at 0.472 % | +0.3 % at 0.982 % | +6.5 % |
+> | D1, seed 7 (`k14s7-D1.json`) | +0.5 % at 0.450 % | +0.6 % at 0.925 % | +9.0 % |
+> | CI-diapasef (`k14-CI-diapasef.json`) | +0.3 % at 0.464 % | outside; +0.5 % at alpha 0.01 with FDP 0.962 % -> 0.931 % | +8.6 % |
+>
+> The seed-7 pair does not lose, so by the rule I wrote at 15:33 the keep stacks with 14 slices. Said
+> plainly: on D1 the keep is a wash at 14 slices. The two seeds average -0.4 % at the strict match and
+> +0.45 % at the looser one, and the seed-to-seed spread (1.8 points) is larger than either. On
+> CI-diapasef it is +0.3 %. Its real gains are on D6 and on Orbitrap and SCIEX data.
+>
+> **CI-diapasef at 20 slices** (`r96/eval-sl/slice20-CI-diapasef.json`, grader 63609289): 79,425 at alpha
+> 0.005 (FDP 0.482 %), 83,481 at alpha 0.01 (0.987 %); wall 421.4 min, peak 155.9 GB. Matched at 14's
+> FDP: **+6.3 %** at 0.464 % and **+6.7 %** at 0.962 %. Inside both predictions (0 to +8 %; memory
+> 140 to 175 GB on the harness measure).
+>
+> | step | D6 | D1 | CI-diapasef |
+> |---|---|---|---|
+> | 14 -> 20 | +4.0 % at 0.501 %; +1.3 % at 0.980 % | +7.8 % at 0.472 % | +6.3 % at 0.464 %; +6.7 % at 0.962 % |
+> | cost of 20 over 14 | wall +13 %, memory +11 % | wall +13 %, memory +20 % | wall +12 %, memory +21 % |
+>
+> **Decision by the fixed rule: 20 wins on all three sets, so the default is 20.** Branch moves to 20.
+> The keep must now be checked at 20 as well: arms `pkb-ms20-q1` on D6, D1, CI-diapasef (63727189,
+> 63727191, 63727193; graders 63727190, 63727192, 63727194). Prediction: within +-1 % on D1 and
+> CI-diapasef, +1 to +6 % on D6; wrong if any set loses beyond -0.3 % at the strict match, the same
+> rule as at 14, with a second seed to decide such a set. The gain per
+> step is still positive at 20 (+1.3 to +7.8 %) but fell by half or more at each step on every set; 26 is
+> not measured, and memory (156 GB on a six-run set) is now the binding cost.
 >
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over

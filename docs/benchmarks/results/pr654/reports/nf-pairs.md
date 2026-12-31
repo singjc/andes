@@ -2,6 +2,16 @@
 
 Regenerated from every grading file in r96/eval-nf/ (copied from r96/eval/ on the cluster). Keep pairs (kd100-*): slot pkb (ccb8fcee), default depth. Fair-vote pairs (vnorm2-*): slot vln2 (1800fdd9), default depth. Regenerate with: python3 scripts/nfread.py r96/eval-nf/*.json
 
+## r96/eval-nf/k14-CI-diapasef.json: pkb-ms14-q0 -> pkb-ms14-q1 (CI-diapasef)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 74,293 | 0.464 % | 74,526 | 0.465 % | +0.3 % | 6/6 |
+| 0.01 | 78,082 | 0.962 % | 78,436 | 0.931 % | +0.5 % | 6/6 |
+matched at baseline FDP 0.962 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.464 % (its alpha 0.005): 74,293 -> 74,487 (+0.3 %)
+time pkb-ms14-q0: wall 377.9 min, peak 129.2 GB, cpu_eff 0.54
+time pkb-ms14-q1: wall 410.3 min, peak 129.1 GB, cpu_eff 0.51
+
 ## r96/eval-nf/k14-D1.json: pkb-ms14-q0 -> pkb-ms14-q1 (D1)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|
@@ -21,6 +31,16 @@ matched at baseline FDP 0.980 % (its alpha 0.01): outside the treated curve
 matched at baseline FDP 0.501 % (its alpha 0.005): 18,610 -> 19,755 (+6.2 %)
 time pkb-ms14-q0: wall 63.8 min, peak 68.5 GB, cpu_eff 0.40
 time pkb-ms14-q1: wall 66.3 min, peak 71.3 GB, cpu_eff 0.38
+
+## r96/eval-nf/k14s7-D1.json: pkb-ms14-q0-s7 -> pkb-ms14-q1-s7 (D1)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 78,778 | 0.450 % | 78,950 | 0.428 % | +0.2 % | 3/3 |
+| 0.01 | 84,426 | 0.925 % | 85,037 | 0.936 % | +0.7 % | 3/3 |
+matched at baseline FDP 0.925 % (its alpha 0.01): 84,426 -> 84,901 (+0.6 %)
+matched at baseline FDP 0.450 % (its alpha 0.005): 78,778 -> 79,211 (+0.5 %)
+time pkb-ms14-q0-s7: wall 160.6 min, peak 128.7 GB, cpu_eff 0.54
+time pkb-ms14-q1-s7: wall 175.0 min, peak 128.8 GB, cpu_eff 0.52
 
 ## r96/eval-nf/kd100-CI-astral.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-astral)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |

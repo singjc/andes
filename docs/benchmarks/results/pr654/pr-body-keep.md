@@ -8,10 +8,10 @@ Branch: `exp/dia-peptide-keep-main` (`59c26683`). It merges into `main` at `f196
 conflicts.
 
 **Status: draft. Every row of the main table has landed. Not opened: it waits for the maintainers'
-approval, and for one check: if the diaPASEF slice default moves to 14 (`pr-body-slices.md`), this
-change must not lose at 14 slices. Arms 63635067, 63635069 and 63635071 measure that. D6 at 14
-slices: +6.2 % at matched FDP. D1 at 14 slices, one seed: -1.3 % matched at 0.472 %, +0.3 % matched
-at 0.982 %. A second D1 seed (63661309) decides it.**
+approval, and for one check: the diaPASEF slice default moves to 20 (`pr-body-slices.md`), and this
+change must not lose at 20 slices. Arms 63727189, 63727191 and 63727193 measure that. At 14 slices:
+D6 +6.2 % at matched FDP, CI-diapasef +0.3 %, D1 a wash over two seeds (-1.3 % and +0.5 % at the
+strict match).**
 
 ---
 

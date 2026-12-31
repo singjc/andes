@@ -1,0 +1,1344 @@
+[
+ {
+  "arm": "CI-diapasef",
+  "tool": "andes",
+  "label": "pkb-ms14-q0",
+  "fasta": "hye_fdrbench.fasta",
+  "pair_map": 3132791,
+  "map_candidate_pairs": 3133905,
+  "map_nonstandard_dropped": 21,
+  "map_ambiguous_dropped": 1114,
+  "time": {
+   "user_s": 1115490.51,
+   "sys_s": 50342.42,
+   "wall_s": 22677.0,
+   "peak_rss_gb": 129.24493789672852,
+   "exit": 0,
+   "cpu_eff": 0.5355246734944363
+  },
+  "runs": {
+   "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01": {
+    "precursor": {
+     "N": 78353,
+     "N_E": 413,
+     "N_T": 77940,
+     "lower": 0.005271017063801003,
+     "combined": 0.010542034127602006
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 65155,
+      "N_E": 33,
+      "n1": 28,
+      "n2": 2,
+      "lower": 0.0005064845368736091,
+      "combined": 0.0010129690737472183,
+      "paired": 0.000997621057478321,
+      "paired_se": 0.00012749019818767668
+     },
+     {
+      "alpha": 0.005,
+      "N": 74688,
+      "N_E": 198,
+      "n1": 168,
+      "n2": 4,
+      "lower": 0.0026510282776349616,
+      "combined": 0.005302056555269923,
+      "paired": 0.0050074978577549275,
+      "paired_se": 0.0002616862184780964
+     },
+     {
+      "alpha": 0.01,
+      "N": 78353,
+      "N_E": 413,
+      "n1": 354,
+      "n2": 8,
+      "lower": 0.005271017063801003,
+      "combined": 0.010542034127602006,
+      "paired": 0.009993235740814009,
+      "paired_se": 0.00036075948655705766
+     },
+     {
+      "alpha": 0.02,
+      "N": 78353,
+      "N_E": 413,
+      "n1": 354,
+      "n2": 8,
+      "lower": 0.005271017063801003,
+      "combined": 0.010542034127602006,
+      "paired": 0.009993235740814009,
+      "paired_se": 0.00036075948655705766
+     },
+     {
+      "alpha": 0.05,
+      "N": 78353,
+      "N_E": 413,
+      "n1": 354,
+      "n2": 8,
+      "lower": 0.005271017063801003,
+      "combined": 0.010542034127602006,
+      "paired": 0.009993235740814009,
+      "paired_se": 0.00036075948655705766
+     }
+    ],
+    "precursor_native": {
+     "N": 78445,
+     "N_E": 413,
+     "N_T": 78032,
+     "lower": 0.00526483523487794,
+     "combined": 0.01052967046975588
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65333,
+     "N_E": 411,
+     "N_T": 64922,
+     "lower": 0.006290848422696034,
+     "combined": 0.012581696845392069
+    },
+    "protein": {
+     "N": 11076,
+     "N_E": 393,
+     "N_T": 10683,
+     "lower": 0.03548212351029253,
+     "combined": 0.07096424702058506
+    },
+    "protein_group": {
+     "N": 10511,
+     "N_E": 65,
+     "N_T": 10446,
+     "lower": 0.006183997716677766,
+     "combined": 0.012367995433355532
+    },
+    "species_precursors": {
+     "Homo sapiens": 58205,
+     "Saccharomyces cerevisiae": 16313,
+     "Escherichia coli": 3165,
+     "Homo sapiens / Saccharomyces cerevisiae": 234,
+     "Escherichia coli / Homo sapiens": 13,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 6,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_02": {
+    "precursor": {
+     "N": 77960,
+     "N_E": 376,
+     "N_T": 77584,
+     "lower": 0.0048229861467419186,
+     "combined": 0.009645972293483837
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 61706,
+      "N_E": 26,
+      "n1": 21,
+      "n2": 2,
+      "lower": 0.00042135286682008235,
+      "combined": 0.0008427057336401647,
+      "paired": 0.0008264998541470845,
+      "paired_se": 0.00012018601897863518
+     },
+     {
+      "alpha": 0.005,
+      "N": 74046,
+      "N_E": 190,
+      "n1": 161,
+      "n2": 7,
+      "lower": 0.0025659725035788563,
+      "combined": 0.0051319450071577125,
+      "paired": 0.004929368230559382,
+      "paired_se": 0.00026291659689830355
+     },
+     {
+      "alpha": 0.01,
+      "N": 77960,
+      "N_E": 376,
+      "n1": 325,
+      "n2": 9,
+      "lower": 0.0048229861467419186,
+      "combined": 0.009645972293483837,
+      "paired": 0.00922267829656234,
+      "paired_se": 0.0003482265767187847
+     },
+     {
+      "alpha": 0.02,
+      "N": 77960,
+      "N_E": 376,
+      "n1": 325,
+      "n2": 9,
+      "lower": 0.0048229861467419186,
+      "combined": 0.009645972293483837,
+      "paired": 0.00922267829656234,
+      "paired_se": 0.0003482265767187847
+     },
+     {
+      "alpha": 0.05,
+      "N": 77960,
+      "N_E": 376,
+      "n1": 325,
+      "n2": 9,
+      "lower": 0.0048229861467419186,
+      "combined": 0.009645972293483837,
+      "paired": 0.00922267829656234,
+      "paired_se": 0.0003482265767187847
+     }
+    ],
+    "precursor_native": {
+     "N": 78047,
+     "N_E": 376,
+     "N_T": 77671,
+     "lower": 0.004817609901725883,
+     "combined": 0.009635219803451766
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65066,
+     "N_E": 375,
+     "N_T": 64691,
+     "lower": 0.0057633787231426556,
+     "combined": 0.011526757446285311
+    },
+    "protein": {
+     "N": 11023,
+     "N_E": 356,
+     "N_T": 10667,
+     "lower": 0.032296108137530616,
+     "combined": 0.06459221627506123
+    },
+    "protein_group": {
+     "N": 10511,
+     "N_E": 65,
+     "N_T": 10446,
+     "lower": 0.006183997716677766,
+     "combined": 0.012367995433355532
+    },
+    "species_precursors": {
+     "Homo sapiens": 57959,
+     "Saccharomyces cerevisiae": 16267,
+     "Escherichia coli": 3103,
+     "Homo sapiens / Saccharomyces cerevisiae": 231,
+     "Escherichia coli / Homo sapiens": 13,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 7,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_03": {
+    "precursor": {
+     "N": 77385,
+     "N_E": 360,
+     "N_T": 77025,
+     "lower": 0.004652064353556891,
+     "combined": 0.009304128707113783
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 64355,
+      "N_E": 28,
+      "n1": 20,
+      "n2": 3,
+      "lower": 0.0004350866288555668,
+      "combined": 0.0008701732577111336,
+      "paired": 0.0008390956413643074,
+      "paired_se": 0.00012036309055108125
+     },
+     {
+      "alpha": 0.005,
+      "N": 73381,
+      "N_E": 151,
+      "n1": 110,
+      "n2": 4,
+      "lower": 0.0020577533694007984,
+      "combined": 0.004115506738801597,
+      "paired": 0.003665799048800098,
+      "paired_se": 0.0002268068979312525
+     },
+     {
+      "alpha": 0.01,
+      "N": 77385,
+      "N_E": 360,
+      "n1": 296,
+      "n2": 6,
+      "lower": 0.004652064353556891,
+      "combined": 0.009304128707113783,
+      "paired": 0.008632163856044452,
+      "paired_se": 0.0003369749902540621
+     },
+     {
+      "alpha": 0.02,
+      "N": 77385,
+      "N_E": 360,
+      "n1": 296,
+      "n2": 6,
+      "lower": 0.004652064353556891,
+      "combined": 0.009304128707113783,
+      "paired": 0.008632163856044452,
+      "paired_se": 0.0003369749902540621
+     },
+     {
+      "alpha": 0.05,
+      "N": 77385,
+      "N_E": 360,
+      "n1": 296,
+      "n2": 6,
+      "lower": 0.004652064353556891,
+      "combined": 0.009304128707113783,
+      "paired": 0.008632163856044452,
+      "paired_se": 0.0003369749902540621
+     }
+    ],
+    "precursor_native": {
+     "N": 77470,
+     "N_E": 360,
+     "N_T": 77110,
+     "lower": 0.004646960113592358,
+     "combined": 0.009293920227184716
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 64628,
+     "N_E": 358,
+     "N_T": 64270,
+     "lower": 0.005539394689608219,
+     "combined": 0.011078789379216438
+    },
+    "protein": {
+     "N": 11007,
+     "N_E": 342,
+     "N_T": 10665,
+     "lower": 0.03107113654946852,
+     "combined": 0.06214227309893704
+    },
+    "protein_group": {
+     "N": 10511,
+     "N_E": 65,
+     "N_T": 10446,
+     "lower": 0.006183997716677766,
+     "combined": 0.012367995433355532
+    },
+    "species_precursors": {
+     "Homo sapiens": 57558,
+     "Saccharomyces cerevisiae": 16099,
+     "Escherichia coli": 3119,
+     "Homo sapiens / Saccharomyces cerevisiae": 227,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 6,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_B_Sample_Alpha_01": {
+    "precursor": {
+     "N": 78683,
+     "N_E": 427,
+     "N_T": 78256,
+     "lower": 0.005426839342678851,
+     "combined": 0.010853678685357701
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 65418,
+      "N_E": 38,
+      "n1": 28,
+      "n2": 2,
+      "lower": 0.000580879880155309,
+      "combined": 0.001161759760310618,
+      "paired": 0.0010700418844966217,
+      "paired_se": 0.0001314978334257028
+     },
+     {
+      "alpha": 0.005,
+      "N": 75144,
+      "N_E": 214,
+      "n1": 183,
+      "n2": 3,
+      "lower": 0.0028478654317044606,
+      "combined": 0.005695730863408921,
+      "paired": 0.005363036303630363,
+      "paired_se": 0.0002691332430554227
+     },
+     {
+      "alpha": 0.01,
+      "N": 78683,
+      "N_E": 427,
+      "n1": 365,
+      "n2": 5,
+      "lower": 0.005426839342678851,
+      "combined": 0.010853678685357701,
+      "paired": 0.010192798952759808,
+      "paired_se": 0.00036215718385864814
+     },
+     {
+      "alpha": 0.02,
+      "N": 78683,
+      "N_E": 427,
+      "n1": 365,
+      "n2": 5,
+      "lower": 0.005426839342678851,
+      "combined": 0.010853678685357701,
+      "paired": 0.010192798952759808,
+      "paired_se": 0.00036215718385864814
+     },
+     {
+      "alpha": 0.05,
+      "N": 78683,
+      "N_E": 427,
+      "n1": 365,
+      "n2": 5,
+      "lower": 0.005426839342678851,
+      "combined": 0.010853678685357701,
+      "paired": 0.010192798952759808,
+      "paired_se": 0.00036215718385864814
+     }
+    ],
+    "precursor_native": {
+     "N": 78764,
+     "N_E": 427,
+     "N_T": 78337,
+     "lower": 0.005421258442943477,
+     "combined": 0.010842516885886954
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65627,
+     "N_E": 426,
+     "N_T": 65201,
+     "lower": 0.006491230743444009,
+     "combined": 0.012982461486888018
+    },
+    "protein": {
+     "N": 11103,
+     "N_E": 405,
+     "N_T": 10698,
+     "lower": 0.036476627938395026,
+     "combined": 0.07295325587679005
+    },
+    "protein_group": {
+     "N": 10511,
+     "N_E": 65,
+     "N_T": 10446,
+     "lower": 0.006183997716677766,
+     "combined": 0.012367995433355532
+    },
+    "species_precursors": {
+     "Homo sapiens": 59164,
+     "Saccharomyces cerevisiae": 15318,
+     "Escherichia coli": 3528,
+     "Homo sapiens / Saccharomyces cerevisiae": 225,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 6,
+     "Escherichia coli / Saccharomyces cerevisiae": 3
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_B_Sample_Alpha_02": {
+    "precursor": {
+     "N": 78218,
+     "N_E": 401,
+     "N_T": 77817,
+     "lower": 0.0051266971796773125,
+     "combined": 0.010253394359354625
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 65551,
+      "N_E": 37,
+      "n1": 26,
+      "n2": 2,
+      "lower": 0.0005644460038748456,
+      "combined": 0.0011288920077496911,
+      "paired": 0.0010221049259355312,
+      "paired_se": 0.00012854342074379276
+     },
+     {
+      "alpha": 0.005,
+      "N": 74212,
+      "N_E": 158,
+      "n1": 127,
+      "n2": 2,
+      "lower": 0.0021290357354605723,
+      "combined": 0.0042580714709211445,
+      "paired": 0.0038942489085323126,
+      "paired_se": 0.000230653300930088
+     },
+     {
+      "alpha": 0.01,
+      "N": 78218,
+      "N_E": 401,
+      "n1": 349,
+      "n2": 5,
+      "lower": 0.0051266971796773125,
+      "combined": 0.010253394359354625,
+      "paired": 0.00971643355749316,
+      "paired_se": 0.0003547632750904295
+     },
+     {
+      "alpha": 0.02,
+      "N": 78218,
+      "N_E": 401,
+      "n1": 349,
+      "n2": 5,
+      "lower": 0.0051266971796773125,
+      "combined": 0.010253394359354625,
+      "paired": 0.00971643355749316,
+      "paired_se": 0.0003547632750904295
+     },
+     {
+      "alpha": 0.05,
+      "N": 78218,
+      "N_E": 401,
+      "n1": 349,
+      "n2": 5,
+      "lower": 0.0051266971796773125,
+      "combined": 0.010253394359354625,
+      "paired": 0.00971643355749316,
+      "paired_se": 0.0003547632750904295
+     }
+    ],
+    "precursor_native": {
+     "N": 78306,
+     "N_E": 401,
+     "N_T": 77905,
+     "lower": 0.005120935815901719,
+     "combined": 0.010241871631803437
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65272,
+     "N_E": 400,
+     "N_T": 64872,
+     "lower": 0.006128201985537443,
+     "combined": 0.012256403971074886
+    },
+    "protein": {
+     "N": 11013,
+     "N_E": 383,
+     "N_T": 10630,
+     "lower": 0.03477708163079996,
+     "combined": 0.06955416326159992
+    },
+    "protein_group": {
+     "N": 10511,
+     "N_E": 65,
+     "N_T": 10446,
+     "lower": 0.006183997716677766,
+     "combined": 0.012367995433355532
+    },
+    "species_precursors": {
+     "Homo sapiens": 58820,
+     "Saccharomyces cerevisiae": 15306,
+     "Escherichia coli": 3444,
+     "Homo sapiens / Saccharomyces cerevisiae": 223,
+     "Escherichia coli / Homo sapiens": 13,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 7,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_B_Sample_Alpha_03": {
+    "precursor": {
+     "N": 77890,
+     "N_E": 411,
+     "N_T": 77479,
+     "lower": 0.005276672230068045,
+     "combined": 0.01055334446013609
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 64673,
+      "N_E": 28,
+      "n1": 20,
+      "n2": 2,
+      "lower": 0.0004329472886676047,
+      "combined": 0.0008658945773352095,
+      "paired": 0.0008040449646684088,
+      "paired_se": 0.00011571003005192094
+     },
+     {
+      "alpha": 0.005,
+      "N": 74289,
+      "N_E": 195,
+      "n1": 166,
+      "n2": 4,
+      "lower": 0.0026248838993659894,
+      "combined": 0.005249767798731979,
+      "paired": 0.004967087994184873,
+      "paired_se": 0.0002613642374907133
+     },
+     {
+      "alpha": 0.01,
+      "N": 77890,
+      "N_E": 411,
+      "n1": 353,
+      "n2": 6,
+      "lower": 0.005276672230068045,
+      "combined": 0.01055334446013609,
+      "paired": 0.009962768006162536,
+      "paired_se": 0.0003603971972684093
+     },
+     {
+      "alpha": 0.02,
+      "N": 77890,
+      "N_E": 411,
+      "n1": 353,
+      "n2": 6,
+      "lower": 0.005276672230068045,
+      "combined": 0.01055334446013609,
+      "paired": 0.009962768006162536,
+      "paired_se": 0.0003603971972684093
+     },
+     {
+      "alpha": 0.05,
+      "N": 77890,
+      "N_E": 411,
+      "n1": 353,
+      "n2": 6,
+      "lower": 0.005276672230068045,
+      "combined": 0.01055334446013609,
+      "paired": 0.009962768006162536,
+      "paired_se": 0.0003603971972684093
+     }
+    ],
+    "precursor_native": {
+     "N": 77977,
+     "N_E": 411,
+     "N_T": 77566,
+     "lower": 0.005270784975056748,
+     "combined": 0.010541569950113495
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65000,
+     "N_E": 411,
+     "N_T": 64589,
+     "lower": 0.0063230769230769234,
+     "combined": 0.012646153846153847
+    },
+    "protein": {
+     "N": 11047,
+     "N_E": 393,
+     "N_T": 10654,
+     "lower": 0.035575269303883404,
+     "combined": 0.07115053860776681
+    },
+    "protein_group": {
+     "N": 10511,
+     "N_E": 65,
+     "N_T": 10446,
+     "lower": 0.006183997716677766,
+     "combined": 0.012367995433355532
+    },
+    "species_precursors": {
+     "Homo sapiens": 58467,
+     "Saccharomyces cerevisiae": 15272,
+     "Escherichia coli": 3486,
+     "Homo sapiens / Saccharomyces cerevisiae": 231,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 7,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   }
+  },
+  "quant": {
+   "runs_A": 3,
+   "runs_B": 3,
+   "precursors": 71212,
+   "median_abs_error": 0.23559003082493124,
+   "median_cv": 0.17221771465020957,
+   "species": {
+    "Homo sapiens": {
+     "expected": 0.0,
+     "n": 54120,
+     "median_log2": 0.007568693631566092,
+     "median_abs_error": 0.20692507417166728
+    },
+    "Saccharomyces cerevisiae": {
+     "expected": 1.0,
+     "n": 14248,
+     "median_log2": 0.7957443045066135,
+     "median_abs_error": 0.3120093848718272
+    },
+    "Escherichia coli": {
+     "expected": -2.0,
+     "n": 2844,
+     "median_log2": -1.1472062551919424,
+     "median_abs_error": 0.880415654963669
+    }
+   }
+  }
+ },
+ {
+  "arm": "CI-diapasef",
+  "tool": "andes",
+  "label": "pkb-ms14-q1",
+  "fasta": "hye_fdrbench.fasta",
+  "pair_map": 3132791,
+  "map_candidate_pairs": 3133905,
+  "map_nonstandard_dropped": 21,
+  "map_ambiguous_dropped": 1114,
+  "time": {
+   "user_s": 1144109.69,
+   "sys_s": 61406.43,
+   "wall_s": 24619.0,
+   "peak_rss_gb": 129.14289093017578,
+   "exit": 0,
+   "cpu_eff": 0.5100718787657229
+  },
+  "runs": {
+   "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01": {
+    "precursor": {
+     "N": 78391,
+     "N_E": 390,
+     "N_T": 78001,
+     "lower": 0.004975060912604763,
+     "combined": 0.009950121825209527
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 63150,
+      "N_E": 29,
+      "n1": 26,
+      "n2": 1,
+      "lower": 0.0004592240696753761,
+      "combined": 0.0009184481393507522,
+      "paired": 0.0009026128266033254,
+      "paired_se": 0.00012163334517606664
+     },
+     {
+      "alpha": 0.005,
+      "N": 74590,
+      "N_E": 196,
+      "n1": 157,
+      "n2": 4,
+      "lower": 0.0026276980828529293,
+      "combined": 0.005255396165705859,
+      "paired": 0.004839790856683202,
+      "paired_se": 0.00025753281555568504
+     },
+     {
+      "alpha": 0.01,
+      "N": 78391,
+      "N_E": 390,
+      "n1": 326,
+      "n2": 6,
+      "lower": 0.004975060912604763,
+      "combined": 0.009950121825209527,
+      "paired": 0.009286780370195558,
+      "paired_se": 0.00034701612452285195
+     },
+     {
+      "alpha": 0.02,
+      "N": 78391,
+      "N_E": 390,
+      "n1": 326,
+      "n2": 6,
+      "lower": 0.004975060912604763,
+      "combined": 0.009950121825209527,
+      "paired": 0.009286780370195558,
+      "paired_se": 0.00034701612452285195
+     },
+     {
+      "alpha": 0.05,
+      "N": 78391,
+      "N_E": 390,
+      "n1": 326,
+      "n2": 6,
+      "lower": 0.004975060912604763,
+      "combined": 0.009950121825209527,
+      "paired": 0.009286780370195558,
+      "paired_se": 0.00034701612452285195
+     }
+    ],
+    "precursor_native": {
+     "N": 78485,
+     "N_E": 390,
+     "N_T": 78095,
+     "lower": 0.004969102376250239,
+     "combined": 0.009938204752500478
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65379,
+     "N_E": 387,
+     "N_T": 64992,
+     "lower": 0.005919331895562796,
+     "combined": 0.011838663791125591
+    },
+    "protein": {
+     "N": 11066,
+     "N_E": 370,
+     "N_T": 10696,
+     "lower": 0.03343574914151455,
+     "combined": 0.0668714982830291
+    },
+    "protein_group": {
+     "N": 10547,
+     "N_E": 65,
+     "N_T": 10482,
+     "lower": 0.006162889921304636,
+     "combined": 0.012325779842609273
+    },
+    "species_precursors": {
+     "Homo sapiens": 58251,
+     "Saccharomyces cerevisiae": 16366,
+     "Escherichia coli": 3130,
+     "Homo sapiens / Saccharomyces cerevisiae": 231,
+     "Escherichia coli / Homo sapiens": 13,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 6,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_02": {
+    "precursor": {
+     "N": 78329,
+     "N_E": 367,
+     "N_T": 77962,
+     "lower": 0.0046853655734147,
+     "combined": 0.0093707311468294
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 65159,
+      "N_E": 30,
+      "n1": 22,
+      "n2": 2,
+      "lower": 0.00046041222240979755,
+      "combined": 0.0009208244448195951,
+      "paired": 0.0008594361484982888,
+      "paired_se": 0.00011887792465223276
+     },
+     {
+      "alpha": 0.005,
+      "N": 74398,
+      "N_E": 174,
+      "n1": 151,
+      "n2": 2,
+      "lower": 0.0023387725476491303,
+      "combined": 0.004677545095298261,
+      "paired": 0.004422161886072206,
+      "paired_se": 0.0002452792762022455
+     },
+     {
+      "alpha": 0.01,
+      "N": 78329,
+      "N_E": 367,
+      "n1": 320,
+      "n2": 6,
+      "lower": 0.0046853655734147,
+      "combined": 0.0093707311468294,
+      "paired": 0.008923897917757153,
+      "paired_se": 0.0003404177667523748
+     },
+     {
+      "alpha": 0.02,
+      "N": 78329,
+      "N_E": 367,
+      "n1": 320,
+      "n2": 6,
+      "lower": 0.0046853655734147,
+      "combined": 0.0093707311468294,
+      "paired": 0.008923897917757153,
+      "paired_se": 0.0003404177667523748
+     },
+     {
+      "alpha": 0.05,
+      "N": 78329,
+      "N_E": 367,
+      "n1": 320,
+      "n2": 6,
+      "lower": 0.0046853655734147,
+      "combined": 0.0093707311468294,
+      "paired": 0.008923897917757153,
+      "paired_se": 0.0003404177667523748
+     }
+    ],
+    "precursor_native": {
+     "N": 78415,
+     "N_E": 367,
+     "N_T": 78048,
+     "lower": 0.004680226997385704,
+     "combined": 0.009360453994771409
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65356,
+     "N_E": 366,
+     "N_T": 64990,
+     "lower": 0.005600097925209621,
+     "combined": 0.011200195850419242
+    },
+    "protein": {
+     "N": 11020,
+     "N_E": 350,
+     "N_T": 10670,
+     "lower": 0.03176043557168784,
+     "combined": 0.06352087114337568
+    },
+    "protein_group": {
+     "N": 10547,
+     "N_E": 65,
+     "N_T": 10482,
+     "lower": 0.006162889921304636,
+     "combined": 0.012325779842609273
+    },
+    "species_precursors": {
+     "Homo sapiens": 58207,
+     "Saccharomyces cerevisiae": 16402,
+     "Escherichia coli": 3096,
+     "Homo sapiens / Saccharomyces cerevisiae": 236,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 5,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_03": {
+    "precursor": {
+     "N": 77940,
+     "N_E": 374,
+     "N_T": 77566,
+     "lower": 0.004798562997177316,
+     "combined": 0.009597125994354631
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 63780,
+      "N_E": 25,
+      "n1": 18,
+      "n2": 3,
+      "lower": 0.00039197240514267796,
+      "combined": 0.0007839448102853559,
+      "paired": 0.0007682659140796487,
+      "paired_se": 0.00011627780632009505
+     },
+     {
+      "alpha": 0.005,
+      "N": 73775,
+      "N_E": 157,
+      "n1": 121,
+      "n2": 5,
+      "lower": 0.0021280921721450355,
+      "combined": 0.004256184344290071,
+      "paired": 0.0039037614368010844,
+      "paired_se": 0.00023399087091334557
+     },
+     {
+      "alpha": 0.01,
+      "N": 77940,
+      "N_E": 374,
+      "n1": 310,
+      "n2": 7,
+      "lower": 0.004798562997177316,
+      "combined": 0.009597125994354631,
+      "paired": 0.008955606877084937,
+      "paired_se": 0.0003423573021330853
+     },
+     {
+      "alpha": 0.02,
+      "N": 77940,
+      "N_E": 374,
+      "n1": 310,
+      "n2": 7,
+      "lower": 0.004798562997177316,
+      "combined": 0.009597125994354631,
+      "paired": 0.008955606877084937,
+      "paired_se": 0.0003423573021330853
+     },
+     {
+      "alpha": 0.05,
+      "N": 77940,
+      "N_E": 374,
+      "n1": 310,
+      "n2": 7,
+      "lower": 0.004798562997177316,
+      "combined": 0.009597125994354631,
+      "paired": 0.008955606877084937,
+      "paired_se": 0.0003423573021330853
+     }
+    ],
+    "precursor_native": {
+     "N": 78024,
+     "N_E": 374,
+     "N_T": 77650,
+     "lower": 0.0047933969035168665,
+     "combined": 0.009586793807033733
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65052,
+     "N_E": 372,
+     "N_T": 64680,
+     "lower": 0.005718502121379819,
+     "combined": 0.011437004242759638
+    },
+    "protein": {
+     "N": 11068,
+     "N_E": 356,
+     "N_T": 10712,
+     "lower": 0.032164799421756415,
+     "combined": 0.06432959884351283
+    },
+    "protein_group": {
+     "N": 10547,
+     "N_E": 65,
+     "N_T": 10482,
+     "lower": 0.006162889921304636,
+     "combined": 0.012325779842609273
+    },
+    "species_precursors": {
+     "Homo sapiens": 57924,
+     "Saccharomyces cerevisiae": 16258,
+     "Escherichia coli": 3131,
+     "Homo sapiens / Saccharomyces cerevisiae": 232,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 5,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_B_Sample_Alpha_01": {
+    "precursor": {
+     "N": 79275,
+     "N_E": 454,
+     "N_T": 78821,
+     "lower": 0.005726900031535793,
+     "combined": 0.011453800063071586
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 66239,
+      "N_E": 35,
+      "n1": 27,
+      "n2": 2,
+      "lower": 0.0005283896194085056,
+      "combined": 0.0010567792388170112,
+      "paired": 0.0009963918537417534,
+      "paired_se": 0.00012630927799847153
+     },
+     {
+      "alpha": 0.005,
+      "N": 75419,
+      "N_E": 221,
+      "n1": 180,
+      "n2": 3,
+      "lower": 0.0029302960792373274,
+      "combined": 0.005860592158474655,
+      "paired": 0.005396518118776436,
+      "paired_se": 0.00026945996940958613
+     },
+     {
+      "alpha": 0.01,
+      "N": 79275,
+      "N_E": 454,
+      "n1": 381,
+      "n2": 3,
+      "lower": 0.005726900031535793,
+      "combined": 0.011453800063071586,
+      "paired": 0.010608640807316305,
+      "paired_se": 0.00036711781042838844
+     },
+     {
+      "alpha": 0.02,
+      "N": 79275,
+      "N_E": 454,
+      "n1": 381,
+      "n2": 3,
+      "lower": 0.005726900031535793,
+      "combined": 0.011453800063071586,
+      "paired": 0.010608640807316305,
+      "paired_se": 0.00036711781042838844
+     },
+     {
+      "alpha": 0.05,
+      "N": 79275,
+      "N_E": 454,
+      "n1": 381,
+      "n2": 3,
+      "lower": 0.005726900031535793,
+      "combined": 0.011453800063071586,
+      "paired": 0.010608640807316305,
+      "paired_se": 0.00036711781042838844
+     }
+    ],
+    "precursor_native": {
+     "N": 79355,
+     "N_E": 454,
+     "N_T": 78901,
+     "lower": 0.005721126583076051,
+     "combined": 0.011442253166152102
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 66138,
+     "N_E": 453,
+     "N_T": 65685,
+     "lower": 0.00684931506849315,
+     "combined": 0.0136986301369863
+    },
+    "protein": {
+     "N": 11154,
+     "N_E": 433,
+     "N_T": 10721,
+     "lower": 0.03882015420476959,
+     "combined": 0.07764030840953919
+    },
+    "protein_group": {
+     "N": 10547,
+     "N_E": 65,
+     "N_T": 10482,
+     "lower": 0.006162889921304636,
+     "combined": 0.012325779842609273
+    },
+    "species_precursors": {
+     "Homo sapiens": 59549,
+     "Saccharomyces cerevisiae": 15511,
+     "Escherichia coli": 3516,
+     "Homo sapiens / Saccharomyces cerevisiae": 224,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 6,
+     "Escherichia coli / Saccharomyces cerevisiae": 3
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_B_Sample_Alpha_02": {
+    "precursor": {
+     "N": 78443,
+     "N_E": 375,
+     "N_T": 78068,
+     "lower": 0.004780541284754535,
+     "combined": 0.00956108256950907
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 65745,
+      "N_E": 37,
+      "n1": 30,
+      "n2": 0,
+      "lower": 0.0005627804395771541,
+      "combined": 0.0011255608791543082,
+      "paired": 0.001019088904099171,
+      "paired_se": 0.00012450152516347174
+     },
+     {
+      "alpha": 0.005,
+      "N": 74859,
+      "N_E": 190,
+      "n1": 159,
+      "n2": 2,
+      "lower": 0.002538104970678208,
+      "combined": 0.005076209941356416,
+      "paired": 0.0047155318665758296,
+      "paired_se": 0.0002524004278402221
+     },
+     {
+      "alpha": 0.01,
+      "N": 78443,
+      "N_E": 375,
+      "n1": 313,
+      "n2": 3,
+      "lower": 0.004780541284754535,
+      "combined": 0.00956108256950907,
+      "paired": 0.00884718840431906,
+      "paired_se": 0.0003372832899130057
+     },
+     {
+      "alpha": 0.02,
+      "N": 78443,
+      "N_E": 375,
+      "n1": 313,
+      "n2": 3,
+      "lower": 0.004780541284754535,
+      "combined": 0.00956108256950907,
+      "paired": 0.00884718840431906,
+      "paired_se": 0.0003372832899130057
+     },
+     {
+      "alpha": 0.05,
+      "N": 78443,
+      "N_E": 375,
+      "n1": 313,
+      "n2": 3,
+      "lower": 0.004780541284754535,
+      "combined": 0.00956108256950907,
+      "paired": 0.00884718840431906,
+      "paired_se": 0.0003372832899130057
+     }
+    ],
+    "precursor_native": {
+     "N": 78531,
+     "N_E": 375,
+     "N_T": 78156,
+     "lower": 0.004775184322114834,
+     "combined": 0.009550368644229668
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65454,
+     "N_E": 374,
+     "N_T": 65080,
+     "lower": 0.005713936505026431,
+     "combined": 0.011427873010052861
+    },
+    "protein": {
+     "N": 11014,
+     "N_E": 354,
+     "N_T": 10660,
+     "lower": 0.03214091156709642,
+     "combined": 0.06428182313419284
+    },
+    "protein_group": {
+     "N": 10547,
+     "N_E": 65,
+     "N_T": 10482,
+     "lower": 0.006162889921304636,
+     "combined": 0.012325779842609273
+    },
+    "species_precursors": {
+     "Homo sapiens": 58971,
+     "Saccharomyces cerevisiae": 15389,
+     "Escherichia coli": 3459,
+     "Homo sapiens / Saccharomyces cerevisiae": 226,
+     "Escherichia coli / Homo sapiens": 13,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 6,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   },
+   "LFQ_timsTOFPro_diaPASEF_Condition_B_Sample_Alpha_03": {
+    "precursor": {
+     "N": 78241,
+     "N_E": 387,
+     "N_T": 77854,
+     "lower": 0.004946255799389067,
+     "combined": 0.009892511598778134
+    },
+    "precursor_paired": [
+     {
+      "alpha": 0.001,
+      "N": 64711,
+      "N_E": 21,
+      "n1": 12,
+      "n2": 2,
+      "lower": 0.0003245197879804052,
+      "combined": 0.0006490395759608104,
+      "paired": 0.0005717729597749996,
+      "paired_se": 9.894954856875722e-05
+     },
+     {
+      "alpha": 0.005,
+      "N": 74118,
+      "N_E": 184,
+      "n1": 148,
+      "n2": 6,
+      "lower": 0.0024825278609784396,
+      "combined": 0.004965055721956879,
+      "paired": 0.004641247740090127,
+      "paired_se": 0.0002545665326116896
+     },
+     {
+      "alpha": 0.01,
+      "N": 78241,
+      "N_E": 387,
+      "n1": 323,
+      "n2": 6,
+      "lower": 0.004946255799389067,
+      "combined": 0.009892511598778134,
+      "paired": 0.009227898416431284,
+      "paired_se": 0.0003462690196736766
+     },
+     {
+      "alpha": 0.02,
+      "N": 78241,
+      "N_E": 387,
+      "n1": 323,
+      "n2": 6,
+      "lower": 0.004946255799389067,
+      "combined": 0.009892511598778134,
+      "paired": 0.009227898416431284,
+      "paired_se": 0.0003462690196736766
+     },
+     {
+      "alpha": 0.05,
+      "N": 78241,
+      "N_E": 387,
+      "n1": 323,
+      "n2": 6,
+      "lower": 0.004946255799389067,
+      "combined": 0.009892511598778134,
+      "paired": 0.009227898416431284,
+      "paired_se": 0.0003462690196736766
+     }
+    ],
+    "precursor_native": {
+     "N": 78328,
+     "N_E": 387,
+     "N_T": 77941,
+     "lower": 0.004940761924216117,
+     "combined": 0.009881523848432234
+    },
+    "precursor_global_q": 0,
+    "peptide": {
+     "N": 65268,
+     "N_E": 387,
+     "N_T": 64881,
+     "lower": 0.005929398786541644,
+     "combined": 0.011858797573083288
+    },
+    "protein": {
+     "N": 11032,
+     "N_E": 366,
+     "N_T": 10666,
+     "lower": 0.033176214648295864,
+     "combined": 0.06635242929659173
+    },
+    "protein_group": {
+     "N": 10547,
+     "N_E": 65,
+     "N_T": 10482,
+     "lower": 0.006162889921304636,
+     "combined": 0.012325779842609273
+    },
+    "species_precursors": {
+     "Homo sapiens": 58715,
+     "Saccharomyces cerevisiae": 15376,
+     "Escherichia coli": 3511,
+     "Homo sapiens / Saccharomyces cerevisiae": 229,
+     "Escherichia coli / Homo sapiens": 12,
+     "Escherichia coli / Homo sapiens / Saccharomyces cerevisiae": 7,
+     "Escherichia coli / Saccharomyces cerevisiae": 4
+    }
+   }
+  },
+  "quant": {
+   "runs_A": 3,
+   "runs_B": 3,
+   "precursors": 71433,
+   "median_abs_error": 0.2358069879466438,
+   "median_cv": 0.17212820306447973,
+   "species": {
+    "Homo sapiens": {
+     "expected": 0.0,
+     "n": 54289,
+     "median_log2": 0.009377816940162376,
+     "median_abs_error": 0.20746165589361354
+    },
+    "Saccharomyces cerevisiae": {
+     "expected": 1.0,
+     "n": 14312,
+     "median_log2": 0.7972472769600962,
+     "median_abs_error": 0.31183583727022873
+    },
+    "Escherichia coli": {
+     "expected": -2.0,
+     "n": 2832,
+     "median_log2": -1.155551893084589,
+     "median_abs_error": 0.8832713932464348
+    }
+   }
+  }
+ }
+]
