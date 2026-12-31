@@ -397,7 +397,7 @@ pub(crate) struct SearchArgs {
     /// overlap by half. Each slice is searched as its own spectrum and traced on its own across
     /// cycles. A slice spectrum mixes fewer co-isolated peptides than the whole window. 1 keeps
     /// one spectrum per window. Ignored for mzML, .raw and ddaPASEF.
-    #[arg(long, value_name = "N", default_value = "1", hide_short_help = true,
+    #[arg(long, value_name = "N", default_value = "8", hide_short_help = true,
           help_heading = H_MODES)]
     pub(crate) dia_mobility_slices: usize,
 
