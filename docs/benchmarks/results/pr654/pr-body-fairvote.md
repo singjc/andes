@@ -3,7 +3,8 @@
 This file is the text to paste. Written in ASD-STE100: short sentences, active voice, one idea in each
 sentence. The working record is in `fairvote-pr-draft.md` and in the README of this directory.
 
-Branch: `exp/dia-fair-vote-default`, off `main` at `f196dc33`. One file changes:
+Branch: `exp/dia-fair-vote-default` (`bc05ebe3`), off `main` at `f196dc33`. 1201 andes tests and the
+full search suite pass; clippy is clean on both crates. One file changes:
 `crates/search/src/fragments/index.rs`.
 
 **Status: draft. Do not open. Five data sets have not been measured yet, and this change ships only if
