@@ -32,6 +32,16 @@ matched at baseline FDP 0.484 % (its alpha 0.005): 67,331 -> 67,748 (+0.6 %)
 time pkb-ms8-q0: wall 137.9 min, peak 105.8 GB, cpu_eff 0.54
 time pkb-ms8-q1: wall 149.2 min, peak 106.6 GB, cpu_eff 0.51
 
+## r96/eval-nf/kd100-PXD002952.json: pkb-ms1-q0 -> pkb-ms1-q1 (PXD002952)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 44,433 | 0.435 % | 45,726 | 0.443 % | +2.9 % | 6/6 |
+| 0.01 | 47,996 | 0.931 % | 49,300 | 0.932 % | +2.7 % | 6/6 |
+matched at baseline FDP 0.931 % (its alpha 0.01): 47,996 -> 49,293 (+2.7 %)
+matched at baseline FDP 0.435 % (its alpha 0.005): 44,433 -> 45,532 (+2.5 %)
+time pkb-ms1-q0: wall 281.5 min, peak 64.0 GB, cpu_eff 0.34
+time pkb-ms1-q1: wall 288.7 min, peak 67.9 GB, cpu_eff 0.33
+
 ## r96/eval-nf/vnorm2-CI-astral.json: vnorm2-ms1-v0 -> vnorm2-ms1-v1 (CI-astral)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|

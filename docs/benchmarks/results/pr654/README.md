@@ -7,9 +7,9 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | yes on every set measured so far at `main`'s depth: CI-exploris +8.3 %, D1 +0.4 %, D6 +5.5 %, CI-astral +0.4 % (one binary each) | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
+> | peptidoform keep | yes on every set measured so far at `main`'s depth: CI-exploris +8.3 %, D1 +0.4 %, D6 +5.5 %, CI-astral +0.4 %, PXD002952 +2.7 % (one binary each) | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
-> | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
+> | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
 > | mobility slices default 1 -> 8 (diaPASEF only) | D6 landed: **+71.6 %** at 8 slices, **+94.6 %** at 14, matched FDP; D1 and CI-diapasef pending | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
 >
