@@ -2,6 +2,16 @@
 
 Regenerated from every grading file in r96/eval-nf/ (copied from r96/eval/ on the cluster). Keep pairs (kd100-*): slot pkb (ccb8fcee), default depth. Fair-vote pairs (vnorm2-*): slot vln2 (1800fdd9), default depth. Regenerate with: python3 scripts/nfread.py r96/eval-nf/*.json
 
+## r96/eval-nf/k14-D6.json: pkb-ms14-q0 -> pkb-ms14-q1 (D6)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 18,610 | 0.501 % | 19,119 | 0.419 % | +2.7 % | 4/4 |
+| 0.01 | 22,328 | 0.980 % | 22,788 | 0.892 % | +2.1 % | 4/4 |
+matched at baseline FDP 0.980 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.501 % (its alpha 0.005): 18,610 -> 19,755 (+6.2 %)
+time pkb-ms14-q0: wall 63.8 min, peak 68.5 GB, cpu_eff 0.40
+time pkb-ms14-q1: wall 66.3 min, peak 71.3 GB, cpu_eff 0.38
+
 ## r96/eval-nf/kd100-CI-astral.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-astral)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|

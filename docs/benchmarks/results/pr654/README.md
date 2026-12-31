@@ -122,6 +122,11 @@
 > goes negative beyond -0.3 %, which would mean the keep must become conditional on the slice count
 > or be dropped, since a conditional rule is a new constant.
 >
+> **D6, 13:47 UTC** (`r96/eval-nf/k14-D6.json`, grader 63635068): 18,610 -> 19,119 at alpha 0.005
+> (**+2.7 %**) with FDP falling 0.501 % -> 0.419 %, so a lower bound; matched at 0.501 % it is
+> **+6.2 %** (19,755). Wall 66.3 against 63.8 min, peak 71.3 against 68.5 GB. Inside the prediction at
+> fixed alpha, above it when matched. The keep stacks with 14 slices on D6.
+>
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
 > four runs is 0.0000, 0.0053, 0.0071 and 0.0084 1/K0 at 1, 8, 14 and 20 slices. It keeps rising with
