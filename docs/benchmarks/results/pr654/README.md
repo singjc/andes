@@ -61,6 +61,11 @@
 > 106 GB; I carried the old memory figures over to a binary that no longer has them. 14 over 8 is
 > +17.3 % at alpha 0.005 with a lower FDP, again above my 0 to +8 % range.
 >
+> **20 slices added, 08:10 UTC**, because 14 still wins on both sets and stopping there would be a fitted
+> cutoff. Same binary, D6 and D1 (arms 63575436 and 63575437, graders 63575438 and 63575439). Predictions:
+> 20 adds 0 to +10 % over 14 on both sets at comparable FDP (a gain that keeps shrinking: D6 went +71.6 %
+> then +13.4 %); D1 peaks under 200 GB. Wrong if 20 loses to 14 on either set, or adds more than +15 %.
+>
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
 > which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %
 > (one binary), D8a +2.6 % and CI-exploris +7.0 % (two binaries each). So ten single-binary arms now
