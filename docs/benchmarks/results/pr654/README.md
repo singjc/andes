@@ -11,6 +11,25 @@
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
+> | mobility slices default 1 -> 8 (diaPASEF only) | pending: one-binary sweep below | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
+>
+> **Slicing default, predictions written 2026-12-31 05:32 UTC, before any result.** This is the largest
+> lever measured (1.9 to 2.4x precursors in the 2026-12-10 sweep below) and it already exists behind
+> `--dia-mobility-slices`, default 1. A data-derived count was refuted (`slicewidth-pr-draft.md`,
+> -10.1 % on D8a), so the default is one count. One binary (slot `pkb`, `ccb8fcee`, keep off, which is
+> `main` behavior), arms at 1, 8 and 14 slices on D1, D6 and CI-diapasef (jobs 63563500 to 63563506,
+> graders 63563525 to 63563527; the 8-slice D1 and CI-diapasef arms are the keep pairs' q0).
+>
+> | prediction | would be wrong if |
+> |---|---|
+> | 8 slices beats 1 by +60 % or more on every set, at matched paired FDP | any set gains under +30 % |
+> | 14 adds 0 to +8 % over 8 on D6 | 14 loses to 8 on D6 |
+> | 14 runs out of memory (400 GB) on D1 or CI-diapasef, as N=16 did | both finish |
+> | 8 slices costs 1.3 to 1.8x wall and 1.8 to 3x peak memory over 1 | outside either range |
+>
+> Decision rule, fixed now: the default is the largest of 8 and 14 that finishes and wins on all three
+> sets. If 8 does not beat 1 on every set, nothing ships. Memory is the cost to report plainly: 8 slices
+> peaked at 166 GB on CI-diapasef in the keep pairs.
 >
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
 > which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %
