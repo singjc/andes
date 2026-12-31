@@ -75,6 +75,11 @@
 > and +11 % over 14). Inside the prediction. On D6 the gain per step is +71.6 %, +13.4 %, +1.3 %: the
 > curve is flat between 14 and 20.
 >
+> **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
+> gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
+> four runs is 0.0000, 0.0053, 0.0071 and 0.0084 1/K0 at 1, 8, 14 and 20 slices. It keeps rising with
+> the count and has no knee where the identifications flatten, so it cannot set the count. Not pursued.
+>
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
 > which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %
 > (one binary), D8a +2.6 % and CI-exploris +7.0 % (two binaries each). So ten single-binary arms now
