@@ -62,7 +62,10 @@
 > +17.3 % at alpha 0.005 with a lower FDP, again above my 0 to +8 % range.
 >
 > **20 slices added, 08:10 UTC**, because 14 still wins on both sets and stopping there would be a fitted
-> cutoff. Same binary, D6 and D1 (arms 63575436 and 63575437, graders 63575438 and 63575439). Predictions:
+> cutoff. Same binary, D6 and D1 (arms 63575436 and 63575437, graders 63588551 and 63588552). The first
+> graders, 63575438 and 63575439, were submitted wrong: I copied the submit line from `sacct`, which drops
+> the quotes around the tool list, so 63575438 graded only the 1-slice arm and wrote it to
+> `r96/eval/pkb-ms8-q0.json` (a stray file, not a result). 63575439 was cancelled before it ran. Predictions:
 > 20 adds 0 to +10 % over 14 on both sets at comparable FDP (a gain that keeps shrinking: D6 went +71.6 %
 > then +13.4 %); D1 peaks under 200 GB. Wrong if 20 loses to 14 on either set, or adds more than +15 %.
 >
