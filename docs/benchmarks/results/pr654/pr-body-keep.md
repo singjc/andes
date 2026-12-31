@@ -11,7 +11,8 @@ conflicts.
 approval, and for one check: the diaPASEF slice default moves to 20 (`pr-body-slices.md`), and this
 change must not lose at 20 slices. Arms 63727189, 63727191 and 63727193 measure that. At 14 slices:
 D6 +6.2 % at matched FDP, CI-diapasef +0.3 %, D1 a wash over two seeds (-1.3 % and +0.5 % at the
-strict match).**
+strict match). At 20 slices, D6: +1.9 % at the alpha-0.01 match, but a loss at the strict match (FDP
+up in all four runs); a second seed (63791816) decides.**
 
 ---
 

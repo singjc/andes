@@ -7,7 +7,7 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices it is being measured** |
+> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices D6 is +1.9 % at the alpha-0.01 match but loses at the strict match (about -8 %, FDP up in all four runs); seed 7 running** |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
@@ -168,6 +168,18 @@
 > rule as at 14, with a second seed to decide such a set. The gain per
 > step is still positive at 20 (+1.3 to +7.8 %) but fell by half or more at each step on every set; 26 is
 > not measured, and memory (156 GB on a six-run set) is now the binding cost.
+>
+> **D6 keep at 20 slices, 21:44 UTC** (`r96/eval-nf/k20-D6.json`, grader 63727190): **over the line.**
+> Matched at the alpha-0.01 FDP (0.998 %) it is +1.9 % (22,740 -> 23,165). Matched at the strict FDP
+> (0.427 %) it is **-7.9 %** (18,840 -> 17,351). That size is rough: it comes from a straight-line
+> interpolation between the treated arm's alpha-0.001 point (FDP 0.049 %) and its alpha-0.005 point
+> (0.537 %). The direction is not an interpolation artefact: at alpha 0.005 the keep raises the FDP in
+> all four runs (0.44 -> 0.45, 0.44 -> 0.63, 0.39 -> 0.50, 0.44 -> 0.58 %). At alpha 0.001 it gives
+> 8.8 % fewer precursors (12,456 -> 11,363), but at a lower FDP (0.111 % -> 0.049 %), so that point is
+> not a clean loss by itself. Wall 78.5 against 72.3 min. My prediction (+1 to +6 % on
+> D6) is wrong at the strict end. By the rule, a second seed decides: `pkb-ms20-q0-s7` and
+> `pkb-ms20-q1-s7` on D6 (63791814, 63791815, grader 63791816). At 14 slices the same set gave +6.2 %,
+> so the keep's benefit on diaPASEF shrinks, and may turn, as slices thin.
 >
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over

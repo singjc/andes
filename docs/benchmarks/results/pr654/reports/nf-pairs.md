@@ -42,6 +42,16 @@ matched at baseline FDP 0.450 % (its alpha 0.005): 78,778 -> 79,211 (+0.5 %)
 time pkb-ms14-q0-s7: wall 160.6 min, peak 128.7 GB, cpu_eff 0.54
 time pkb-ms14-q1-s7: wall 175.0 min, peak 128.8 GB, cpu_eff 0.52
 
+## r96/eval-nf/k20-D6.json: pkb-ms20-q0 -> pkb-ms20-q1 (D6)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 18,840 | 0.427 % | 19,102 | 0.537 % | +1.4 % | 4/4 |
+| 0.01 | 22,740 | 0.998 % | 23,268 | 1.010 % | +2.3 % | 4/4 |
+matched at baseline FDP 0.998 % (its alpha 0.01): 22,740 -> 23,165 (+1.9 %)
+matched at baseline FDP 0.427 % (its alpha 0.005): 18,840 -> 17,351 (-7.9 %)
+time pkb-ms20-q0: wall 72.3 min, peak 76.3 GB, cpu_eff 0.38
+time pkb-ms20-q1: wall 78.5 min, peak 77.5 GB, cpu_eff 0.37
+
 ## r96/eval-nf/kd100-CI-astral.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-astral)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|
