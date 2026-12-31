@@ -1,5 +1,9 @@
 # The two commands, ready to run when the maintainer approves
 
+> **Superseded, 2026-12-31. Do not run either command.** The depth PR is withdrawn, and the keep PR
+> is now an unconditional change whose body (`pr-body-keep.md`) is a draft waiting on five arms. A new
+> command will be written when that body is complete.
+
 Nothing in this file has been run. Opening a pull request on `bigbio/andes` needs explicit approval,
 and that approval has not been given.
 

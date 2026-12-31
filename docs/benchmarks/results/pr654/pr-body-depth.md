@@ -1,5 +1,12 @@
 # Pull request body: `--fragment-index-top-k`
 
+> **Withdrawn, 2026-12-31. Do not open.** The maintainer's rule is no new flags: a method that beats
+> the baseline becomes the behavior, and one that does not, does not ship. Depth 300 does not beat
+> `main` everywhere (CI-exploris -0.6 %, D6 at one slice -1.8 %), costs 1.5 times the wall time and
+> up to 1.8 times the memory, and 300 is a fitted number. The text below is kept as the record. One
+> label in it is also wrong: the section "Which data this flag is for" lists D6 among "the Orbitrap
+> sets", and D6 is timsTOF Pro data.
+
 This file is the text to paste. It holds no working notes and no correction history. The working
 record, with every arm, job identifier and binary hash, is in `depth-pr-draft.md` and
 `diapasef-contest-gap-20261227.md`. Written in ASD-STE100: short sentences, active voice, one idea in
