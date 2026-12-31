@@ -22,6 +22,16 @@ matched at baseline FDP 0.484 % (its alpha 0.005): 67,331 -> 67,748 (+0.6 %)
 time pkb-ms8-q0: wall 137.9 min, peak 105.8 GB, cpu_eff 0.54
 time pkb-ms8-q1: wall 149.2 min, peak 106.6 GB, cpu_eff 0.51
 
+## r96/eval-nf/vnorm2-CI-exploris.json: vn2x-ms1-v0 -> vn2x-ms1-v1 (CI-exploris)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 47,242 | 0.518 % | 46,823 | 0.478 % | -0.9 % | 6/6 |
+| 0.01 | 50,661 | 0.973 % | 50,532 | 0.919 % | -0.3 % | 6/6 |
+matched at baseline FDP 0.973 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.518 % (its alpha 0.005): 47,242 -> 47,159 (-0.2 %)
+time vn2x-ms1-v0: wall 128.6 min, peak 53.2 GB, cpu_eff 0.36
+time vn2x-ms1-v1: wall 136.2 min, peak 56.1 GB, cpu_eff 0.36
+
 ## r96/eval-nf/vnorm2-D1.json: vnorm2-ms8-v0 -> vnorm2-ms8-v1 (D1)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|

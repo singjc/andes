@@ -7,8 +7,11 @@ Branch: `exp/dia-fair-vote-default` (`bc05ebe3`), off `main` at `f196dc33`. 1201
 full search suite pass; clippy is clean on both crates. One file changes:
 `crates/search/src/fragments/index.rs`.
 
-**Status: draft. Do not open. Four data sets have not been measured yet, and this change ships only if
-it does not lose on any of them. If one set loses, this body is withdrawn.**
+**Withdrawn, 2026-12-31 05:06 UTC. Do not open.** The rule was that this change ships only if it does
+not lose on any set. On CI-exploris (Orbitrap Exploris, six runs, one binary) it gives 47,242 to
+46,823 at alpha 0.005 (-0.9 %) and 50,661 to 50,532 at alpha 0.01 (-0.3 %), with a lower FDP; matched
+at the baseline's 0.518 % that is **-0.2 %**, for +5.9 % wall time. It does not beat `main` there. The
+remaining arms still run, and their rows are filled below as a record of where the ranking helps.
 
 ---
 
@@ -41,7 +44,7 @@ each run, at a fixed alpha with the measured paired entrapment proportion beside
 | D8a, seed 42 | timsTOF diaPASEF | 8 | +3.7 % | alpha 0.005, FDP 0.439 % to 0.424 % |
 | D8a, seed 7 | timsTOF diaPASEF | 8 | +3.2 % | alpha 0.005, FDP 0.463 % to 0.454 % |
 | D6 | timsTOF Pro | 8 | +2.8 % | alpha 0.005, FDP 0.556 % to 0.498 %; run 3 of 4 moves backwards |
-| CI-exploris | Orbitrap Exploris | n/a | pending (job 63548565) | |
+| CI-exploris | Orbitrap Exploris | n/a | **-0.2 %** | matched at FDP 0.518 %; -0.9 % at alpha 0.005 and -0.3 % at 0.01, FDP lower |
 | CI-astral | Orbitrap Astral | n/a | pending (job 63542712) | |
 | PXD002952 | SCIEX TripleTOF 6600 | n/a | pending (job 63542707) | |
 | D1 | timsTOF Pro | 8 | +1.4 % | matched at FDP 0.484 %; at alpha 0.005 the count is flat (+0.0 %) while FDP falls 0.484 % to 0.403 % |

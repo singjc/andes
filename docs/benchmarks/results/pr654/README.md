@@ -7,9 +7,9 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | yes on every set, no count down, +8.5 % wall | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
+> | peptidoform keep | yes on every set measured so far at `main`'s depth: CI-exploris +8.3 %, D1 +0.4 %, D6 +5.5 % (one binary each) | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
-> | length-fair vote | +2.8 to +7.3 % on diaPASEF; never run off diaPASEF until now | **under test** as the no-constant replacement for depth |
+> | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
 >
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
