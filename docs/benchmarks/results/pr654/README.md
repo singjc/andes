@@ -7,11 +7,11 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | yes on every set measured so far at `main`'s depth: CI-exploris +8.3 %, D1 +0.4 %, D6 +5.5 % (one binary each) | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
+> | peptidoform keep | yes on every set measured so far at `main`'s depth: CI-exploris +8.3 %, D1 +0.4 %, D6 +5.5 %, CI-astral +0.4 % (one binary each) | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
-> | mobility slices default 1 -> 8 (diaPASEF only) | pending: one-binary sweep below | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
+> | mobility slices default 1 -> 8 (diaPASEF only) | D6 landed: **+71.6 %** at 8 slices, **+94.6 %** at 14, matched FDP; D1 and CI-diapasef pending | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
 >
 > **Slicing default, predictions written 2026-12-31 05:32 UTC, before any result.** This is the largest
 > lever measured (1.9 to 2.4x precursors in the 2026-12-10 sweep below) and it already exists behind
@@ -30,6 +30,19 @@
 > Decision rule, fixed now: the default is the largest of 8 and 14 that finishes and wins on all three
 > sets. If 8 does not beat 1 on every set, nothing ships. Memory is the cost to report plainly: 8 slices
 > peaked at 166 GB on CI-diapasef in the keep pairs.
+>
+> **D6 result, 07:07 UTC** (`r96/eval-sl/slice-D6.json`, grader 63563526):
+>
+> | slices | N at matched FDP 0.980 % | change | N at alpha 0.005 (FDP) | wall min | peak GB |
+> |---|---|---|---|---|---|
+> | 1 (`main`) | 11,469 | | 10,194 (0.446 %) | 27.1 | 16.9 |
+> | 8 | 19,683 | +71.6 % | 16,964 (0.556 %) | 48.3 | 49.8 |
+> | 14 | 22,324 | +94.6 % | 18,610 (0.501 %) | 63.8 | 68.5 |
+>
+> Against the predictions: 8 over 1 is inside (+60 % or more). Cost at 8 is inside (1.78x wall, 2.95x
+> memory). **14 over 8 is outside**: I predicted 0 to +8 %, and it is +13.4 % at matched FDP (+9.7 %
+> at alpha 0.005, with a lower FDP). My range came from the old N=16 row (+7 % over 8 at nominal q),
+> which I read as if it were matched FDP. 14 has not yet faced D1 or CI-diapasef, where memory decides.
 >
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
 > which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %

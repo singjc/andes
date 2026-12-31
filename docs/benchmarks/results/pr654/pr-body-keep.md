@@ -7,7 +7,7 @@ this directory. Written in ASD-STE100: short sentences, active voice, one idea i
 Branch: `exp/dia-peptide-keep-main` (`59c26683`). It merges into `main` at `f196dc33` with no
 conflicts.
 
-**Status: draft. Three rows of the main table wait for arms that are running. Do not open before they
+**Status: draft. Two rows of the main table wait for arms that are running. Do not open before they
 land.**
 
 ---
@@ -36,7 +36,7 @@ beside it. The last column says which.
 | D8a, two binaries | timsTOF diaPASEF | 8 | 67,579 | 69,352 | +2.6 % | matched FDP |
 | CI-exploris, two binaries | Orbitrap Exploris | n/a | 48,578 | 51,992 | +7.0 % | matched FDP |
 | CI-exploris, one binary | Orbitrap Exploris | n/a | 50,661 | 54,869 | +8.3 % | matched FDP 0.973 %; +7.1 % matched at 0.518 % |
-| CI-astral, one binary | Orbitrap Astral | n/a | pending (job 63541434) | | | |
+| CI-astral, one binary | Orbitrap Astral | n/a | 197,054 | 197,879 | +0.4 % | matched FDP 0.477 %; at alpha 0.01, +0.4 % with FDP 0.921 % to 0.908 % |
 | PXD002952, one binary | SCIEX TripleTOF 6600 | n/a | pending (job 63541430) | | | |
 | D1, one binary | timsTOF Pro | 8 | 67,331 | 67,628 | +0.4 % | alpha 0.005, FDP 0.484 % to 0.471 %; +0.6 % matched |
 | CI-diapasef, one binary | timsTOF diaPASEF | 8 | pending (job 63541445) | | | |
@@ -82,8 +82,8 @@ transferred share moved by -0.2, +0.4 and +0.2 points.
 
 | Quantity | Measurement at `main`'s depth |
 |---|---|
-| Total wall time | CI-exploris 135.8 min against 133.6, D1 149.2 against 137.9 (one binary each); D8a 46.7 min against 43.9 |
-| Memory | CI-exploris 56.3 GB against 53.4, D1 106.6 against 105.8 (one binary each); D8a 96.6 GB on both |
+| Total wall time | CI-exploris 135.8 min against 133.6, D1 149.2 against 137.9, CI-astral 220.5 against 206.5 (one binary each); D8a 46.7 min against 43.9 |
+| Memory | CI-exploris 56.3 GB against 53.4, D1 106.6 against 105.8, CI-astral 123.5 against 117.9 (one binary each); D8a 96.6 GB on both |
 | Output size | PIN 3.4 to 4.6 times longer; whole run directory 1.6 to 1.9 times larger (interim, see below) |
 
 PIN rows and disk use for the same one-binary pairs, read while the cross-run step still ran, so the

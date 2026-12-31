@@ -38,12 +38,37 @@ def at_fdp(c, target):
     return None
 
 
+def series(path, arms):
+    """Arms that differ by slice count (msN in the name): each against the fewest-slice arm."""
+    import re
+    n = lambda a: int((re.search(r"-ms(\d+)", a["label"]) or [0, 0])[1])
+    arms = sorted(arms, key=n)
+    b = arms[0]
+    cb = curve(b)
+    print(f"## {path}: slice series ({b['arm']}), baseline {b['label']}")
+    print("| arm | N at 0.005 | FDP | N at 0.01 | FDP | vs baseline at 0.01 | matched at baseline 0.01 FDP | wall min | peak GB |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for a in arms:
+        c = curve(a)
+        tm = a.get("time") or {}
+        r5, r1 = c.get(0.005, (float("nan"),) * 3), c.get(0.01, (float("nan"),) * 3)
+        m = at_fdp(c, cb[0.01][1]) if 0.01 in cb else None
+        print(f"| {a['label']} | {r5[0]:,.0f} | {100*r5[1]:.3f} % | {r1[0]:,.0f} | {100*r1[1]:.3f} % | "
+              f"{100*(r1[0]/cb[0.01][0]-1):+.1f} % | "
+              + (f"{m:,.0f} ({100*(m/cb[0.01][0]-1):+.1f} %)" if m else "outside")
+              + f" | {tm.get('wall_s', float('nan'))/60:.1f} | {tm.get('peak_rss_gb', float('nan')):.1f} |")
+    print()
+
+
 def main():
     for path in sys.argv[1:]:
         arms = json.load(open(path))
         tok = lambda a: set(a["label"].split("-"))
         base = [a for a in arms if tok(a) & {"q0", "v0"}]
         trt = [a for a in arms if tok(a) & {"q1", "v1"}]
+        if len(arms) >= 2 and not trt and len({a["label"].split("-")[1] for a in arms}) == len(arms):
+            series(path, arms)
+            continue
         if len(base) != 1 or len(trt) != 1:
             print(f"## {path}: REFUSED, {len(arms)} arms, {len(base)} baseline, {len(trt)} treated")
             continue

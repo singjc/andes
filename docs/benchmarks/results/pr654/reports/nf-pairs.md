@@ -2,6 +2,16 @@
 
 Regenerated from every grading file in r96/eval-nf/ (copied from r96/eval/ on the cluster). Keep pairs (kd100-*): slot pkb (ccb8fcee), default depth. Fair-vote pairs (vnorm2-*): slot vln2 (1800fdd9), default depth. Regenerate with: python3 scripts/nfread.py r96/eval-nf/*.json
 
+## r96/eval-nf/kd100-CI-astral.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-astral)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 197,054 | 0.477 % | 197,559 | 0.465 % | +0.3 % | 6/6 |
+| 0.01 | 208,505 | 0.921 % | 209,407 | 0.908 % | +0.4 % | 6/6 |
+matched at baseline FDP 0.921 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.477 % (its alpha 0.005): 197,054 -> 197,879 (+0.4 %)
+time pkb-ms1-q0: wall 206.5 min, peak 117.9 GB, cpu_eff 0.42
+time pkb-ms1-q1: wall 220.5 min, peak 123.5 GB, cpu_eff 0.39
+
 ## r96/eval-nf/kd100-CI-exploris.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-exploris)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|
@@ -21,6 +31,16 @@ matched at baseline FDP 0.953 % (its alpha 0.01): 71,744 -> 72,033 (+0.4 %)
 matched at baseline FDP 0.484 % (its alpha 0.005): 67,331 -> 67,748 (+0.6 %)
 time pkb-ms8-q0: wall 137.9 min, peak 105.8 GB, cpu_eff 0.54
 time pkb-ms8-q1: wall 149.2 min, peak 106.6 GB, cpu_eff 0.51
+
+## r96/eval-nf/vnorm2-CI-astral.json: vnorm2-ms1-v0 -> vnorm2-ms1-v1 (CI-astral)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 197,054 | 0.477 % | 196,874 | 0.467 % | -0.1 % | 6/6 |
+| 0.01 | 208,505 | 0.921 % | 208,455 | 0.919 % | -0.0 % | 6/6 |
+matched at baseline FDP 0.921 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.477 % (its alpha 0.005): 197,054 -> 197,117 (+0.0 %)
+time vnorm2-ms1-v0: wall 207.0 min, peak 118.3 GB, cpu_eff 0.42
+time vnorm2-ms1-v1: wall 205.5 min, peak 117.3 GB, cpu_eff 0.41
 
 ## r96/eval-nf/vnorm2-CI-exploris.json: vn2x-ms1-v0 -> vn2x-ms1-v1 (CI-exploris)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
