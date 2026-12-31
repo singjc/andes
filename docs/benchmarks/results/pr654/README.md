@@ -7,7 +7,7 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened |
+> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices, D1 loses -1.3 % at the strict match on one seed (D6 +6.2 %); seed 7 running, see below** |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
@@ -126,6 +126,16 @@
 > (**+2.7 %**) with FDP falling 0.501 % -> 0.419 %, so a lower bound; matched at 0.501 % it is
 > **+6.2 %** (19,755). Wall 66.3 against 63.8 min, peak 71.3 against 68.5 GB. Inside the prediction at
 > fixed alpha, above it when matched. The keep stacks with 14 slices on D6.
+>
+> **D1, 15:33 UTC** (`r96/eval-nf/k14-D1.json`, grader 63635070): **mixed, and over my "wrong if"
+> line.** At alpha 0.005 78,972 -> 79,642 (+0.8 %), but FDP rises 0.472 % -> 0.512 %; matched at
+> 0.472 % it is **-1.3 %** (77,957). At alpha 0.01 +0.8 % with FDP 0.982 % -> 1.022 %; matched at
+> 0.982 % it is +0.3 % (84,845). Wall 171.7 against 161.2 min (+6.5 %), memory flat at 129 GB. My
+> prediction (0 to +1 %, wrong below -0.3 %) is wrong at the strict match. One seed, on a set where
+> the keep gave only +0.4 to +0.6 % at 8 slices, so this can be noise or a real loss. A second seed
+> decides it: `pkb-ms14-q0-s7` and `pkb-ms14-q1-s7` on D1 (63661307, 63661308, grader 63661309). If
+> the seed-7 pair also loses at the strict match, the keep does not stack with 14 slices on D1, and by
+> the no-constant rule it cannot ship unconditionally next to the slicing default.
 >
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over

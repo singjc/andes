@@ -9,7 +9,9 @@ conflicts.
 
 **Status: draft. Every row of the main table has landed. Not opened: it waits for the maintainers'
 approval, and for one check: if the diaPASEF slice default moves to 14 (`pr-body-slices.md`), this
-change must not lose at 14 slices. Arms 63635067, 63635069 and 63635071 measure that.**
+change must not lose at 14 slices. Arms 63635067, 63635069 and 63635071 measure that. D6 at 14
+slices: +6.2 % at matched FDP. D1 at 14 slices, one seed: -1.3 % matched at 0.472 %, +0.3 % matched
+at 0.982 %. A second D1 seed (63661309) decides it.**
 
 ---
 
