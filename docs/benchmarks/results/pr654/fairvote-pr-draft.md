@@ -82,6 +82,10 @@ commit and these numbers will be replaced by theirs.
 
 1. **One set, one seed for the headline.** D8a and D6 at decoy seed 42; a second seed on D8a and an
    Orbitrap control are running. D1 and CI-diapasef have not been run.
+   **Warning, 2026-12-31:** the Orbitrap control did not run to the end. Both arms died on
+   `Disk quota exceeded` on 29 Dec, and nobody noticed until a regrade came back empty. It is rerun as
+   `vn2x-ms1-v0/v1` (jobs 63548563 to 63548565), and D1, CI-diapasef, CI-astral and SCIEX pairs now run
+   too (jobs 63542705 to 63542719).
 2. **Run 3 of D6 moves backwards.** At both alphas, with its measured FDP falling furthest at the same
    time, which is the confound of lining arms up at a nominal alpha instead of a matched FDP. It is
    reported rather than averaged away.

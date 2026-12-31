@@ -20,8 +20,10 @@
 > its arms died on a missing input.
 >
 > The fair vote runs on the four sets it never saw: SCIEX, CI-astral, D1 and CI-diapasef (jobs
-> 63542705 to 63542719), plus a regrade of the Orbitrap control, whose first grading (job 63055849)
-> wrote an empty list although both arms had finished.
+> 63542705 to 63542719). The Orbitrap control is rerun too (jobs 63548563 to 63548565): its arms
+> `vnorm2-ms1-v0/v1` died on `Disk quota exceeded` in the 29 Dec fill-up, so both gradings of them
+> (63055849 and 63542577) were rightly empty. I first wrote here that both arms had finished; they had
+> not, and the fair-vote draft called that control "running" for two days after it died.
 
 > **State at 2026-12-30 18:46 UTC, superseded by the note above.** Both pull request bodies are written, checked and **unopened**,
 > waiting on the maintainers' approval: `pr-body-depth.md` and `pr-body-keep.md`, with the exact
