@@ -75,6 +75,16 @@
 > and +11 % over 14). Inside the prediction. On D6 the gain per step is +71.6 %, +13.4 %, +1.3 %: the
 > curve is flat between 14 and 20.
 >
+> **D1 at 20 slices, 11:20 UTC** (`r96/eval-sl/slice20-D1.json`, grader 63588552): 85,316 at alpha 0.005
+> with FDP 0.476 % against 78,972 at 0.472 % for 14, **+8.0 %**; at alpha 0.01 +8.1 % with a lower FDP
+> (0.937 % against 0.982 %). Wall 182.4 min, peak 154.9 GB (+13 % and +20 % over 14). Inside both
+> predictions. D1 per step: +144 %, +17.3 %, +8.0 %. Shrinking, but not yet flat as on D6.
+>
+> So 20 is a candidate too, and it must face CI-diapasef: arm 63609288, grader 63609289 (all four
+> counts). Predictions, written before it runs: 14 beats 8 on CI-diapasef; 20 adds 0 to +8 % over 14;
+> 20 peaks between 230 and 320 GB (14 is at 215 GB while still running). The decision rule extends
+> to 20 unchanged: the largest count that finishes and wins on all three sets, with its memory reported.
+>
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
 > four runs is 0.0000, 0.0053, 0.0071 and 0.0084 1/K0 at 1, 8, 14 and 20 slices. It keeps rising with
