@@ -17,14 +17,14 @@
 # the grader audit were in the keep body and in no file here. They are now in
 # reports/keep-arms-from-grader.md.
 #
-# Usage: scripts/figcheck.sh [body.md ...]   (default: both PR bodies)
+# Usage: scripts/figcheck.sh [body.md ...]   (default: every PR body)
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 ROOT=".."
 
 bodies=("$@")
 if [ ${#bodies[@]} -eq 0 ]; then
-    bodies=(pr-body-depth.md pr-body-keep.md)
+    bodies=(pr-body-depth.md pr-body-keep.md pr-body-slices.md)
 fi
 
 status=0

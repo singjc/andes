@@ -11,7 +11,7 @@
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
-> | mobility slices default 1 -> 14 (diaPASEF only) | **yes on all three sets**, each step matched at the previous arm's FDP: 1 -> 8 is +52 to +144 %, 8 -> 14 is +12 to +18 %; 20 still pending on CI-diapasef | branch `exp/dia-slices-default`, default 14; ships if the PR is approved |
+> | mobility slices default 1 -> 14 (diaPASEF only) | **yes on all three sets**, each step matched at the previous arm's FDP: 1 -> 8 is +52 to +144 %, 8 -> 14 is +12 to +18 %; 20 still pending on CI-diapasef | branch `exp/dia-slices-default` `c50b232c`, default 14, pushed; body `pr-body-slices.md`; ships if the PR is approved |
 >
 > **Slicing default, predictions written 2026-12-31 05:32 UTC, before any result.** This is the largest
 > lever measured (1.9 to 2.4x precursors in the 2026-12-10 sweep below) and it already exists behind
