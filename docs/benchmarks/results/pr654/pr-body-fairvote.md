@@ -40,7 +40,7 @@ each run, at a fixed alpha with the measured paired entrapment proportion beside
 |---|---|---|---|---|
 | D8a, seed 42 | timsTOF diaPASEF | 8 | +3.7 % | alpha 0.005, FDP 0.439 % to 0.424 % |
 | D8a, seed 7 | timsTOF diaPASEF | 8 | +3.2 % | alpha 0.005, FDP 0.463 % to 0.454 % |
-| D6 | timsTOF Pro | 8 | +2.8 % | to read back from `vnorm-D6.json`; run 3 of 4 moves backwards |
+| D6 | timsTOF Pro | 8 | +2.8 % | alpha 0.005, FDP 0.556 % to 0.498 %; run 3 of 4 moves backwards |
 | CI-exploris | Orbitrap Exploris | n/a | pending (job 63548565) | |
 | CI-astral | Orbitrap Astral | n/a | pending (job 63542712) | |
 | PXD002952 | SCIEX TripleTOF 6600 | n/a | pending (job 63542707) | |

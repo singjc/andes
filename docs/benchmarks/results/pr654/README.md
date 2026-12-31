@@ -24,6 +24,13 @@
 > `vnorm2-ms1-v0/v1` died on `Disk quota exceeded` in the 29 Dec fill-up, so both gradings of them
 > (63055849 and 63542577) were rightly empty. I first wrote here that both arms had finished; they had
 > not, and the fair-vote draft called that control "running" for two days after it died.
+>
+> **A determinism check that came for free.** Two baselines on D6 from different binaries and different
+> jobs, `pkeep-ms8-q0` (slot `kod2`, `760c3fc6`, 2,877 s) and `vnorm-ms8-v0` (slot `vln`, `b641eaab`,
+> 2,940 s), each with its own change switched off, give **16,964 precursors at 0.556 % and 20,056 at
+> 1.038 %, identical to the last precursor at both alphas.** The search is deterministic at 96 threads,
+> and both off paths reproduce the same behavior. That is what makes a one-binary pair a clean
+> contrast: the only thing that moves a count is the change.
 
 > **State at 2026-12-30 18:46 UTC, superseded by the note above.** Both pull request bodies are written, checked and **unopened**,
 > waiting on the maintainers' approval: `pr-body-depth.md` and `pr-body-keep.md`, with the exact
