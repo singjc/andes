@@ -7,7 +7,7 @@ Branch: `exp/dia-fair-vote-default` (`bc05ebe3`), off `main` at `f196dc33`. 1201
 full search suite pass; clippy is clean on both crates. One file changes:
 `crates/search/src/fragments/index.rs`.
 
-**Status: draft. Do not open. Five data sets have not been measured yet, and this change ships only if
+**Status: draft. Do not open. Four data sets have not been measured yet, and this change ships only if
 it does not lose on any of them. If one set loses, this body is withdrawn.**
 
 ---
@@ -44,7 +44,7 @@ each run, at a fixed alpha with the measured paired entrapment proportion beside
 | CI-exploris | Orbitrap Exploris | n/a | pending (job 63548565) | |
 | CI-astral | Orbitrap Astral | n/a | pending (job 63542712) | |
 | PXD002952 | SCIEX TripleTOF 6600 | n/a | pending (job 63542707) | |
-| D1 | timsTOF Pro | 8 | pending (job 63542716) | |
+| D1 | timsTOF Pro | 8 | +1.4 % | matched at FDP 0.484 %; at alpha 0.005 the count is flat (+0.0 %) while FDP falls 0.484 % to 0.403 % |
 | CI-diapasef | timsTOF diaPASEF | 8 | pending (job 63542719) | |
 
 On D8a the gain falls as the mobility slice count rises: +7.3 % at four slices, +3.7 % at eight and
@@ -52,7 +52,8 @@ On D8a the gain falls as the mobility slice count rises: +7.3 % at four slices, 
 
 ## Cost
 
-On D8a the wall time rises 5 % to 13 % and the memory rises 3 % to 5 % across two seeds. The five
+On D8a the wall time rises 5 % to 13 % and the memory rises 3 % to 5 % across two seeds. On D1 the
+wall time rises 7.3 % (134.8 min to 144.7) and the memory 6.3 % (107.1 GB to 113.8). The remaining
 pending arms record the cost on the other sets.
 
 ## Credit

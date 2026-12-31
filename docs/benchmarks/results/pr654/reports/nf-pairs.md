@@ -1,8 +1,8 @@
 # No-flag pairs, read with scripts/nfread.py
 
-Each section is the verbatim output for one grading file (r96/eval/<name>.json on the cluster). Keep pairs: slot pkb (ccb8fcee), default depth. Fair-vote pairs: slot vln2 (1800fdd9), default depth.
+Regenerated from every grading file in r96/eval-nf/ (copied from r96/eval/ on the cluster). Keep pairs (kd100-*): slot pkb (ccb8fcee), default depth. Fair-vote pairs (vnorm2-*): slot vln2 (1800fdd9), default depth. Regenerate with: python3 scripts/nfread.py r96/eval-nf/*.json
 
-## kd100-CI-exploris.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-exploris)
+## r96/eval-nf/kd100-CI-exploris.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-exploris)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|
 | 0.005 | 47,242 | 0.518 % | 51,298 | 0.547 % | +8.6 % | 6/6 |
@@ -11,4 +11,14 @@ matched at baseline FDP 0.973 % (its alpha 0.01): 50,661 -> 54,869 (+8.3 %)
 matched at baseline FDP 0.518 % (its alpha 0.005): 47,242 -> 50,597 (+7.1 %)
 time pkb-ms1-q0: wall 133.6 min, peak 53.4 GB, cpu_eff 0.36
 time pkb-ms1-q1: wall 135.8 min, peak 56.3 GB, cpu_eff 0.35
+
+## r96/eval-nf/vnorm2-D1.json: vnorm2-ms8-v0 -> vnorm2-ms8-v1 (D1)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 67,331 | 0.484 % | 67,365 | 0.403 % | +0.0 % | 3/3 |
+| 0.01 | 71,744 | 0.953 % | 72,166 | 0.830 % | +0.6 % | 3/3 |
+matched at baseline FDP 0.953 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.484 % (its alpha 0.005): 67,331 -> 68,282 (+1.4 %)
+time vnorm2-ms8-v0: wall 134.8 min, peak 107.1 GB, cpu_eff 0.54
+time vnorm2-ms8-v1: wall 144.7 min, peak 113.8 GB, cpu_eff 0.54
 
