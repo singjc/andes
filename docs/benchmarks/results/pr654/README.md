@@ -7,7 +7,7 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | yes on every set measured so far at `main`'s depth: CI-exploris +8.3 %, D1 +0.4 %, D6 +5.5 %, CI-astral +0.4 %, PXD002952 +2.7 % (one binary each) | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main` |
+> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |

@@ -7,8 +7,8 @@ this directory. Written in ASD-STE100: short sentences, active voice, one idea i
 Branch: `exp/dia-peptide-keep-main` (`59c26683`). It merges into `main` at `f196dc33` with no
 conflicts.
 
-**Status: draft. One row of the main table waits for arms that are running. Do not open before it
-lands.**
+**Status: draft. Every row of the main table has landed. Not opened: it waits for the maintainers'
+approval.**
 
 ---
 
@@ -39,7 +39,7 @@ beside it. The last column says which.
 | CI-astral, one binary | Orbitrap Astral | n/a | 197,054 | 197,879 | +0.4 % | matched FDP 0.477 %; at alpha 0.01, +0.4 % with FDP 0.921 % to 0.908 % |
 | PXD002952, one binary | SCIEX TripleTOF 6600 | n/a | 47,996 | 49,293 | +2.7 % | matched FDP 0.931 %; +2.5 % matched at 0.435 % |
 | D1, one binary | timsTOF Pro | 8 | 67,331 | 67,628 | +0.4 % | alpha 0.005, FDP 0.484 % to 0.471 %; +0.6 % matched |
-| CI-diapasef, one binary | timsTOF diaPASEF | 8 | pending (job 63541445) | | | |
+| CI-diapasef, one binary | timsTOF diaPASEF | 8 | 63,490 | 63,898 | +0.6 % | matched FDP 0.449 %; at alpha 0.01, +0.9 % with FDP 0.913 % to 0.911 % |
 
 "One binary" means both arms come from the same build and differ only in this behaviour. "Two
 binaries" means the baseline comes from an older `main` build, so part of that difference can come from
@@ -82,8 +82,8 @@ transferred share moved by -0.2, +0.4 and +0.2 points.
 
 | Quantity | Measurement at `main`'s depth |
 |---|---|
-| Total wall time | CI-exploris 135.8 min against 133.6, D1 149.2 against 137.9, CI-astral 220.5 against 206.5, PXD002952 288.7 against 281.5 (one binary each); D8a 46.7 min against 43.9 |
-| Memory | CI-exploris 56.3 GB against 53.4, D1 106.6 against 105.8, CI-astral 123.5 against 117.9, PXD002952 67.9 against 64.0 (one binary each); D8a 96.6 GB on both |
+| Total wall time | CI-exploris 135.8 min against 133.6, D1 149.2 against 137.9, CI-astral 220.5 against 206.5, PXD002952 288.7 against 281.5, CI-diapasef 343.0 against 314.1 (one binary each); D8a 46.7 min against 43.9 |
+| Memory | CI-exploris 56.3 GB against 53.4, D1 106.6 against 105.8, CI-astral 123.5 against 117.9, PXD002952 67.9 against 64.0, CI-diapasef 116.1 against 110.2 (one binary each); D8a 96.6 GB on both |
 | Output size | PIN 3.4 to 4.6 times longer; whole run directory 1.6 to 1.9 times larger (interim, see below) |
 
 PIN rows and disk use for the same one-binary pairs, read while the cross-run step still ran, so the

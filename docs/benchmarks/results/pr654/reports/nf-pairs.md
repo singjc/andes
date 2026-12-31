@@ -12,6 +12,16 @@ matched at baseline FDP 0.477 % (its alpha 0.005): 197,054 -> 197,879 (+0.4 %)
 time pkb-ms1-q0: wall 206.5 min, peak 117.9 GB, cpu_eff 0.42
 time pkb-ms1-q1: wall 220.5 min, peak 123.5 GB, cpu_eff 0.39
 
+## r96/eval-nf/kd100-CI-diapasef.json: pkb-ms8-q0 -> pkb-ms8-q1 (CI-diapasef)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 63,490 | 0.449 % | 63,842 | 0.442 % | +0.6 % | 6/6 |
+| 0.01 | 66,787 | 0.913 % | 67,392 | 0.911 % | +0.9 % | 6/6 |
+matched at baseline FDP 0.913 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.449 % (its alpha 0.005): 63,490 -> 63,898 (+0.6 %)
+time pkb-ms8-q0: wall 314.1 min, peak 110.2 GB, cpu_eff 0.53
+time pkb-ms8-q1: wall 343.0 min, peak 116.1 GB, cpu_eff 0.51
+
 ## r96/eval-nf/kd100-CI-exploris.json: pkb-ms1-q0 -> pkb-ms1-q1 (CI-exploris)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|
