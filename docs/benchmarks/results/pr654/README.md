@@ -7,7 +7,7 @@
 >
 > | change | beats `main` everywhere measured? | decision |
 > |---|---|---|
-> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices D6 is +1.9 % at the alpha-0.01 match but loses at the strict match (about -8 %, FDP up in all four runs); seed 7 running** |
+> | peptidoform keep | **yes on all six one-binary sets** at `main`'s depth: CI-exploris +8.3 %, D6 +5.5 %, PXD002952 +2.7 %, CI-diapasef +0.6 %, D1 +0.4 %, CI-astral +0.4 %; wall +1.6 to +9.2 % | **becomes unconditional**; flag removed on `exp/dia-peptide-keep-main`; body complete, unopened. **Warning: at 14 slices the keep is a wash on D1 (seeds -1.3 % and +0.5 % at the strict match) and +0.3 % on CI-diapasef; D6 +6.2 %. At 20 slices D6 is +1.9 % at the alpha-0.01 match; at the strict match the two seeds disagree (about -8 % and +1.9 %); D1 and CI-diapasef pending** |
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 %, PXD002952 +4.2 % at matched FDP for +43 % wall | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record; all its arms have now landed |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
@@ -180,6 +180,14 @@
 > D6) is wrong at the strict end. By the rule, a second seed decides: `pkb-ms20-q0-s7` and
 > `pkb-ms20-q1-s7` on D6 (63791814, 63791815, grader 63791816). At 14 slices the same set gave +6.2 %,
 > so the keep's benefit on diaPASEF shrinks, and may turn, as slices thin.
+>
+> **D6 seed 7 at 20 slices, 23:05 UTC** (`r96/eval-nf/k20s7-D6.json`, grader 63791816): **does not
+> lose.** Matched at the strict FDP (0.425 %) +1.9 % (18,555 -> 18,912); at alpha 0.01 +2.5 % with
+> FDP falling 0.911 % -> 0.883 %; at alpha 0.001 +19.7 % (10,298 -> 12,327) with FDP also lower. Wall
+> 76.1 against 73.2 min. By the rule, the keep stacks with 20 slices on D6. Said plainly: the two D6
+> seeds disagree at the strict end (about -8 % and +1.9 %) and agree at the alpha-0.01 match (+1.9 %
+> and +2.5 %). The strict end of a four-run set rests on about 80 entrapment hits at alpha 0.005, so
+> one seed there swings by several points. The "may turn" above is not confirmed.
 >
 > **Can the count come from the data?** I checked the one mobility width the run already learns, the MS1
 > gate's margin (0.9 quantile of the anchors' MS1 peak distance from their slice). On D6 its median over
