@@ -11,7 +11,7 @@
 > | retrieval depth 300 | no: Orbitrap -0.6 %, D6 at one slice -1.8 %, 1.5x wall, 1.8x memory, and 300 is a fitted number | **does not ship** |
 > | length-fair vote | **no**: CI-exploris -0.2 % at matched FDP for +5.9 % wall; D1 +1.4 %, D6 +2.8 %, D8a +3.2 to +3.7 %, CI-astral +0.0 %, CI-diapasef (8 slices) +1.5 % | **does not ship**; branch `exp/dia-fair-vote-default` kept as a record, remaining arms still read |
 > | peak-winner columns | no separation on either diaPASEF set | **closed**, diagnostic only |
-> | mobility slices default 1 -> 8 (diaPASEF only) | D6 landed: **+71.6 %** at 8 slices, **+94.6 %** at 14, matched FDP; D1 and CI-diapasef pending | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
+> | mobility slices default 1 -> 8 (diaPASEF only) | D6 landed: **+71.6 %** at 8 slices, **+94.6 %** at 14, matched FDP; D1: **+144 %** at 8, **+186 %** at 14, alpha 0.005 at equal FDP; CI-diapasef pending | branch `exp/dia-slices-default` `f93a8189`, pushed; ships only if it wins on D1, D6 and CI-diapasef |
 >
 > **Slicing default, predictions written 2026-12-31 05:32 UTC, before any result.** This is the largest
 > lever measured (1.9 to 2.4x precursors in the 2026-12-10 sweep below) and it already exists behind
@@ -43,6 +43,23 @@
 > memory). **14 over 8 is outside**: I predicted 0 to +8 %, and it is +13.4 % at matched FDP (+9.7 %
 > at alpha 0.005, with a lower FDP). My range came from the old N=16 row (+7 % over 8 at nominal q),
 > which I read as if it were matched FDP. 14 has not yet faced D1 or CI-diapasef, where memory decides.
+>
+> **D1 result, 08:09 UTC** (`r96/eval-sl/slice-D1.json`, grader 63563525). Neither sliced arm reaches
+> the 1-slice FDP of 0.990 % at alpha 0.01, so the matched read is "outside"; alpha 0.005 is the clean
+> comparison, with all three FDPs within 0.013 points:
+>
+> | slices | N at alpha 0.005 (FDP) | change | N at alpha 0.01 (FDP) | wall min | peak GB |
+> |---|---|---|---|---|---|
+> | 1 (`main`) | 27,599 (0.485 %) | | 29,797 (0.990 %) | 148.4 | 62.4 |
+> | 8 | 67,331 (0.484 %) | +144.0 % | 71,744 (0.953 %) | 137.9 | 105.8 |
+> | 14 | 78,972 (0.472 %) | +186.1 % | 84,588 (0.982 %) | 161.2 | 128.9 |
+>
+> Against the predictions: 8 over 1 is inside. **Two cost predictions are outside, both in the good
+> direction**: 8 slices is 0.93x the wall time of 1 (I predicted 1.3 to 1.8x) and 1.70x the memory (I
+> predicted 1.8 to 3x). **"14 runs out of memory on D1" is wrong**: it peaked at 128.9 GB. The N=16
+> failures at 400 GB came from the 43f29f52 binary, which held 245 GB at 8 slices where this one holds
+> 106 GB; I carried the old memory figures over to a binary that no longer has them. 14 over 8 is
+> +17.3 % at alpha 0.005 with a lower FDP, again above my 0 to +8 % range.
 >
 > **One fault this exposed in the keep table.** Most of its rows were measured **on top of depth 300**,
 > which `main` does not run. Measured against `main`'s own depth, the keep has three pairs: D6 +5.5 %
