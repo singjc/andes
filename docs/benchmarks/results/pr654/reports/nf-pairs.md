@@ -52,6 +52,16 @@ matched at baseline FDP 0.477 % (its alpha 0.005): 197,054 -> 197,117 (+0.0 %)
 time vnorm2-ms1-v0: wall 207.0 min, peak 118.3 GB, cpu_eff 0.42
 time vnorm2-ms1-v1: wall 205.5 min, peak 117.3 GB, cpu_eff 0.41
 
+## r96/eval-nf/vnorm2-CI-diapasef.json: vnorm2-ms8-v0 -> vnorm2-ms8-v1 (CI-diapasef)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 63,490 | 0.449 % | 64,413 | 0.456 % | +1.5 % | 6/6 |
+| 0.01 | 66,787 | 0.913 % | 67,895 | 0.926 % | +1.7 % | 6/6 |
+matched at baseline FDP 0.913 % (its alpha 0.01): 66,787 -> 67,794 (+1.5 %)
+matched at baseline FDP 0.449 % (its alpha 0.005): 63,490 -> 64,265 (+1.2 %)
+time vnorm2-ms8-v0: wall 323.2 min, peak 110.7 GB, cpu_eff 0.54
+time vnorm2-ms8-v1: wall 337.8 min, peak 115.3 GB, cpu_eff 0.53
+
 ## r96/eval-nf/vnorm2-CI-exploris.json: vn2x-ms1-v0 -> vn2x-ms1-v1 (CI-exploris)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|
