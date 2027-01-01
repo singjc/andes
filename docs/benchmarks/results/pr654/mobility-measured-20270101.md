@@ -371,3 +371,35 @@ The full pass-1 account of the 9,085 precursors DIA-NN finds and andes does not 
 
 The vote cut is the largest step, and its cause is measured (saturated raw votes). It is the first
 thing to change.
+
+## Vote evidence instead of raw votes: predictions, written before any arm ran
+
+Branch `exp/dia-vote-surprise`, off `48ee5b71` (the `msd` binary) plus the DOCS.md regeneration,
+so each arm pairs with an `msd` arm and one change between them. For `--dia` only, the vote cut
+ranks each form by `-ln P(X >= votes)`, `X ~ Poisson(mu)`, plus the same RT term as before:
+
+- `mu = n * share * per_ion`. `n` is the form's indexed b/y ions (counted when the index is built).
+  `share` is the overlap of 0 to the form's mass with the spectrum's peak m/z span. `per_ion` is
+  the spectrum's summed fragment-tolerance windows over that span, which is the expected number
+  of peaks within tolerance of a random m/z. Each term is measured, and none is fitted.
+- The RT term, `-0.5 z^2`, is a Gaussian log-density, so both terms are now in nats. Before, it
+  was added to a raw count.
+- The 3-match floor, the top 100 and the RT prior are unchanged. DDA is unchanged.
+
+Arms: `vs` against `msd` at 0 slices (the `msd-ms0` arms exist) and at 1 slice (both arms new),
+on D6, D9 and D6h first, then D1 and CI-diapasef.
+
+| prediction | value |
+|---|---|
+| D6, ms0, precursors at matched FDP against `msd-ms0` | +3 to +10 % |
+| D9, ms0 | +2 to +8 % |
+| D6h, ms0 | +2 to +8 % |
+| 1 slice (denser spectra, more saturation), each set | larger gain than at ms0, +5 to +15 % |
+| D1 (already above DIA-NN) | +1 to +5 % |
+| wall time | within +5 % |
+| peak RSS | within +2 % (2 bytes a form in each chunk index) |
+| 15 ng trace precursors (DIA-NN only) newly kept by the vote cut | at least a third of the 4,652 |
+
+What would refute it: a gain below +1 % on D6 at ms0. That would mean the pool's re-rank, where
+the missed precursors rank about 30th, takes back what the vote cut lets in. Or it would mean
+that short forms with few ions, all matched by chance, flood the cut.
