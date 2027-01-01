@@ -128,6 +128,10 @@ pub(crate) struct MobilityCentroid {
     pub tof: f64,
     pub intensity: f64,
     pub scan: f64,
+    /// First and last scan of the component's own mobility extent.
+    pub scans: (u32, u32),
+    /// Intensity-weighted standard deviation of the component's scans.
+    pub scan_sd: f64,
 }
 
 const MOBILITY_SMOOTHING_SCANS: f64 = 3.0;
@@ -288,11 +292,12 @@ fn emit(pts: &[(u32, u32, u32)], lo: u32, hi: u32, out: &mut Vec<MobilityCentroi
     if own.is_empty() {
         return;
     }
-    let (mut sum, mut sum_scan) = (0.0f64, 0.0f64);
+    let (mut sum, mut sum_scan, mut sum_scan2) = (0.0f64, 0.0f64, 0.0f64);
     let (mut tmin, mut tmax) = (u32::MAX, 0u32);
     for &(t, s, i) in own {
         sum += i as f64;
         sum_scan += i as f64 * s as f64;
+        sum_scan2 += i as f64 * (s as f64) * (s as f64);
         tmin = tmin.min(t);
         tmax = tmax.max(t);
     }
@@ -337,6 +342,8 @@ fn emit(pts: &[(u32, u32, u32)], lo: u32, hi: u32, out: &mut Vec<MobilityCentroi
         tof: wt / w,
         intensity: sum,
         scan: sum_scan / sum,
+        scans: (lo, hi),
+        scan_sd: (sum_scan2 / sum - (sum_scan / sum).powi(2)).max(0.0).sqrt(),
     });
 }
 

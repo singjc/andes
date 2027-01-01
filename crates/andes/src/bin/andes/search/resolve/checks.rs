@@ -70,9 +70,6 @@ pub(crate) fn check_flag_combinations(cli: &Cli) -> Result<(), String> {
     if cli.top_n == Some(0) {
         return Err("--top-n must be at least 1".into());
     }
-    if cli.dia_mobility_slices == 0 {
-        return Err("--dia-mobility-slices must be at least 1".into());
-    }
     if !cli.dia_ms1_tol_ppm.is_finite() || cli.dia_ms1_tol_ppm <= 0.0 {
         return Err("--dia-ms1-tol-ppm must be a positive number".into());
     }
