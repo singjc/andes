@@ -1,11 +1,15 @@
 //! Retention-time term of the DIA candidate rank (`--dia` only).
 //!
 //! A DIA scan's precursor window holds about a thousand forms with three or more fragment
-//! votes per charge, and the fragment-index cut keeps the best hundred by votes. Forms whose
-//! predicted retention time is far from the scan's own retention time are rarely the eluting
-//! precursor, so the cut ranks by
-//! `votes - RT_PENALTY_WEIGHT * min(|scan RT - f(raw RT)| / sigma, RT_Z_CAP_SIGMAS)^2`,
-//! with the vote intensity as tie-break. `raw RT` is the andes-rt prediction of the form's own
+//! votes per charge, and the fragment-index cut keeps the best hundred. A raw vote count
+//! saturates in a dense DIA spectrum: forms with many ions collect many chance votes, so the
+//! cut ranks by the form's fragment evidence, `-ln P(chance votes >= votes)` in nats under a
+//! Poisson model whose mean is measured from the spectrum's own peak density and the form's
+//! ion count (`ChunkFragmentIndex::vote_surprise`). Forms whose predicted retention time is
+//! far from the scan's own retention time are rarely the eluting precursor, so the cut ranks by
+//! `evidence - RT_PENALTY_WEIGHT * min(|scan RT - f(raw RT)| / sigma, RT_Z_CAP_SIGMAS)^2`,
+//! with the vote intensity as tie-break. The RT term is the log of a Gaussian density in the
+//! same unit (nats). `raw RT` is the andes-rt prediction of the form's own
 //! sequence (targets and decoys alike), `f` a monotone piecewise-linear map from raw
 //! predictions to the run's minutes and `sigma` the robust spread of confident matches around
 //! it; both are fitted per run by [`DiaRtPrior::fit`]. Beyond the end knots `f` continues
@@ -17,10 +21,11 @@
 use model::peptide::Peptide;
 use model::stats::MAD_TO_SD;
 
-/// Weight of the squared RT z-score against one fragment vote.
+/// Weight of the squared RT z-score: the log of a Gaussian density, in nats like the fragment
+/// evidence it is added to.
 pub const RT_PENALTY_WEIGHT: f64 = 0.5;
 /// RT z-scores are capped here, so a form far off its predicted RT loses at most
-/// `RT_PENALTY_WEIGHT * RT_Z_CAP_SIGMAS^2` votes; a form without a prediction gets the cap.
+/// `RT_PENALTY_WEIGHT * RT_Z_CAP_SIGMAS^2` nats; a form without a prediction gets the cap.
 pub const RT_Z_CAP_SIGMAS: f64 = 6.0;
 /// Fewest calibration anchors for a prior; with fewer the cut keeps the plain vote rank.
 pub const MIN_ANCHORS: usize = 50;

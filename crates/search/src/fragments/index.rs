@@ -60,6 +60,8 @@ pub struct ChunkFragmentIndex {
     form_record: Vec<u32>,
     form_k: Vec<u32>,
     form_mass: Vec<f64>,
+    /// Ion entries of each form: the singly charged b and y ions its votes can come from.
+    form_ions: Vec<u16>,
     bin_width: f64,
     bin_start: Vec<u64>,
     entries: Vec<(u32, f32)>,
@@ -139,7 +141,8 @@ struct ChunkPlan {
 /// bin and record starts.
 fn projected_bytes(n_forms: u64, n_entries: u64, n_bins: u64, n_records: u64) -> u64 {
     use std::mem::size_of;
-    let per_form = size_of::<(f64, u32, u32)>() + 3 * size_of::<u32>() + size_of::<f64>();
+    let per_form =
+        size_of::<(f64, u32, u32)>() + 3 * size_of::<u32>() + size_of::<f64>() + size_of::<u16>();
     let n_blocks = block_count(n_entries, n_bins);
     n_forms
         .saturating_mul(per_form as u64)
@@ -389,6 +392,11 @@ impl ChunkPlan {
                 });
         }
         let n_blocks = block_count(n_entries as u64, n_bins as u64) as usize;
+        let mut form_ions = vec![0u16; n_forms];
+        for &(id, _) in &entries {
+            let n = &mut form_ions[id as usize];
+            *n = n.saturating_add(1);
+        }
         let block_first_id: Vec<u32> = (0..=n_blocks)
             .map(|k| {
                 if k == 0 {
@@ -426,6 +434,7 @@ impl ChunkPlan {
             form_record,
             form_k,
             form_mass,
+            form_ions,
             bin_width,
             bin_start,
             entries,
@@ -469,11 +478,29 @@ impl ChunkFragmentIndex {
         })
     }
 
-    /// Rank key of the RT-aware vote cut for one form at scan RT `scan_rt_min`.
+    /// Rank key of the RT-aware vote cut for one form at scan RT `scan_rt_min`: the form's
+    /// fragment evidence `evidence` (nats, [`Self::vote_surprise`]) plus the RT term.
     #[inline]
-    fn rt_key(&self, id: u32, votes: u16, scan_rt_min: f64, rt: &FormRtSource<'_>) -> f64 {
+    fn rt_key(&self, id: u32, evidence: f64, scan_rt_min: f64, rt: &FormRtSource<'_>) -> f64 {
         let pred = f64::from(self.form_rt(id, rt));
-        f64::from(votes) + crate::dia::rt_penalty(scan_rt_min - pred, self.rt_sigma_min)
+        evidence + crate::dia::rt_penalty(scan_rt_min - pred, self.rt_sigma_min)
+    }
+
+    /// How unlikely form `id`'s `votes` are by chance in a spectrum of chance rate `chance`
+    /// ([`chance_votes_per_ion`]): `-ln P(X >= votes)` in nats for `X ~ Poisson(mu)`, where
+    /// `mu` is the chance votes of the form's ions that lie inside the spectrum's m/z span.
+    /// b and y ions spread over 0 to the form's mass, so that share of its ions is the overlap
+    /// of 0 to its mass with the span. The raw votes when `mu` is not positive.
+    #[inline]
+    fn vote_surprise(&self, id: u32, votes: u16, chance: ChanceVotes) -> f64 {
+        let m = self.form_mass[id as usize];
+        let share = ((chance.hi.min(m) - chance.lo.max(0.0)) / m).clamp(0.0, 1.0);
+        let mu = chance.per_ion * share * f64::from(self.form_ions[id as usize]);
+        if mu > 0.0 {
+            poisson_surprise(votes, mu)
+        } else {
+            f64::from(votes)
+        }
     }
 
     pub fn n_forms(&self) -> usize {
@@ -553,6 +580,14 @@ impl ChunkFragmentIndex {
             vote_peaks,
             complement_mass.as_slice(),
         );
+        let chance = params
+            .dia
+            .then(|| chance_votes_per_ion(&spec.peaks, vote_peaks, fragment_tol))
+            .flatten();
+        let evidence = |id: u32, v: u16| match chance {
+            Some(c) => self.vote_surprise(id, v, c),
+            None => f64::from(v),
+        };
         match (
             spec.rt_seconds
                 .filter(|t| params.dia && t.is_finite() && !self.form_rt_min.is_empty()),
@@ -560,13 +595,21 @@ impl ChunkFragmentIndex {
         ) {
             (Some(t), Some(rt)) => {
                 let scan_rt_min = t / SECS_PER_MIN;
-                select_top_k_kept_by(
+                select_top_k_kept_by_bound(
                     &mut sel,
                     top_k,
+                    evidence,
                     |id| keep(self.form_mass[id as usize]),
-                    |id, v| self.rt_key(id, v, scan_rt_min, rt),
+                    |id, e| self.rt_key(id, e, scan_rt_min, rt),
                 );
             }
+            _ if chance.is_some() => select_top_k_kept_by_bound(
+                &mut sel,
+                top_k,
+                evidence,
+                |id| keep(self.form_mass[id as usize]),
+                |_, e| e,
+            ),
             _ => {
                 sel.retain(|&(id, _, _)| keep(self.form_mass[id as usize]));
                 select_top_k(&mut sel, top_k)
@@ -984,6 +1027,85 @@ pub(crate) fn vote_intensity_floor(
     *nth
 }
 
+/// The chance rate of fragment votes in one spectrum: `per_ion` is the expected number of
+/// voting peaks within the fragment tolerance of an m/z drawn uniformly from `lo..hi`, the
+/// m/z span of those peaks.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ChanceVotes {
+    pub(crate) per_ion: f64,
+    pub(crate) lo: f64,
+    pub(crate) hi: f64,
+}
+
+/// [`ChanceVotes`] of `peaks` for the peaks that vote (those at or above
+/// [`vote_intensity_floor`] for `vote_peaks`): the summed tolerance windows of the peaks over
+/// their span. Each peak within tolerance of an ion gives that ion a vote, so a form with `n`
+/// ions in the span gets `n * per_ion` votes by chance on average. None for fewer than two
+/// distinct peak m/z values.
+pub(crate) fn chance_votes_per_ion(
+    peaks: &[(f64, f32)],
+    vote_peaks: usize,
+    fragment_tol: Tolerance,
+) -> Option<ChanceVotes> {
+    let mut buf = Vec::new();
+    let floor = vote_intensity_floor(peaks, vote_peaks, &mut buf);
+    let (mut lo, mut hi, mut width) = (f64::INFINITY, f64::NEG_INFINITY, 0.0);
+    for &(mz, intensity) in peaks {
+        if intensity < floor {
+            continue;
+        }
+        lo = lo.min(mz);
+        hi = hi.max(mz);
+        width += 2.0 * fragment_tol.as_da(mz);
+    }
+    (hi > lo).then(|| ChanceVotes {
+        per_ion: width / (hi - lo),
+        lo,
+        hi,
+    })
+}
+
+/// `ln k!` for `k` up to `u16::MAX`.
+fn ln_factorial(k: u16) -> f64 {
+    static T: std::sync::OnceLock<Vec<f64>> = std::sync::OnceLock::new();
+    let t = T.get_or_init(|| {
+        let mut t = Vec::with_capacity(usize::from(u16::MAX) + 1);
+        let mut s = 0.0;
+        t.push(0.0);
+        for i in 1..=u32::from(u16::MAX) {
+            s += f64::from(i).ln();
+            t.push(s);
+        }
+        t
+    });
+    t[usize::from(k)]
+}
+
+/// `-ln P(X >= v)` in nats for `X ~ Poisson(mu)`, `mu > 0`. The tail is `P(X = v)` times
+/// `1 + r_v + r_v r_(v+1) + ...` with `r_k = mu / (k + 1)`: the terms are summed while
+/// `r_k >= 1/2`, and the rest, each term at most `r_k` times the one before, is bounded by the
+/// geometric series, whose error is then below the last term. 0 when `v` is not above `mu`,
+/// where the tail is about one half or more.
+pub(crate) fn poisson_surprise(v: u16, mu: f64) -> f64 {
+    let vf = f64::from(v);
+    if vf <= mu {
+        return 0.0;
+    }
+    let ln_pmf = vf * mu.ln() - mu - ln_factorial(v);
+    let (mut sum, mut term, mut k) = (1.0, 1.0, vf);
+    loop {
+        let r = mu / (k + 1.0);
+        if r < 0.5 {
+            sum += term * r / (1.0 - r);
+            break;
+        }
+        term *= r;
+        sum += term;
+        k += 1.0;
+    }
+    (-(ln_pmf + sum.ln())).max(0.0)
+}
+
 pub(crate) fn select_top_k(sel: &mut Vec<(u32, u16, f32)>, top_k: usize) {
     let order = |a: &(u32, u16, f32), b: &(u32, u16, f32)| {
         b.1.cmp(&a.1)
@@ -1059,33 +1181,57 @@ impl Ord for Ranked {
 }
 
 /// The result of `sel.retain(keep)` followed by [`select_top_k_by`]`(sel, top_k, key)`, for a
-/// `key(form, votes)` that is never above `votes`: forms are visited by descending votes and
-/// the visit stops once no later form can enter the top `top_k`, so `keep` and `key` run only
-/// for the forms that could. The form ids of `sel` are distinct, as
-/// [`ChunkFragmentIndex::vote`] returns them, so no two forms rank equal.
+/// `key(form, votes)` that is never above `votes`: [`select_top_k_kept_by_bound`] with the
+/// votes as the bound.
+#[cfg(test)]
 pub(crate) fn select_top_k_kept_by(
     sel: &mut Vec<(u32, u16, f32)>,
     top_k: usize,
     keep: impl Fn(u32) -> bool,
     key: impl Fn(u32, u16) -> f64,
 ) {
+    let votes: std::collections::HashMap<u32, u16> = sel.iter().map(|e| (e.0, e.1)).collect();
+    select_top_k_kept_by_bound(
+        sel,
+        top_k,
+        |_, v| f64::from(v),
+        keep,
+        |id, _| key(id, votes[&id]),
+    );
+}
+
+/// Keeps the `top_k` forms of `sel` that pass `keep` with the highest `key(form, bound)`,
+/// where `bound = bound(form, votes)` and `key` is never above `bound`; the vote intensity
+/// breaks ties, then the lower form id, sorted best first. Forms are visited by descending
+/// bound and the visit stops once no later form can enter the top `top_k`, so `keep` and `key`
+/// run only for the forms that could. The form ids of `sel` are distinct, as
+/// [`ChunkFragmentIndex::vote`] returns them, so no two forms rank equal.
+pub(crate) fn select_top_k_kept_by_bound(
+    sel: &mut Vec<(u32, u16, f32)>,
+    top_k: usize,
+    bound: impl Fn(u32, u16) -> f64,
+    keep: impl Fn(u32) -> bool,
+    key: impl Fn(u32, f64) -> f64,
+) {
     if top_k == 0 {
         sel.clear();
         return;
     }
-    sel.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let mut bounded: Vec<(f64, (u32, u16, f32))> =
+        sel.iter().map(|&e| (bound(e.0, e.1), e)).collect();
+    bounded.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1 .0.cmp(&b.1 .0)));
     let mut best: std::collections::BinaryHeap<std::cmp::Reverse<Ranked>> =
         std::collections::BinaryHeap::with_capacity(top_k + 1);
-    for &e in sel.iter() {
+    for &(b, e) in &bounded {
         if let Some(worst) = best.peek().filter(|_| best.len() == top_k) {
-            if f64::from(e.1) < worst.0 .0 {
+            if b < worst.0 .0 {
                 break;
             }
         }
         if !keep(e.0) {
             continue;
         }
-        let r = Ranked(key(e.0, e.1), e);
+        let r = Ranked(key(e.0, b), e);
         if best.len() < top_k {
             best.push(std::cmp::Reverse(r));
         } else if best.peek().is_some_and(|w| r > w.0) {
@@ -1338,5 +1484,67 @@ mod vote_peaks_tests {
         let peaks = vec![(100.0, 4.0), (200.0, 2.0), (300.0, 2.0), (400.0, 1.0)];
         let floor = vote_intensity_floor(&peaks, 2, &mut Vec::new());
         assert_eq!(peaks.iter().filter(|p| p.1 >= floor).count(), 3);
+    }
+}
+
+#[cfg(test)]
+mod vote_evidence_tests {
+    use super::{chance_votes_per_ion, poisson_surprise};
+    use model::tolerance::Tolerance;
+
+    /// `-ln P(X >= v)`, the tail summed term by term from `v` up in log space.
+    fn exact_surprise(v: u16, mu: f64) -> f64 {
+        let mut ln_term =
+            f64::from(v) * mu.ln() - mu - (1..=v).map(|i| f64::from(i).ln()).sum::<f64>();
+        let (mut tail, mut k) = (0.0, f64::from(v));
+        for _ in 0..5000 {
+            tail += ln_term.exp();
+            k += 1.0;
+            ln_term += mu.ln() - k.ln();
+        }
+        -tail.ln()
+    }
+
+    #[test]
+    fn the_surprise_follows_the_exact_poisson_tail_above_the_mean() {
+        for &(v, mu) in &[
+            (5u16, 1.0),
+            (10, 2.5),
+            (17, 5.6),
+            (19, 18.0),
+            (30, 4.0),
+            (25, 18.0),
+            (100, 60.0),
+        ] {
+            let (got, want) = (poisson_surprise(v, mu), exact_surprise(v, mu));
+            assert!(
+                (got - want).abs() < 0.02,
+                "v {v} mu {mu}: {got} against the exact {want}"
+            );
+        }
+        assert_eq!(poisson_surprise(3, 3.0), 0.0);
+        assert_eq!(poisson_surprise(2, 7.5), 0.0);
+        assert!(poisson_surprise(12, 4.0) > poisson_surprise(11, 4.0));
+        assert!(poisson_surprise(12, 4.0) > poisson_surprise(12, 5.0));
+    }
+
+    #[test]
+    fn a_short_true_match_outranks_a_long_chance_match_with_more_votes() {
+        let rate = 0.2;
+        let short = poisson_surprise(16, rate * 28.0);
+        let long = poisson_surprise(19, rate * 90.0);
+        assert!(short > 5.0 * long.max(1.0), "short {short}, long {long}");
+    }
+
+    #[test]
+    fn the_chance_rate_is_the_summed_tolerance_windows_over_the_peak_span() {
+        let peaks = vec![(200.0, 5.0), (600.0, 1.0), (1000.0, 3.0)];
+        let c = chance_votes_per_ion(&peaks, 0, Tolerance::Da(0.02)).unwrap();
+        assert_eq!((c.lo, c.hi), (200.0, 1000.0));
+        assert!((c.per_ion - 3.0 * 0.04 / 800.0).abs() < 1e-15);
+        let top2 = chance_votes_per_ion(&peaks, 2, Tolerance::Da(0.02)).unwrap();
+        assert_eq!((top2.lo, top2.hi), (200.0, 1000.0));
+        assert!((top2.per_ion - 2.0 * 0.04 / 800.0).abs() < 1e-15);
+        assert!(chance_votes_per_ion(&peaks[..1], 0, Tolerance::Da(0.02)).is_none());
     }
 }
