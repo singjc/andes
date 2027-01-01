@@ -1,0 +1,15 @@
+== r96/msdtr-ms20-q0/D6/T20240509_LS_QPT015_4_200_DIA_15_H1E_A_S2-A1_1_4201.search.log
+absent  n=9085 untraced=0 (0.0%) gate_never=564 (6.2%) under_floor=1 (0.0%) cut_possible=4684 (51.6%) kept=3836 (42.2%)
+   len 7-8 n=1756 untraced=0.0% gate_never=4.3% under_floor=0.0% cut_possible=61.3% kept=34.3%
+   len 9-10 n=2937 untraced=0.0% gate_never=6.2% under_floor=0.0% cut_possible=52.4% kept=41.3%
+   len 11-12 n=2137 untraced=0.0% gate_never=7.3% under_floor=0.0% cut_possible=47.9% kept=44.8%
+   len 13-15 n=1488 untraced=0.0% gate_never=6.5% under_floor=0.0% cut_possible=44.4% kept=49.1%
+   len 16-30 n=767 untraced=0.0% gate_never=7.0% under_floor=0.0% cut_possible=49.8% kept=43.2%
+   spectra per traced precursor median 195, gate pass share median 0.22
+both    n=15864 untraced=0 (0.0%) gate_never=65 (0.4%) under_floor=0 (0.0%) cut_possible=334 (2.1%) kept=15465 (97.5%)
+   len 7-8 n=723 untraced=0.0% gate_never=2.6% under_floor=0.0% cut_possible=6.9% kept=90.5%
+   len 9-10 n=2283 untraced=0.0% gate_never=0.6% under_floor=0.0% cut_possible=4.1% kept=95.3%
+   len 11-12 n=3721 untraced=0.0% gate_never=0.3% under_floor=0.0% cut_possible=2.2% kept=97.4%
+   len 13-15 n=4870 untraced=0.0% gate_never=0.3% under_floor=0.0% cut_possible=1.4% kept=98.3%
+   len 16-30 n=4267 untraced=0.0% gate_never=0.2% under_floor=0.0% cut_possible=0.9% kept=99.0%
+   spectra per traced precursor median 172, gate pass share median 0.33

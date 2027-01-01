@@ -254,3 +254,33 @@ The prediction held at its low end: +5 to +12 % predicted, +5.1 to +5.7 % measur
 prediction (wall +40 to +80 %, peak RSS 250 to 380 GB) also held. The memory is the problem the
 prediction named: 317 GB of a 400 GB node. CI-diapasef, which has six runs of the same instrument
 and method and needed 156 GB at 20 slices, is the next test of whether the rule fits on the node.
+
+## Where pass 1 drops DIA-NN's precursors on D6 (trace job 64011442, tally job 64024846)
+
+Diagnostic commit `10f2ffc2` (`ANDES_DIA_TRACE`, not for merge) on 20 slices. For the 15 ng run, each
+precursor in `trace-D6-15ng.tsv` was followed through every slice spectrum inside DIA-NN's own
+elution bounds whose window holds its mass (median 172 to 195 spectra per precursor). Script:
+`scripts/trace_tally.py`, output `r96/trace-D6-15ng-tally.txt`.
+
+| 15 ng D6 | absent (DIA-NN only, n 9,085) | both (n 15,864) |
+|---|---|---|
+| no spectrum in its bounds holds its mass | 0 % | 0 % |
+| the MS1 gate never accepted it | 6.2 % | 0.4 % |
+| gated, never in the vote cut's kept list | **51.6 %** | 2.1 % |
+| kept by the vote cut at least once, lost later | **42.2 %** | (97.5 % kept and found) |
+
+By length, the vote-cut loss of the absent set is 61 % at 7 to 8 residues and 44 to 52 % above.
+
+What this does and does not show:
+
+- The MS1 gate is a small part of the loss (6 %). It is not the lever.
+- About half of the loss is the vote cut. The trace cannot yet say whether such a precursor had
+  fewer than 3 fragment matches or ranked below the 100 kept forms: almost every gated spectrum
+  kept a full list of 100, so the "list not full" case never happened. A second trace (below)
+  records the precursor's votes, its rank key and the key of the worst kept form.
+- The other 42 % were candidates in at least one spectrum but never reached the pass-1 PIN. The
+  top-n PSM queue is the step between the two. That trace is not built yet.
+- The vote cut ranks by raw matched-fragment count plus an RT penalty that is never positive
+  (`rt_key` in `fragments/index.rs`). A raw count grows with the number of fragments a peptide
+  has, so this is consistent with short peptides losing the rank. It is a hypothesis until the
+  second trace gives the votes.
