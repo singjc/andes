@@ -13,7 +13,7 @@ mod queries;
 mod run;
 mod setup;
 mod shortlist;
-mod trace;
+pub(crate) mod trace;
 mod slices;
 mod stream;
 

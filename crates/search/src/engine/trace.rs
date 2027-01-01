@@ -5,7 +5,10 @@
 //! bounds whose isolation window holds its
 //! mass at its charge, one line goes to stderr: spectrum title, RT, mobility window, sequence,
 //! charge, whether the MS1 gate accepts its mass, and whether the fragment-index selection kept it.
+//! The vote cut also reports the precursor's fragment votes (`lt_floor` when it had fewer than
+//! the match floor), its rank key, the key of the worst form the cut kept, and how many it kept.
 
+use std::cell::RefCell;
 use std::sync::OnceLock;
 
 use model::spectrum::Spectrum;
@@ -45,6 +48,36 @@ fn traced() -> &'static [Traced] {
     })
 }
 
+/// One vote-cut entry stashed for the trace: form id, votes, rank key.
+pub(crate) type VoteEntry = (u32, u16, f64);
+
+/// The vote entries near a traced mass, the key of the worst kept form and the number kept,
+/// from the last vote cut of this thread.
+type Stash = (Vec<VoteEntry>, f64, usize);
+
+thread_local! {
+    static STASH: RefCell<Stash> = const { RefCell::new((Vec::new(), f64::NAN, 0)) };
+}
+
+pub(crate) fn active() -> bool {
+    !traced().is_empty()
+}
+
+/// Whether a traced precursor's neutral mass lies within 0.02 Da of `mass`.
+pub(crate) fn near_traced(mass: f64) -> bool {
+    let t = traced();
+    let a = t.partition_point(|x| x.mass < mass - 0.02);
+    t.get(a).is_some_and(|x| x.mass <= mass + 0.02)
+}
+
+pub(crate) fn stash(entries: Vec<VoteEntry>, cut: f64, kept: usize) {
+    STASH.with(|s| *s.borrow_mut() = (entries, cut, kept));
+}
+
+pub(crate) fn take_stash() -> Stash {
+    STASH.with(|s| std::mem::replace(&mut *s.borrow_mut(), (Vec::new(), f64::NAN, 0)))
+}
+
 fn stripped(c: &Candidate) -> String {
     c.peptide
         .residues
@@ -58,6 +91,9 @@ pub(super) fn trace_spectrum(
     windows: &[(u8, f64, f64)],
     gate: &dyn Fn(f64) -> bool,
     cands: &[Candidate],
+    voted: &[(Candidate, u16, f64)],
+    cut: f64,
+    kept_n: usize,
 ) {
     let t = traced();
     if t.is_empty() {
@@ -75,8 +111,15 @@ pub(super) fn trace_spectrum(
             let kept = cands
                 .iter()
                 .any(|c| (c.peptide.mass() - x.mass).abs() < 0.01 && stripped(c) == x.seq);
+            let vote = voted
+                .iter()
+                .find(|(c, _, _)| (c.peptide.mass() - x.mass).abs() < 0.01 && stripped(c) == x.seq);
+            let (votes, key) = vote.map_or(("lt_floor".to_string(), f64::NAN), |(_, v, k)| {
+                (v.to_string(), *k)
+            });
             eprintln!(
-                "dia_trace\t{}\t{rt:.1}\t{:?}\t{}\t{z}\tgate={}\tselected={kept}\tcands={}",
+                "dia_trace\t{}\t{rt:.1}\t{:?}\t{}\t{z}\tgate={}\tselected={kept}\tcands={}\t\
+                 votes={votes}\tkey={key:.2}\tcut={cut:.2}\tkept_n={kept_n}",
                 spec.title,
                 spec.mobility_window,
                 x.seq,

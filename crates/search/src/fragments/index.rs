@@ -517,6 +517,9 @@ impl ChunkFragmentIndex {
         keep: &dyn Fn(f64) -> bool,
         rt: Option<&FormRtSource<'_>>,
     ) -> Vec<(u32, u16)> {
+        if params.dia && crate::engine::trace::active() {
+            crate::engine::trace::stash(Vec::new(), f64::NAN, 0);
+        }
         let shift_ppm = params.precursor_mass_shift_ppm;
         let mut exact: smallvec::SmallVec<[(f64, f64); 16]> = smallvec::SmallVec::new();
         for &z in charges {
@@ -553,6 +556,13 @@ impl ChunkFragmentIndex {
             vote_peaks,
             complement_mass.as_slice(),
         );
+        let trace_on = params.dia && crate::engine::trace::active();
+        let near = |sel: &[(u32, u16, f32)]| -> Vec<(u32, u16)> {
+            sel.iter()
+                .filter(|e| crate::engine::trace::near_traced(self.form_mass[e.0 as usize]))
+                .map(|&(id, v, _)| (id, v))
+                .collect()
+        };
         match (
             spec.rt_seconds
                 .filter(|t| params.dia && t.is_finite() && !self.form_rt_min.is_empty()),
@@ -560,16 +570,32 @@ impl ChunkFragmentIndex {
         ) {
             (Some(t), Some(rt)) => {
                 let scan_rt_min = t / SECS_PER_MIN;
+                let traced: Vec<(u32, u16)> = if trace_on { near(&sel) } else { Vec::new() };
                 select_top_k_kept_by(
                     &mut sel,
                     top_k,
                     |id| keep(self.form_mass[id as usize]),
                     |id, v| self.rt_key(id, v, scan_rt_min, rt),
                 );
+                if trace_on {
+                    let key = |id: u32, v: u16| self.rt_key(id, v, scan_rt_min, rt);
+                    let cut = sel.last().map_or(f64::NEG_INFINITY, |&(id, v, _)| key(id, v));
+                    let entries = traced.iter().map(|&(id, v)| (id, v, key(id, v))).collect();
+                    crate::engine::trace::stash(entries, cut, sel.len());
+                }
             }
             _ => {
+                let traced: Vec<(u32, u16)> = if trace_on { near(&sel) } else { Vec::new() };
                 sel.retain(|&(id, _, _)| keep(self.form_mass[id as usize]));
-                select_top_k(&mut sel, top_k)
+                select_top_k(&mut sel, top_k);
+                if trace_on {
+                    let cut = sel.last().map_or(f64::NEG_INFINITY, |e| f64::from(e.1));
+                    let entries = traced
+                        .iter()
+                        .map(|&(id, v)| (id, v, f64::from(v)))
+                        .collect();
+                    crate::engine::trace::stash(entries, cut, sel.len());
+                }
             }
         }
         sel.into_iter().map(|(id, v, _)| (id, v)).collect()

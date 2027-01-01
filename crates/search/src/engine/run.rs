@@ -1110,8 +1110,25 @@ impl<'a> PreparedSearch<'a> {
             let relabel =
                 |v: &mut [Candidate]| relabel_collision_decoys_with(v, &self.target_bare_seqs);
             let cands = fi.materialise(&sel, self.idx, params, &relabel);
-            if params.dia {
-                super::trace::trace_spectrum(spec, dia_windows, &gate, &cands);
+            if params.dia && super::trace::active() {
+                let (stashed, cut, kept_n) = super::trace::take_stash();
+                let voted: Vec<(Candidate, u16, f64)> = stashed
+                    .iter()
+                    .flat_map(|&(id, v, k)| {
+                        fi.materialise(&[(id, v)], self.idx, params, &relabel)
+                            .into_iter()
+                            .map(move |c| (c, v, k))
+                    })
+                    .collect();
+                super::trace::trace_spectrum(
+                    spec,
+                    dia_windows,
+                    &gate,
+                    &cands,
+                    &voted,
+                    cut,
+                    kept_n,
+                );
             }
             cands
         } else {
