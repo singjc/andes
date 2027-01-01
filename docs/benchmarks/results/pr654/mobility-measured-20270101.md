@@ -595,3 +595,19 @@ Three options, checked against the code on `5d2cf6ca`:
 So the only exact cut that matters is the spill. It also needs the prediction stage to stream, to get
 below about 200 GB. That is a refactor of the pass-1 output stage, not a parameter. No code is changed
 until the new-base repeat is read.
+
+### Vote-evidence rank on SCIEX PXD002952 (grader 64102214)
+
+| set | pair | alpha 0.001 | alpha 0.005 | alpha 0.01 | cost (wall, RSS) |
+|---|---|---|---|---|---|
+| PXD002952 (SCIEX, no mobility) | 1 slice, seed 42 | **+7.2 %** | **+8.4 %** | no match | +9.1 %, +18.6 % |
+
+This is the largest gain of the rule on any set, and it is on data without a mobility dimension, as
+are the flat or small gains on CI-exploris (+0.8 %) and CI-astral (+0.0 %). On every diaPASEF set
+it loses on two seeds. So the measurement splits by data type, not by chance. The rule still does not
+ship: turning it on only for data without mobility would be a switch chosen on these sets.
+
+What this suggests, not yet tested: the uniform per-ion chance rate is a worse model of a sliced
+diaPASEF spectrum (few peaks, concentrated at low m/z) than of a whole SWATH window. A chance rate
+measured per m/z bin from each spectrum would then help on diaPASEF and keep the SCIEX gain. That
+is the next test of this idea, with a seed-7 SCIEX replicate before any claim about the +8 %.
