@@ -8,6 +8,7 @@
 use super::ms1::centroid_frame;
 use super::*;
 
+#[cfg(test)]
 #[test]
 #[ignore]
 fn probe_ms2_components() {
