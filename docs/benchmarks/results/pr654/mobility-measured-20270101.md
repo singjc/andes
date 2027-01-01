@@ -543,3 +543,28 @@ where the msd curve steps, so the size is uncertain, but the sign matches the ot
 The loss is a real effect, not seed noise. On data without a mobility dimension the rule is flat
 to slightly positive. The decision stands: the vote-evidence rank does not ship. PXD002952 is still
 pending and will be added, but it cannot reverse a loss repeated on two seeds on three diaPASEF sets.
+
+### Ship confirmation results (graders 64099651 D9, 64100215 D6; arms 64090661 to 64090671)
+
+JSONs in `r96/eval-ship/`, read with `scripts/vsread.py`. Seed 42, identical resources.
+
+| set | ship vs main07 (same base), alpha 0.005 | ship / main07 share of DIA-NN at DIA-NN's FDPs | ship vs old-base `msd-ms0-q0` | wall ship / main07 | peak RSS ship / main07 |
+|---|---|---|---|---|---|
+| D6 | **+77.8 %** | 79.1 / 45.8 %, 75.5 / 43.3 % | -4.2 % (alpha 0.005); +1.2 / -0.5 % at DIA-NN's FDPs | 75 / 24 min | 78 / 17 GB |
+| D9 (holdout) | **+111.3 %** (alpha 0.001: +128.1 %) | 95.5 / 42.0 %, 98.4 / 43.9 % | -2.1 % (alpha 0.005), -4.7 % (alpha 0.001) | 68 / 32 min | 63 / 22 GB |
+
+Against the predictions:
+
+- ship > main07 by more than +80 %: **met on D9, narrowly missed on D6 (+77.8 %)**. The gain over the
+  current default is large on both sets.
+- ship within 3 % of `msd-ms0-q0`: **missed** at some points (D6 -4.2 % at alpha 0.005, D9 -4.7 % at
+  alpha 0.001), met at others. At 1 slice the base alone moves D9 by -7.9 % at alpha 0.001 and +1.5 %
+  at 0.005 (main07 against `msd-ms1-q0`), and D6 by +1.2 / -0.5 %. So at least part of the shift is the
+  base, not the slicing.
+- peak RSS about 1.2x main07: **wrong, 2.9x to 4.6x.** Reasoning error: I took the +5 to 12 % RSS of
+  ms0 against 20 slices and applied it to 1 slice. Against 1 slice, slicing multiplies the spectra and
+  the pool rows, so the memory grows with them.
+
+By the rule written with the predictions, the old-base evidence is repeated on the new base before the
+change is proposed. Next: the D6h holdout pair (`ship-msx-q0`, `main07-ms1-q0`) and `main07-ms20-q0` on
+D6, D9 and D6h, so the measured rule is checked against the count it replaced on the new base too.
