@@ -309,3 +309,35 @@ What this shows:
   measured slicing. A row filter that acts while the search streams would cut the peak. The
   filter needs the pool scores, which are trained on all rows, so this is a design question, not
   a one-line change. Nothing is changed yet.
+
+### Second trace: the vote cut is a rank loss, not a floor loss (job 64026953)
+
+Diagnostic commit `9b6900c6` (binary `msdtr2`, sha256 `b940bd3b`), the 15 ng run only, 20 slices.
+Each traced line now has the precursor's matched-fragment votes, its rank key, and the key of
+the worst form the cut kept. Script `scripts/trace_tally2.py`, output `r96/trace2-D6-15ng-tally.txt`.
+
+| gated at least once | absent (n 8,521) | both (n 15,799) |
+|---|---|---|
+| fewer than 3 matches in every gated spectrum | 0.4 % | 0.0 % |
+| 3 or more matches, below the cut everywhere | **54.6 %** | 2.1 % |
+| kept by the cut at least once | 45.0 % | 97.9 % |
+| median best votes, never kept / kept | 17 / 19 | 18 / 21 |
+| median best key minus the cut (never kept) | -2.00 | -1.65 |
+
+By length, the rank loss of the absent set is 64 % at 7 to 8 residues and 47 to 56 % above.
+
+**The earlier reading was wrong in part.** The funnel pointed at short peptides, and the first
+trace section above names the 3-match floor and "length" as the suspects. The measurement says:
+
+- The floor is not the cause (0.4 %).
+- Length is a small part of it (64 % against about 50 %).
+- The cause is that raw vote counts saturate. The precursors DIA-NN finds and andes never keeps
+  match a median of 17 fragments, and they miss the cut by 2 votes, because 100 other forms in the
+  same slice spectrum match 19 or more. A raw count cannot tell a true match of 17 out of about 28
+  possible fragments from a chance match of 19 out of about 90.
+
+This points at ranking the cut by how unlikely a form's matches are by chance, given the number
+of fragments the form has and the spectrum's own peak density (a binomial tail, as in Andromeda
+and MS Amanda). Both inputs are measured per form and per spectrum, so the rank needs no fitted
+constant. Not built yet. The next step is to check it offline against these traced precursors
+before writing code.
