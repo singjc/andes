@@ -611,3 +611,47 @@ What this suggests, not yet tested: the uniform per-ion chance rate is a worse m
 diaPASEF spectrum (few peaks, concentrated at low m/z) than of a whole SWATH window. A chance rate
 measured per m/z bin from each spectrum would then help on diaPASEF and keep the SCIEX gain. That
 is the next test of this idea, with a seed-7 SCIEX replicate before any claim about the +8 %.
+
+### New-base repeat results (graders 64109795 D9, 64112244 D6, 64115590 D6h; arms 64100612 to 64100626)
+
+JSONs `r96/eval-ship/ship2-*.json`, read with `scripts/vsread.py`. Seed 42, identical resources. All arms
+on bigbio `main` `07e0db1d`, ship at `5d2cf6ca`.
+
+**Ship against the current default (1 slice):**
+
+| set | ship vs main07-ms1, alpha 0.005 | share of DIA-NN, ship / main07 | wall ship / main07 | peak RSS ship / main07 |
+|---|---|---|---|---|
+| D6 | +77.8 % | 79.1 / 45.8 % | 75 / 24 min | 78 / 17 GB |
+| D9 (holdout) | +111.3 % | 95.5 / 42.0 % | 68 / 32 min | 63 / 22 GB |
+| D6h (holdout) | **+79.0 %** | 64.8 / 41.8 % (at DIA-NN FDP 0.0012) | 77 / 25 min | 78 / 16 GB |
+
+**Ship against 20 slices (the count it replaces), same base:**
+
+| set | alpha 0.001 | alpha 0.005 | alpha 0.01 | at DIA-NN's FDPs (ship / ms20 share) | cost (wall, RSS) |
+|---|---|---|---|---|---|
+| D6 | +8.3 % | +0.3 % | no match | 79.1 / 73.7 %, 75.5 / 71.6 % | +2.2 %, +6.3 % |
+| D9 (holdout) | no match | +0.8 % | no match | 95.5 / 100.4 %, 98.4 / 100.5 % | +7.7 %, +11.8 % |
+| D6h (holdout) | no match | **-3.3 %** | **-2.6 %** | 64.8 / 65.0 % | +5.6 %, +2.7 % |
+
+Against the predictions:
+
+- ship vs ms20 +0 to +5 % on D6 and D9: **met at alpha 0.005** (+0.3, +0.8 %). At the lower FDPs it
+  splits: D6 is better (+8.3 %, +5 to 7 % at DIA-NN's FDPs), D9 is worse (-2.1 to -4.9 % at DIA-NN's
+  FDPs).
+- D6h within -9 to +4 %: **met** (-3.3 / -2.6 %, one seed). D6h moved by 13 points between seeds on
+  the old base, so this is not yet a measured loss.
+- D6h ship vs main07 above +50 %: **met** (+79.0 %).
+- RSS ship / ms20 1.05 to 1.15: **met** (1.03 to 1.12).
+
+What this shows, stated plainly:
+
+1. Against the default that `main` ships (1 slice), measured slicing is +78 to +111 % on all three
+   sets, two of them holdouts. This part of the claim is robust.
+2. Against the best fixed count found (20, which was never a `main` default and was picked on these
+   sets), measured slicing is level on the new base: better on D6, level to slightly worse on D9 and
+   D6h. The old-base claim that ms0 beats ms20 everywhere does not repeat on the new base. It is
+   withdrawn. The text above it stays, with this correction.
+3. So the case for the change is: the gain of a well-chosen slice count, without a count to choose.
+   It is not a gain over that count.
+4. The cost is memory. Against 1 slice, peak RSS is 3 to 5x (17 to 78 GB here; D1 and CI-diapasef
+   reach 317 GB on a 400 GB node). The exact fix scoped above (spill the pass-1 queues) is a refactor.
