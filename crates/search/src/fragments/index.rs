@@ -1,10 +1,10 @@
 use rayon::prelude::*;
 
-use crate::candidates::records::IndexRecord;
 use crate::candidates::{
     expand_base_record_bounded, for_each_record_form_masses_bounded, record_may_have_forms_in,
     Candidate, FormWalkTables,
 };
+use crate::candidates::records::IndexRecord;
 use crate::index::SearchIndex;
 use crate::params::SearchParams;
 use crate::precursor::calibration::observed_neutral_mass;
@@ -488,11 +488,13 @@ impl ChunkFragmentIndex {
 
     /// How unlikely form `id`'s `votes` are by chance in a spectrum of chance rate `chance`
     /// ([`chance_votes_per_ion`]): `-ln P(X >= votes)` in nats for `X ~ Poisson(mu)`, where
-    /// `mu` is the chance votes of the form's ions that lie inside the spectrum's m/z span.
-    /// b and y ions spread over 0 to the form's mass, so that share of its ions is the overlap
-    /// of 0 to its mass with the span. The raw votes when `mu` is not positive.
+    /// `mu` is the chance votes of the form's ions. b and y ions spread over 0 to the form's
+    /// mass, so `mu` is the form's ions per m/z times the spectrum's chance rate integrated
+    /// from 0 to that mass. The raw votes when `mu` is not positive.
     #[inline]
-    fn vote_surprise(&self, _id: u32, votes: u16, mu: f64) -> f64 {
+    fn vote_surprise(&self, id: u32, votes: u16, chance: &ChanceVotes) -> f64 {
+        let m = self.form_mass[id as usize];
+        let mu = chance.up_to(m) * f64::from(self.form_ions[id as usize]) / m;
         if mu > 0.0 {
             poisson_surprise(votes, mu)
         } else {
@@ -580,10 +582,9 @@ impl ChunkFragmentIndex {
         let chance = params
             .dia
             .then(|| chance_votes_per_ion(&spec.peaks, vote_peaks, fragment_tol))
-            .flatten()
-            .map(|c| c.form_mu(&self.entries, self.form_ions.len()));
-        let evidence = |id: u32, v: u16| match chance {
-            Some(ref mu) => self.vote_surprise(id, v, mu[id as usize]),
+            .flatten();
+        let evidence = |id: u32, v: u16| match &chance {
+            Some(c) => self.vote_surprise(id, v, c),
             None => f64::from(v),
         };
         match (
@@ -1025,44 +1026,39 @@ pub(crate) fn vote_intensity_floor(
     *nth
 }
 
-/// The chance rate of fragment votes in one spectrum, measured independently in m/z bins.
+/// The chance rate of fragment votes in one spectrum, measured along m/z: the expected number
+/// of voting peaks within the fragment tolerance of an ion, as a density over m/z. It is
+/// piecewise constant over bins that each hold an equal share of the voting peaks (the square
+/// root of their count, at least one bin), so a dense low-m/z region gets its own rate.
+/// `cum[j]` is the chance mass (summed tolerance windows) below `edges[j]`; the last entry is
+/// the whole spectrum's.
 #[derive(Clone, Debug)]
 pub(crate) struct ChanceVotes {
-    bins: Vec<(f64, f64, f64)>,
+    edges: Vec<f64>,
+    cum: Vec<f64>,
 }
 
 impl ChanceVotes {
-    #[cfg(test)]
-    fn per_ion(&self) -> f64 {
-        self.bins[0].2
-    }
-
-    #[cfg(test)]
-    fn lo(&self) -> f64 {
-        self.bins[0].0
-    }
-
-    #[cfg(test)]
-    fn hi(&self) -> f64 {
-        self.bins.last().unwrap().1
-    }
-    fn rate_at(&self, mz: f64) -> f64 {
-        let i = self.bins.partition_point(|&(_, hi, _)| mz > hi);
-        self.bins.get(i).map_or(0.0, |&(_, _, rate)| rate)
-    }
-
-    fn form_mu(&self, entries: &[(u32, f32)], n_forms: usize) -> Vec<f64> {
-        let mut mu = vec![0.0; n_forms];
-        for &(id, mz) in entries {
-            mu[id as usize] += self.rate_at(f64::from(mz));
+    /// The chance votes one ion per m/z gets over `0..mz`: the density integrated to `mz`.
+    pub(crate) fn up_to(&self, mz: f64) -> f64 {
+        let (e, c) = (&self.edges, &self.cum);
+        if mz.is_nan() || mz <= e[0] {
+            return 0.0;
         }
-        mu
+        let j = e.partition_point(|&x| x <= mz);
+        if j >= e.len() {
+            return c[c.len() - 1];
+        }
+        let (lo, hi) = (e[j - 1], e[j]);
+        c[j - 1] + (c[j] - c[j - 1]) * (mz - lo) / (hi - lo)
     }
 }
 
 /// [`ChanceVotes`] of `peaks` for the peaks that vote (those at or above
-/// [`vote_intensity_floor`] for `vote_peaks`: the summed tolerance windows of the peaks over
-/// their span, measured in equal-count m/z bins. None for fewer than two distinct peak m/z values.
+/// [`vote_intensity_floor`] for `vote_peaks`): each peak within tolerance of an ion gives that
+/// ion a vote, so the chance mass of a bin is the summed tolerance windows of its peaks and its
+/// rate that mass over the bin's width. With one bin this is the uniform rate over the peaks'
+/// span. None for fewer than two distinct peak m/z values.
 pub(crate) fn chance_votes_per_ion(
     peaks: &[(f64, f32)],
     vote_peaks: usize,
@@ -1070,34 +1066,31 @@ pub(crate) fn chance_votes_per_ion(
 ) -> Option<ChanceVotes> {
     let mut buf = Vec::new();
     let floor = vote_intensity_floor(peaks, vote_peaks, &mut buf);
-    let mut selected = Vec::new();
-    for &(mz, intensity) in peaks {
-        if intensity >= floor {
-            selected.push((mz, 2.0 * fragment_tol.as_da(mz)));
+    let mut sel: Vec<(f64, f64)> = peaks
+        .iter()
+        .filter(|p| p.1 >= floor)
+        .map(|&(mz, _)| (mz, 2.0 * fragment_tol.as_da(mz)))
+        .collect();
+    sel.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let (lo, hi) = (sel.first()?.0, sel.last()?.0);
+    (hi > lo).then_some(())?;
+    let n = sel.len();
+    let bins = ((n as f64).sqrt() as usize).max(1);
+    let (mut edges, mut cum) = (vec![lo], vec![0.0]);
+    let (mut mass, mut next) = (0.0, 0);
+    for b in 1..bins {
+        let first = b * n / bins;
+        mass += sel[next..first].iter().map(|p| p.1).sum::<f64>();
+        next = first;
+        if sel[first].0 > edges[edges.len() - 1] && sel[first].0 < hi {
+            edges.push(sel[first].0);
+            cum.push(mass);
         }
     }
-    if selected.is_empty() {
-        return None;
-    }
-    selected.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-    let (lo, hi) = (selected[0].0, selected[selected.len() - 1].0);
-    if hi <= lo {
-        return None;
-    }
-    let span = hi - lo;
-    let n_bins = (selected.len() as f64).sqrt() as usize;
-    let n_bins = n_bins.max(1).min(selected.len());
-    let mut bins = Vec::with_capacity(n_bins);
-    for b in 0..n_bins {
-        let start = b * selected.len() / n_bins;
-        let end = (b + 1) * selected.len() / n_bins;
-        let bin_lo = selected[start].0;
-        let bin_hi = selected[end - 1].0;
-        let width: f64 = selected[start..end].iter().map(|p| p.1).sum();
-        let bin_width = (bin_hi - bin_lo).max(span / n_bins as f64);
-        bins.push((bin_lo, bin_hi, width / bin_width));
-    }
-    Some(ChanceVotes { bins })
+    mass += sel[next..].iter().map(|p| p.1).sum::<f64>();
+    edges.push(hi);
+    cum.push(mass);
+    Some(ChanceVotes { edges, cum })
 }
 
 /// `ln k!` for `k` up to `u16::MAX`.
@@ -1294,13 +1287,7 @@ mod select_top_k_tests {
         for round in 0..200 {
             let n = (next() % 300) as usize;
             let base: Vec<(u32, u16, f32)> = (0..n)
-                .map(|i| {
-                    (
-                        i as u32 * 7 % 1009,
-                        (next() % 12) as u16 + 3,
-                        (next() % 50) as f32,
-                    )
-                })
+                .map(|i| (i as u32 * 7 % 1009, (next() % 12) as u16 + 3, (next() % 50) as f32))
                 .collect();
             let pen = |id: u32| -((id % 13) as f64) * 0.75;
             let keep = |id: u32| !id.is_multiple_of(5);
@@ -1578,29 +1565,49 @@ mod vote_evidence_tests {
     }
 
     #[test]
-    fn denser_low_mz_bins_have_a_higher_chance_rate() {
-        let peaks = vec![(100.0, 1.0), (101.0, 1.0), (102.0, 1.0), (1000.0, 1.0)];
-        let chance = chance_votes_per_ion(&peaks, 0, Tolerance::Da(0.02)).unwrap();
-        assert!(chance.rate_at(100.5) > chance.rate_at(1000.0));
-    }
-
-    #[test]
-    fn one_bin_reproduces_the_uniform_mu() {
-        let peaks = vec![(200.0, 1.0), (1000.0, 1.0)];
-        let chance = chance_votes_per_ion(&peaks, 0, Tolerance::Da(0.02)).unwrap();
-        let mu = chance.form_mu(&[(0, 200.0), (0, 1000.0)], 1)[0];
-        assert!((mu - 2.0 * chance.per_ion()).abs() < 1e-15);
-    }
-
-    #[test]
     fn the_chance_rate_is_the_summed_tolerance_windows_over_the_peak_span() {
         let peaks = vec![(200.0, 5.0), (600.0, 1.0), (1000.0, 3.0)];
         let c = chance_votes_per_ion(&peaks, 0, Tolerance::Da(0.02)).unwrap();
-        assert_eq!((c.lo(), c.hi()), (200.0, 1000.0));
-        assert!((c.per_ion() - 3.0 * 0.04 / 800.0).abs() < 1e-15);
+        assert_eq!(c.edges, vec![200.0, 1000.0]);
+        assert!((c.up_to(1000.0) - 3.0 * 0.04).abs() < 1e-15);
+        assert!((c.up_to(600.0) - 3.0 * 0.04 / 2.0).abs() < 1e-15);
+        assert_eq!(c.up_to(150.0), 0.0);
+        assert!((c.up_to(5000.0) - 3.0 * 0.04).abs() < 1e-15);
         let top2 = chance_votes_per_ion(&peaks, 2, Tolerance::Da(0.02)).unwrap();
-        assert_eq!((top2.lo(), top2.hi()), (200.0, 1000.0));
-        assert!((top2.per_ion() - 2.0 * 0.04 / 800.0).abs() < 1e-15);
+        assert_eq!(top2.edges, vec![200.0, 1000.0]);
+        assert!((top2.up_to(1000.0) - 2.0 * 0.04).abs() < 1e-15);
         assert!(chance_votes_per_ion(&peaks[..1], 0, Tolerance::Da(0.02)).is_none());
+    }
+
+    /// One bin (fewer than four voting peaks) gives the uniform rate over the span: the mu of
+    /// the earlier rule, per-ion rate times the share of 0..mass inside the span times ions.
+    #[test]
+    fn one_bin_gives_the_uniform_rate_mu() {
+        let peaks = vec![(200.0, 5.0), (600.0, 1.0), (1000.0, 3.0)];
+        let c = chance_votes_per_ion(&peaks, 0, Tolerance::Da(0.02)).unwrap();
+        let per_ion = 3.0 * 0.04 / 800.0;
+        for (mass, ions) in [(700.0, 12.0), (1500.0, 26.0), (250.0, 4.0)] {
+            let share = ((1000.0_f64.min(mass) - 200.0) / mass).clamp(0.0, 1.0);
+            let old = per_ion * share * ions;
+            let new = c.up_to(mass) * ions / mass;
+            assert!(
+                (old - new).abs() < 1e-12 * old.max(1.0),
+                "{mass}: {old} vs {new}"
+            );
+        }
+    }
+
+    /// Peaks crowded at low m/z give low-m/z ions a higher chance rate than the uniform rate,
+    /// and the whole spectrum's chance mass is unchanged.
+    #[test]
+    fn crowded_low_mz_peaks_raise_the_low_mz_rate_and_keep_the_total() {
+        let mut peaks: Vec<(f64, f32)> = (0..12).map(|i| (150.0 + f64::from(i), 1.0)).collect();
+        peaks.extend((0..4).map(|i| (400.0 + 250.0 * f64::from(i), 1.0)));
+        let c = chance_votes_per_ion(&peaks, 0, Tolerance::Da(0.02)).unwrap();
+        assert_eq!(c.edges.len(), 5);
+        let total = 16.0 * 0.04;
+        assert!((c.up_to(1150.0) - total).abs() < 1e-12);
+        let uniform_to_200 = total * (200.0 - 150.0) / (1150.0 - 150.0);
+        assert!(c.up_to(200.0) > 3.0 * uniform_to_200);
     }
 }
