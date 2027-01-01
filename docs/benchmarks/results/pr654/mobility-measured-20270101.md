@@ -470,7 +470,8 @@ The change does not ship in this form: it loses on D6 at both slice settings.
 | CI-diapasef | +8.3 % | +69 % | +103 % (317 GB) |
 
 > **Warning (22:57 UTC):** on the new base (`main` `07e0db1d`), ms0 is level with ms20, not better:
-> better on D6, level to slightly worse on D9 and D6h. See "New-base repeat results" below.
+> better on D6, level to slightly worse on D9 and D6h. See "New-base repeat results" below. The
+> "about 3x" against 1 slice below is also wrong: the measured gain is 1.8 to 2.1x (+78 to +111 %).
 
 Identifications: ms0 matches or beats ms20 everywhere except D6h at seed 42, which seed 7 reverses.
 Cost: on the two sets with the widest mobility windows (D1, CI-diapasef), wall goes up 70 % and
