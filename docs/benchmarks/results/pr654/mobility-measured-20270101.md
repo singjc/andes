@@ -659,3 +659,7 @@ What this shows, stated plainly:
    It is not a gain over that count.
 4. The cost is memory. Against 1 slice, peak RSS is 3 to 5x (17 to 78 GB here; D1 and CI-diapasef
    reach 317 GB on a 400 GB node). The exact fix scoped above (spill the pass-1 queues) is a refactor.
+
+Prediction for the SCIEX seed-7 replicate (written 22:59 UTC, before submission): `vs-ms1-q0-s7` against
+`msd-ms1-q0-s7` on PXD002952 is +3 to +10 % at alpha 0.005. Slots `msd` (`48ee5b71`) and `vs`
+(`9b7086cb`, the same code as `7f4443dd` without the test-only attribute).
