@@ -475,3 +475,29 @@ memory doubles. Against the current default of 1 slice, ms0 is about 3x the iden
 sets. The memory profile shows that the doubling is the 100-row pass-1 pool held through the
 search. So cutting that pool's memory is what makes ms0 affordable. The slice rule itself does
 not need to change.
+
+### Pool check (jobs 64085601 and 64086874)
+
+The D6 15 ng run at 1 slice, `msd` and `vs` on the same node type. The PIN was hard-linked when the
+per-scan re-rank began, which gives the whole 100-row pool. The `msd` half ran twice, because the
+first try's 2 s poll missed that run's sub-second re-rank. Script `scripts/pool_compare.py`,
+output `r96/pool-D6-15ng.txt`.
+
+| pool | msd | vs |
+|---|---|---|
+| rows (scans) | 930,912 (10,645) | 930,290 (10,645) |
+| decoy share | 0.486 | 0.488 |
+| rows at 7 to 12 residues | 12.5 % | 14.7 % |
+| rows at 21 to 30 residues | 47.1 % | 44.1 % |
+| traced DIA-NN-only precursors with a target row | 517 of 9,085 | **624 (+21 %)** |
+| traced found-by-both precursors with a target row | 5,237 of 15,864 | 5,166 (-71) |
+
+**The flood hypothesis above is refuted too.** The pool moves a little towards short peptides, and
+the decoy share at every length is unchanged within 0.01. The new rank does what the trace asked
+for: it admits 21 % more of the precursors DIA-NN finds and andes misses. But that is 107
+precursors out of 9,085. It also displaces 71 that both tools find, and the FDR-controlled
+count goes down. At 1 slice, only 517 of the 9,085 reach the pool at all (against 3,021 at 20
+slices). So at the default, the vote cut is not where most of them are lost.
+
+Status: the vote-evidence rank does not ship. The seed-7 replicates (64085552 to 64085556) finish
+the record.

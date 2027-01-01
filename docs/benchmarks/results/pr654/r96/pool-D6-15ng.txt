@@ -1,0 +1,23 @@
+linked-msd
+-rw-r--r-- 1 pst_prd pst_pub  83470263 Jan  1 19:24 /nfs/research/juan/singj/pr654/r96/pool-msd2-ms1-q0/D6/T20240509_LS_QPT015_4_200_DIA_15_H1E_A_S2-A1_1_4201.pin
+-rw-r--r-- 1 pst_prd pst_pub 697882605 Jan  1 19:23 /nfs/research/juan/singj/pr654/r96/pool-msd2-ms1-q0/D6/T20240509_LS_QPT015_4_200_DIA_15_H1E_A_S2-A1_1_4201.pin.prererank
+== msd: rows 930912, scans 10645, rows/scan 87.5, decoy share 0.486
+   length  row share  decoy share
+   7-8        0.027       0.484
+   9-10       0.040       0.485
+   11-12      0.058       0.483
+   13-15      0.115       0.477
+   16-20      0.289       0.476
+   21-30      0.471       0.494
+   traced absent: 517 of 9085 have a target row in the pool
+   traced both: 5237 of 15864 have a target row in the pool
+== vs: rows 930290, scans 10645, rows/scan 87.4, decoy share 0.488
+   length  row share  decoy share
+   7-8        0.032       0.489
+   9-10       0.048       0.490
+   11-12      0.067       0.490
+   13-15      0.122       0.483
+   16-20      0.289       0.477
+   21-30      0.441       0.495
+   traced absent: 624 of 9085 have a target row in the pool
+   traced both: 5166 of 15864 have a target row in the pool
