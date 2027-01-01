@@ -173,3 +173,28 @@ only places the 20-slice count on data it was not chosen on.
 On D6h DIA-NN's measured FDP (0.0007 and 0.0012) lies below every FDP andes measured, so no matched
 figure exists and none is extrapolated. At each tool's own alpha 0.01, andes 20 slices reports
 22,651 at FDP 0.0103 and DIA-NN 19,743 at 0.0012. Those two numbers are not comparable.
+
+## Results: D6, D6h, D9 (graders 63890371, 63890758 and the D6 grader from harvest-msd.sh)
+
+One binary (`msd`, `48ee5b71`, sha256 `93e27fbe`). `msd-ms20-q0` reproduces `pkb-ms20-q0` exactly on
+all three sets, at the same N and FDP at every alpha, so the new code changes nothing at a fixed
+count. ms0 is interpolated along its own curve to ms20's paired FDP. A "no match" means ms0's
+measured FDP there is lower than ms20's at every alpha, so no interpolation exists. It is not
+extrapolated.
+
+| set | slice spectra ms0 / ms20 | ms0 vs ms20 at alpha 0.005 | at alpha 0.01 | ms0 at DIA-NN's FDP | wall ms20 / ms0 | peak RSS ms20 / ms0 |
+|---|---|---|---|---|---|---|
+| D6 | about 1.09x | **+1.4 %** | no match (ms0 0.0094 vs 0.0100) | 78.2 / 75.9 % (ms20 73.4 / 72.3) | 71 / 76 min | 75 / 79 GB |
+| D9 (holdout) | (see logs) | **+3.5 %** | no match (ms0 0.0087 vs 0.0094) | **99.9 / 101.8 %** (ms20 98.0 / 98.2) | 64 / 70 min | 56 / 63 GB |
+| D6h (holdout) | about 1.12x | **-8.9 %** | **-3.1 %** | 66.0 % at 0.0012 | 74 / 78 min | 77 / 79 GB |
+
+Against the predictions: D6 held (within 2 %). D9 held (at least level), and on that holdout andes now
+matches DIA-NN at DIA-NN's own measured FDP. **D6h did not hold.** ms0 loses there at both matches,
+and its measured FDP is higher (0.0063 against 0.0047 at alpha 0.005).
+
+D6h has the same acquisition method as D6 and gets the same geometry (22 to 24 slices a window,
+about 250 to 269k slice spectra per run on both). So +1.4 % on D6 and -8.9 % on D6h from the same
+change points at the strict match being noisy at these entrapment counts, not at a real D6h
+effect. That is a reading, not a result. The loss is past -0.3 %, so under the rule a second seed
+runs before anything is concluded: `msd-ms0-q0-s7` 63893006 and `msd-ms20-q0-s7` 63893007 on D6h.
+D1 and CI-diapasef are still running.
