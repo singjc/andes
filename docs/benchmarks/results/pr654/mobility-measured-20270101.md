@@ -568,3 +568,12 @@ Against the predictions:
 By the rule written with the predictions, the old-base evidence is repeated on the new base before the
 change is proposed. Next: the D6h holdout pair (`ship-msx-q0`, `main07-ms1-q0`) and `main07-ms20-q0` on
 D6, D9 and D6h, so the measured rule is checked against the count it replaced on the new base too.
+
+Predictions for the new-base repeat (written 21:27 UTC, before submission):
+
+| prediction | basis |
+|---|---|
+| ship vs `main07-ms20-q0` at matched FDP: +0 to +5 % on D6 and D9 | old base: ms0 vs ms20 was +1.4 % (D6), +3.5 % (D9) |
+| D6h: ship vs main07-ms20 within -9 to +4 %, sign not predicted | old base: seed 42 -8.9 %, seed 7 +3.9 % |
+| D6h: ship vs main07 (1 slice) above +50 % | D6 and D9 on the new base: +78 and +111 % |
+| peak RSS ship / main07-ms20: 1.05 to 1.15 | old base, narrow-window sets |
