@@ -501,3 +501,26 @@ slices). So at the default, the vote cut is not where most of them are lost.
 
 Status: the vote-evidence rank does not ship. The seed-7 replicates (64085552 to 64085556) finish
 the record.
+
+## Ship branch confirmation (predictions written 19:50 UTC, before any result)
+
+Branch `exp/dia-measured-slicing` (fork), commit `5d2cf6ca`, off bigbio `main` `07e0db1d`. That base
+is 124 commits past the `msd` base `f196dc33`. Some of them can move DIA counts, for example
+`b7fdc708` (the RT cross-fit fold is drawn by peptidoform) and `00aadab8` (rows not ranked first get
+their own q-values). So both arms of the pair are built on the new base:
+
+- `ship-msx-q0`: slot `ship` at `5d2cf6ca` (build 64088677). It has no slice flag, so the harness
+  suffix `-msx` passes none.
+- `main07-ms1-q0`: slot `main07` at `07e0db1d` (build 64088678), the current default of 1 slice.
+
+The pair differs only by the ship commit. It runs on D6 and the D9 holdout, with seed 42, on identical
+resources.
+
+| prediction | basis |
+|---|---|
+| ship > main07 by more than +80 % at matched FDP (alpha 0.005 and 0.01), on D6 and D9 | on the old base, 1 slice reached 45 % of DIA-NN on D9 and ms0 about 101 % |
+| ship within 3 % of `msd-ms0-q0` on the same set | the base commits do not change slicing or the vote |
+| peak RSS about 1.2x main07 on D6 and D9 | the old-base profile: +5 to 12 % against ms20, narrow windows |
+
+If the second line fails, the base moved the result, and the old-base holdout evidence must be
+repeated on the new base before the change is proposed.

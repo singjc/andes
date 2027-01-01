@@ -149,11 +149,17 @@ case $TOOL_GATE in
   *) FIM=(); TOOL_BASE=$TOOL_GATE ;;
 esac
 case $TOOL_BASE in
+  *-msx)    SLICES=x; PREDICT=rt,ms2 ;;
   *-ms*-im) SLICES=${TOOL_BASE##*-ms}; SLICES=${SLICES%-im}; PREDICT=rt,ms2,im ;;
   *-ms*)    SLICES=${TOOL_BASE##*-ms}; PREDICT=rt,ms2 ;;
-  *) echo "bad tool $TOOL: expected <name>-ms<N>, <name>-ms<N>-im, or either with -fim"; exit 2 ;;
+  *) echo "bad tool $TOOL: expected <name>-ms<N>, <name>-msx, <name>-ms<N>-im, or either with -fim"; exit 2 ;;
 esac
-case $SLICES in ''|*[!0-9]*) echo "bad slice count in $TOOL"; exit 2 ;; esac
+# -msx passes no slice flag: for a build without --dia-mobility-slices (measured slicing only).
+case $SLICES in
+  x) SLICEF=() ;;
+  ''|*[!0-9]*) echo "bad slice count in $TOOL"; exit 2 ;;
+  *) SLICEF=(--dia-mobility-slices $SLICES) ;;
+esac
 B=$XR/bin/$LABEL/andes
 [ "$(cat $XR/bin/$LABEL/COMMIT)" = "$COMMIT" ] || { echo "slot $LABEL is not at $COMMIT"; exit 1; }
 # The output root is overridable so arms can be written to another fileset when one fills up. On
@@ -180,7 +186,7 @@ cd $O
 EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
-  printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia --dia-mobility-slices $SLICES \
+  printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia ${SLICEF[@]+"${SLICEF[@]}"} \
     ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${VLN[@]+"${VLN[@]}"} ${SWID[@]+"${SWID[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} ${RTW[@]+"${RTW[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
