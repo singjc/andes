@@ -198,3 +198,18 @@ change points at the strict match being noisy at these entrapment counts, not at
 effect. That is a reading, not a result. The loss is past -0.3 %, so under the rule a second seed
 runs before anything is concluded: `msd-ms0-q0-s7` 63893006 and `msd-ms20-q0-s7` 63893007 on D6h.
 D1 and CI-diapasef are still running.
+
+### D6h second seed (jobs 63893006, 63893007, grader 63905108): the loss was seed noise
+
+| D6h, decoy seed 7 | alpha 0.001 | alpha 0.005 | alpha 0.01 | wall / peak RSS |
+|---|---|---|---|---|
+| ms20 | 11,654 at FDP 0.0008 | 18,472 at 0.0049 | 21,854 at 0.0097 | 75 min / 75 GB |
+| ms0 | 12,732 at FDP 0.0007 | 18,657 at 0.0041 | 21,921 at 0.0088 | 76 min / 80 GB |
+
+With seed 7, ms0 reports more precursors at a lower measured FDP at every alpha. So it dominates
+ms20, and at ms20's FDP for alpha 0.005 it is **+3.9 %**. ms20 itself moved 3.2 % between the two
+seeds (19,073 against 18,472 at alpha 0.005). So the seed-42 reading of -8.9 % is the same size as
+the seed spread at the strict match, and it is not a D6h effect. The rule used for the keep at 14
+slices applies unchanged: the second seed did not lose, so D6h passes.
+
+Prediction scorecard so far: D6 held, D9 held, D6h held on the second seed after failing on the first.
