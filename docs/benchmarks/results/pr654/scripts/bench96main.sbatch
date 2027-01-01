@@ -36,6 +36,8 @@
 #         suffixes are stripped from the end, and -x<TTH> is written before -v<K>, -q<K> and -k<N>,
 #         as in "pkeep-ms1-x831-q1-k300".
 #   DS:   D1, D6, D8a, CI-diapasef (the diaPASEF sets; the other sets of bench96.sbatch work too).
+#         D9 and D6h are the untuned diaPASEF holdouts (2027-01-01): D9 is a HeLa/E. coli set from another
+#         lab (one 20 % E. coli run at 1, 10 and 100 ng), D6h is the second run of each D6 dilution.
 #   LABEL, COMMIT: build slot under $XR/bin/<LABEL> and the commit its COMMIT file must hold.
 # Everything else is bench96.sbatch's andes arm unchanged: 96 CPUs and 96 threads in every step,
 # 400 GB, the AMD EPYC 9555 nodes, the dataset's FDRBench entrapment FASTA, trypsin with 1 missed
@@ -57,6 +59,10 @@ case $DS in
   D6) FA=$P/fasta/hye_fdrbench.fasta
       IN=($(for z in 200SPD_DIA_075ng_Final 200SPD_DIA_1_5ng 200SPD_DIA_3ng 200SPD_DIA_15ng; do ls -d $P/data/D6/$z/*.d | sort | head -1; done)) ;;
   D7) FA=$P/fasta/he_fdrbench.fasta; IN=($P/data/D7/*.raw) ;;
+  D6h) FA=$P/fasta/hye_fdrbench.fasta
+      IN=($(for z in 200SPD_DIA_075ng_Final 200SPD_DIA_1_5ng 200SPD_DIA_3ng 200SPD_DIA_15ng; do ls -d $P/data/D6/$z/*.d | sort | sed -n 2p; done)) ;;
+  D9) FA=$P/fasta/he_fdrbench.fasta
+      IN=($P/data/D9/20220407_KK_HeLa_Ecoli-20perc_1ng_R1_D1_1_6869.d $P/data/D9/20220407_KK_HeLa_Ecoli-20perc_10ng_R1_G4_1_6896.d $P/data/D9/20220407_KK_HeLa_Ecoli-20perc_100ng_R1_G7_1_6922.d) ;;
   D8a) FA=$P/fasta/human_fdrbench.fasta; IN=($C/evshare-20261126/data/20210507_TIMS01_LC01_PaSk_SA_HeLa_400ng_diaPASEF_high_speed_A1_1_7546.d) ;;
   CI-diapasef) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/diapasef/*.d) ;;
   CI-exploris) FA=$CI/fasta/hye_fdrbench.fasta; IN=($CI/data/exploris/*.raw) ;;
