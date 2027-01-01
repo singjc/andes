@@ -687,3 +687,25 @@ local disk, and stream them back at the PIN stage. Traced in the code, it needs 
   near the 155 GB of 1 slice needs that stage to stream as well.
 - **Size:** a structural change across the search-to-PIN pipeline, several days with verification
   (byte-identical PIN on a small DIA set, then RSS on D6 and D1).
+
+## m/z-binned chance rate for the vote-evidence rank (predictions written 23:14 UTC, before any run)
+
+Branch `exp/dia-vote-surprise-mz`, commit `b7a2a2d7` (off `7f4443dd`). The vote-evidence mu was the
+spectrum's uniform chance rate times the share of 0..mass inside the peak span times the form's ions.
+Now the rate is measured per spectrum as piecewise constant over sqrt(n) bins that each hold an equal
+number of voting peaks, and mu is the form's ions per m/z times that rate integrated from 0 to the
+form's mass. The spectrum's total chance mass is unchanged. With fewer than four voting peaks (one
+bin) mu equals the old one (unit test). The sqrt(n) bin count is the standard histogram rule, not
+fitted on any set.
+
+Arms (seed 42, identical resources, slot `vsmz`): `vsmz-ms0-q0` on D6, D9 and D6h, against `msd-ms0-q0`
+and `vs-ms0-q0`; `vsmz-ms1-q0` on PXD002952, against `msd-ms1-q0` and `vs-ms1-q0`.
+
+| prediction | basis |
+|---|---|
+| diaPASEF (D6, D9, D6h): vsmz > vs at matched FDP, by +1 to +4 % | the refuted rule lost 1 to 4 %; if the uniform rate was the error, a measured density recovers it |
+| diaPASEF: vsmz vs msd between -1 and +3 % | the rank then stops penalising short forms in dense low-m/z regions, and keeps its long-form benefit |
+| PXD002952: vsmz vs msd +4 to +10 % | SCIEX windows are dense over the whole m/z range, so the bins change little |
+| wall within +5 % of vs | one sort and one binary search per spectrum |
+
+If vsmz does not beat vs on diaPASEF, the uniform-rate explanation is refuted too.
