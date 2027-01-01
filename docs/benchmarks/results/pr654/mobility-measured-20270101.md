@@ -234,3 +234,23 @@ known yet, and nothing will be changed until it is measured:
   position against top-n.
 - **Reading:** the step that drops most of them is the one to fix. The fix has to come from the data
   at that step, not from a new cut value.
+
+## D1 (grader 64009656)
+
+The measured sd is 0.0066 1/K0 on all three runs, close to the 0.0068 the probe read from the
+middle of one run. That gives about 8.7 million slice spectra a run, against 3.0 million at 20 slices.
+
+| D1 | ms20 | ms0 |
+|---|---|---|
+| alpha 0.005 | 85,316 at FDP 0.0048 | 90,172 at 0.0047 |
+| alpha 0.01 | 91,431 at FDP 0.0094 | 96,385 at 0.0096 |
+| ms0 at ms20's FDP | | **+5.7 %** (alpha 0.005), **+5.1 %** (alpha 0.01) |
+| at DIA-NN's measured FDP | 112.4 / 117.4 % | **121.0 / 125.4 %** |
+| wall | 185 min | 316 min (+71 %) |
+| peak RSS | 155 GB | **317 GB** (+105 %) |
+| CPU efficiency | 0.54 | 0.46 |
+
+The prediction held at its low end: +5 to +12 % predicted, +5.1 to +5.7 % measured. The cost
+prediction (wall +40 to +80 %, peak RSS 250 to 380 GB) also held. The memory is the problem the
+prediction named: 317 GB of a 400 GB node. CI-diapasef, which needed 156 GB at 20 slices on one
+fewer run's worth of data per run, is the next test of whether the rule fits on the node at all.
