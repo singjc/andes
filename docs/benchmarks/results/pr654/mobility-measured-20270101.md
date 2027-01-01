@@ -361,12 +361,13 @@ at 16 or more. Their spectral angle rank is 23 to 35 at every length.
 
 The full pass-1 account of the 9,085 precursors DIA-NN finds and andes does not nominate:
 
-| step | share |
-|---|---|
-| MS1 gate never passes | 6 % |
-| vote cut: enough matches, outranked by 100 forms with more raw votes | 55 % (of gated) |
-| kept by the vote cut, not in the scored pool | about 12 % |
-| in the pool, ranked about 30th of 100 in their scans, cut to 10 | 33 % |
+| step | precursors | share of 9,085 |
+|---|---|---|
+| MS1 gate never passes | 564 | 6 % |
+| vote cut: fewer than 3 matches | 34 | 0.4 % |
+| vote cut: enough matches, outranked by 100 forms with more raw votes | 4,652 | 51 % |
+| kept by the vote cut, not in the scored pool | 814 | 9 % |
+| in the pool, ranked about 30th of 100 in their scans, cut to 10 | 3,021 | 33 % |
 
 The vote cut is the largest step, and its cause is measured (saturated raw votes). It is the first
 thing to change.
