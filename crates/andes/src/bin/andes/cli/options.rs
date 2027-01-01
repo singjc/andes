@@ -401,7 +401,9 @@ pub(crate) struct SearchArgs {
     /// Each slice spans two N+1ths of the window's TIMS scan range, and neighbouring slices
     /// overlap by half. Each slice is searched as its own spectrum and traced on its own across
     /// cycles. A slice spectrum mixes fewer co-isolated peptides than the whole window. 1 keeps
-    /// one spectrum per window. Ignored for mzML, .raw and ddaPASEF.
+    /// one spectrum per window. 0 measures the run's ion mobility spread from its MS1 mobility
+    /// components and places slice centres one standard deviation apart, so each window's count
+    /// comes from its own span. Ignored for mzML, .raw and ddaPASEF.
     #[arg(long, value_name = "N", default_value = "1", hide_short_help = true,
           help_heading = H_MODES)]
     pub(crate) dia_mobility_slices: usize,

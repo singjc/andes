@@ -3,6 +3,8 @@ pub(crate) mod imcal;
 pub(crate) mod ms1;
 pub(crate) mod ms2;
 pub(crate) mod mzcal;
+#[cfg(test)]
+mod probe;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -25,7 +27,7 @@ use crate::timstof::ms1::{
 };
 use crate::timstof::ms2::{
     has_table, ms2_peaks, push_scans, read_dia_windows, read_frame_rows, read_pasef_precursors,
-    slice_dia_windows, FrameRow, PasefPrecursor,
+    slice_dia_windows, slice_dia_windows_by_width, FrameRow, PasefPrecursor,
 };
 use crate::timstof::mzcal::{frame_temperatures, read_tdf_mz_models, TdfMzModel, TdfMzModels};
 use crate::{Ms1Link, Spectrum};
@@ -375,7 +377,11 @@ impl Ms1Frames {
             .collect();
         let stride = (with_precursors.len() / CALIBRATION_FRAMES).max(1);
         let sample: Vec<usize> = with_precursors.into_iter().step_by(stride).collect();
-        type Decoded = (usize, FrameConditions, Vec<crate::timstof::ms1::TofCentroid>);
+        type Decoded = (
+            usize,
+            FrameConditions,
+            Vec<crate::timstof::ms1::TofCentroid>,
+        );
         let decoded: Vec<Decoded> = sample
             .par_iter()
             .filter_map(|&k| {
@@ -594,6 +600,45 @@ impl Ms2Source {
             without_precursor,
             im,
         })
+    }
+
+    /// The run's ion mobility standard deviation in 1/K0: the median, over the MS1 frames that
+    /// are parents of DIA windows, of each frame's median mobility-component spread. A component
+    /// is one ion's peak split from its neighbours in mobility by the MS1 centroider, so this is a
+    /// property of the run's ions, not of any search. `None` when no frame has a component.
+    fn ion_mobility_sd(&self, precursors: &[PasefPrecursor]) -> Option<(f64, usize)> {
+        let mut parents: Vec<usize> = precursors
+            .iter()
+            .filter(|p| p.dia)
+            .filter_map(|p| p.parent)
+            .collect();
+        parents.sort_unstable();
+        parents.dedup();
+        let mut medians: Vec<f64> = parents
+            .par_iter()
+            .filter_map(|id| {
+                let frame = self.frames.get(*self.positions.get(id)?).ok()?;
+                let (_, comps) = centroid_frame(
+                    &frame.scan_offsets,
+                    &frame.tof_indices,
+                    &frame.intensities,
+                    true,
+                );
+                let im = self.im.for_frame(*id);
+                let mut sd: Vec<f64> = comps
+                    .iter()
+                    .map(|c| {
+                        c.scan_sd * (im.convert(c.scan + 0.5) - im.convert(c.scan - 0.5)).abs()
+                    })
+                    .filter(|v| v.is_finite())
+                    .collect();
+                model::stats::median_mut(&mut sd, model::stats::Even::Mean)
+            })
+            .collect();
+        let n = medians.len();
+        model::stats::median_mut(&mut medians, model::stats::Even::Mean)
+            .filter(|v| *v > 0.0)
+            .map(|v| (v, n))
     }
 
     fn build(
@@ -844,6 +889,21 @@ impl TimsTofReader {
 
     pub fn with_dia_mobility_slices(mut self, n: usize) -> Self {
         let p = std::mem::take(&mut self.ms2.precursors);
+        if n == 0 && p.iter().any(|q| q.dia) {
+            if let Some((sd, frames)) = self.ms2.ion_mobility_sd(&p) {
+                let sliced = slice_dia_windows_by_width(p, 2.0 * sd, &self.ms2.im);
+                log::info!(
+                    "dia: ion mobility sd {sd:.5} 1/K0 (median over {frames} MS1 frames of the \
+                     per-frame median component sd); slices one sd apart, {} slice spectra",
+                    sliced.len()
+                );
+                self.ms2.precursors = sliced;
+                return self;
+            }
+            log::warn!(
+                "dia: no MS1 mobility components to measure the ion mobility sd; one spectrum per window"
+            );
+        }
         self.ms2.precursors = slice_dia_windows(p, n);
         self
     }
