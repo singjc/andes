@@ -114,3 +114,47 @@ How this can be wrong:
 
 The rule ships as the default, with the count flag removed, only if ms0 matches or beats ms20 on
 every set, the two holdouts included, at a cost the nodes can carry.
+
+## D6's gap is in pass 1, and it is short peptides (measured while the arms ran)
+
+D6 levelled off in slices, so its gap to DIA-NN needs another cause. `scripts/gap_funnel.py`
+(job 63883542) follows every DIA-NN precursor at Q.Value <= 0.01 through andes `pkb-ms20-q0`, per
+run. The key is (stripped sequence, charge).
+
+| D6 run | found by both | never in the pass-1 PIN | in the study PIN, lost at scoring | DIA-NN median log10 quantity, both / never nominated |
+|---|---|---|---|---|
+| 15 ng | 15,864 | **9,085** | 1,632 | 4.62 / 4.51 |
+| 3 ng | 12,509 | **5,040** | 1,626 | 3.96 / 3.88 |
+| 1.5 ng | 11,644 | **3,202** | 1,207 | 3.71 / 3.59 |
+| 0.75 ng | 9,403 | **2,188** | (see tsv) | (see tsv) |
+
+**The missing precursors are never nominated, and they are not faint.** Their DIA-NN quantity is
+within 0.1 log10 of the precursors both tools find. The scoring loss is a third to a quarter of the
+nomination loss.
+
+`scripts/gap_space.py` (jobs 63883751, 63884141) shows they are in andes's search space. Charge,
+missed cleavages and protein N-terminus match the found set, and both tools search charges 2 to 4,
+one missed cleavage, length 7 to 30. What differs is length and whether andes saw the sequence at
+all:
+
+| D6 run | median length, both / never nominated | same sequence in the pass-1 PIN at another charge, both / never |
+|---|---|---|
+| 15 ng | 13 / 10 | 96 % / 10 % |
+| 3 ng | 12 / 10 | 87 % / 5 % |
+| 1.5 ng | 12 / 10 | 85 % / 4 % |
+| 0.75 ng | 12 / 10 | 78 % / 3 % |
+
+Never-nominated share of the DIA-NN precursors, by length, on the 15 ng run:
+
+| length | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 15 | 17 | 19 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| never nominated | 52 % | 40 % | 31 % | 26 % | 21 % | 16 % | 10 % | 10 % | 6 % | 5 % |
+
+The share falls steadily with length. A short peptide has fewer fragments, so it has fewer votes to
+reach the index's three-match floor and the vote cut, and fewer chances to clear the MS1 gate's
+checks in a crowded low-m/z region. The fair vote, which ranked the cut by matched share, was tried
+and withdrawn (CI-exploris -0.2 %). It gave D6 only +2.8 % at 8 slices, far less than this loss. So
+the rank order alone is probably not the cause. **Next measurement:** instrument pass 1 for a sample
+of these precursors at DIA-NN's RT and 1/K0. Record whether each one passes the MS1 gate, how many
+fragments it matches, and its rank against the cut. That tells which of the three stages drops them
+before anything is changed.
