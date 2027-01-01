@@ -535,9 +535,11 @@ Graded with `scripts/vsread.py`; JSONs in `r96/eval-vs/`.
 | CI-astral | 1 slice, seed 42 | no match | +0.0 % | +0.1 % | -1.5 %, +1.0 % |
 | D6 | 0 slices, **seed 7** | no match | **-2.4 %** | no match | +1.9 %, +0.8 % |
 | D9 (holdout) | 0 slices, **seed 7** | +1.8 % | **-1.0 %** | **-0.7 %** | -0.6 %, +0.3 % |
+| D6h (holdout) | 0 slices, **seed 7** | no match | **-9.7 %** | **-2.7 %** | +6.5 %, +0.8 % |
 
 The seed-7 replicates repeat the seed-42 loss at 0 slices (seed 42: D6 -3.8 / -2.4 %, D9 -2.7 / -1.4 %).
+On D6h, seed 42 gave +1.3 % and seed 7 gives -9.7 / -2.7 %. The -9.7 % is at a low-FDP point (0.0041)
+where the msd curve steps, so the size is uncertain, but the sign matches the other sets.
 The loss is a real effect, not seed noise. On data without a mobility dimension the rule is flat
-to slightly positive. The decision stands: the vote-evidence rank does not ship. D6h seed 7 and
-PXD002952 are still pending and will be added, but they cannot reverse a loss repeated on two seeds
-on two sets.
+to slightly positive. The decision stands: the vote-evidence rank does not ship. PXD002952 is still
+pending and will be added, but it cannot reverse a loss repeated on two seeds on three diaPASEF sets.
