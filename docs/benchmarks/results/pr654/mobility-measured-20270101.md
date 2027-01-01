@@ -524,3 +524,20 @@ resources.
 
 If the second line fails, the base moved the result, and the old-base holdout evidence must be
 repeated on the new base before the change is proposed.
+
+### Vote-evidence rank: Orbitrap, Astral and seed-7 results
+
+Graded with `scripts/vsread.py`; JSONs in `r96/eval-vs/`.
+
+| set | pair | alpha 0.001 | alpha 0.005 | alpha 0.01 | cost (wall, RSS) |
+|---|---|---|---|---|---|
+| CI-exploris (Orbitrap, no mobility) | 1 slice, seed 42 | +1.3 % | +0.8 % | no match (vs FDP below 0.0097 at every cut) | +0.4 %, -1.2 % |
+| CI-astral | 1 slice, seed 42 | no match | +0.0 % | +0.1 % | -1.5 %, +1.0 % |
+| D6 | 0 slices, **seed 7** | no match | **-2.4 %** | no match | +1.9 %, +0.8 % |
+| D9 (holdout) | 0 slices, **seed 7** | +1.8 % | **-1.0 %** | **-0.7 %** | -0.6 %, +0.3 % |
+
+The seed-7 replicates repeat the seed-42 loss at 0 slices (seed 42: D6 -3.8 / -2.4 %, D9 -2.7 / -1.4 %).
+The loss is a real effect, not seed noise. On data without a mobility dimension the rule is flat
+to slightly positive. The decision stands: the vote-evidence rank does not ship. D6h seed 7 and
+PXD002952 are still pending and will be added, but they cannot reverse a loss repeated on two seeds
+on two sets.
