@@ -184,13 +184,6 @@ pub(crate) fn read_dia_windows(
     Ok((out, left_out))
 }
 
-pub(crate) fn slice_dia_windows(precursors: Vec<PasefPrecursor>, n: usize) -> Vec<PasefPrecursor> {
-    if n <= 1 {
-        return precursors;
-    }
-    slice_dia_windows_with(precursors, |_| n)
-}
-
 /// How many mobility slices a window that spans `span` 1/K0 needs for each slice to span about
 /// `width` 1/K0. A slice spans two N+1ths of its window, so N slices of `width` cover a window of
 /// `span` when N is twice `span` over `width`, less one. At least one slice.
@@ -581,7 +574,7 @@ mod tests {
                (1, 400, 700, 417.0, 35.0, 25.0);",
         )
         .unwrap();
-        let w = slice_dia_windows(read_dia_windows(&conn).unwrap().0, 2);
+        let w = slice_dia_windows_with(read_dia_windows(&conn).unwrap().0, |_| 2);
         let got: Vec<(usize, f64, usize, usize)> = w
             .iter()
             .map(|p| {
@@ -608,7 +601,7 @@ mod tests {
             dia: false,
             ..w[0].clone()
         }];
-        assert_eq!(slice_dia_windows(dda.clone(), 4), dda);
+        assert_eq!(slice_dia_windows_with(dda.clone(), |_| 4), dda);
     }
 
     #[test]

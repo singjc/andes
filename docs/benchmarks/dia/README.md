@@ -292,6 +292,9 @@ deconvolving the apex scans or an empirical fragment library from the run.
 
 ## diaPASEF (timsTOF `.d`)
 
+Note: `--dia-mobility-slices` was removed. andes now sets each window's slice count from the
+run's measured ion mobility sd. The results in this section used the old option.
+
 Summary: the search options below (`--dia-mobility-slices 16`, `--dia-ms1-tol-ppm 8`,
 `--peak-filter 100:20` for the filtered vote, MS1 recentring) find about 3,100 / 2,800 precursors
 at q ≤ 1%, against about 1,100 for the diaPASEF reader alone and about

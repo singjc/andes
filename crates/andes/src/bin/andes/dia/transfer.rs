@@ -61,8 +61,12 @@ const SPREAD_KEY: &str = "andes.dia.fragment_spread_ppm";
 const MS1_SHIFT_KEY: &str = "andes.dia.ms1_shift_ppm";
 /// Nominee-table metadata: the run's andes-rt calibration (raw prediction to minutes).
 const RT_CAL_KEY: &str = "andes.dia.rt_calibration";
-/// Nominee-table metadata: `--dia-mobility-slices` of the run's search.
+/// Nominee-table metadata: how the run's diaPASEF windows were split into mobility slices
+/// ([`MEASURED_SLICING`]); an older andes stored a slice count here.
 const MOBILITY_SLICES_KEY: &str = "andes.dia.mobility_slices";
+/// [`MOBILITY_SLICES_KEY`] of a run whose windows were sliced at its measured ion mobility sd,
+/// as every search does now, so the transfer reads the run again the same way.
+const MEASURED_SLICING: &str = "measured";
 /// Nominee-table metadata: whether a CCS source predicted the nominees' 1/K0 (`true` or
 /// `false`), so that the transfer adds the same mobility columns as the run's search.
 const CCS_KEY: &str = "andes.dia.predicted_k0";
@@ -79,8 +83,6 @@ pub(crate) struct NomineesOut<'a> {
     pub(crate) path: &'a Path,
     /// The run's spectrum file as searched.
     pub(crate) spectrum: &'a Path,
-    /// `--dia-mobility-slices` of the search, applied again when the run is read for transfer.
-    pub(crate) mobility_slices: usize,
     /// The run's MS1 m/z offset (ppm) by which the search recentred its survey peaks (0: not
     /// recentred), applied again when the run is read for transfer.
     pub(crate) ms1_shift_ppm: f64,
@@ -163,7 +165,8 @@ struct RunRead {
     spread_ppm: Option<f64>,
     ms1_shift_ppm: f64,
     rt_cal: Option<RtCalibration>,
-    mobility_slices: usize,
+    /// The run was sliced at its measured ion mobility sd ([`MEASURED_SLICING`]).
+    measured_slicing: bool,
     /// A CCS source predicted the nominees' 1/K0 ([`CCS_KEY`]).
     ccs: bool,
 }
@@ -206,9 +209,7 @@ fn run_read(path: &Path) -> Result<RunRead, String> {
             .filter(|v| v.is_finite())
             .ok_or_else(|| format!("{}: unreadable {MS1_SHIFT_KEY}", path.display()))?,
         rt_cal: decode_rt_cal(get(RT_CAL_KEY)?).map_err(|e| format!("{}: {e}", path.display()))?,
-        mobility_slices: get(MOBILITY_SLICES_KEY)?
-            .parse()
-            .map_err(|_| format!("{}: unreadable {MOBILITY_SLICES_KEY}", path.display()))?,
+        measured_slicing: get(MOBILITY_SLICES_KEY)? == MEASURED_SLICING,
         ccs: get(CCS_KEY)?
             .parse()
             .map_err(|_| format!("{}: unreadable {CCS_KEY}", path.display()))?,
@@ -337,7 +338,7 @@ pub(crate) fn write_nominees_table(
         ),
         (MS1_SHIFT_KEY, format!("{}", out.ms1_shift_ppm)),
         (RT_CAL_KEY, encode_rt_cal(rt_cal)),
-        (MOBILITY_SLICES_KEY, out.mobility_slices.to_string()),
+        (MOBILITY_SLICES_KEY, MEASURED_SLICING.to_string()),
         (CCS_KEY, ccs.to_string()),
         (STAMP_KEY, nominee_stamp(noms)),
     ];
@@ -472,8 +473,10 @@ struct RunSpectra {
     scan_k0: input::DiaScanMobility,
 }
 
-/// The MS2 spectra and MS1 scans of one DIA run, read as the search read them.
-fn read_run_spectra(path: &Path, mobility_slices: usize) -> Result<RunSpectra, String> {
+/// The MS2 spectra and MS1 scans of one DIA run, read as the search read them. A Bruker `.d`
+/// run whose nominees were stored by an older andes with a slice count (`measured_slicing`
+/// false) is refused: it would be read with other slices than the ones it was searched with.
+fn read_run_spectra(path: &Path, measured_slicing: bool) -> Result<RunSpectra, String> {
     let (is_mzml, is_raw, is_d, _) = crate::spectra::input_format_flags(path);
     let mut errors = 0usize;
     #[cfg_attr(not(feature = "thermo"), allow(unused_mut))]
@@ -518,9 +521,16 @@ fn read_run_spectra(path: &Path, mobility_slices: usize) -> Result<RunSpectra, S
     } else if is_d {
         #[cfg(feature = "timstof")]
         {
+            if !measured_slicing {
+                return Err(format!(
+                    "{}: nominees stored by an older andes with a mobility slice count; search \
+                     the run again with --dia --quant-dir",
+                    path.display()
+                ));
+            }
             let mut reader = input::TimsTofReader::open(path)
                 .map_err(|e| format!("open Bruker .d {}: {e}", path.display()))?
-                .with_dia_mobility_slices(mobility_slices)
+                .with_measured_dia_slices()
                 .with_run_ms1_capture(true)
                 .with_ms1_mobility(true);
             for r in reader.by_ref() {
@@ -531,7 +541,7 @@ fn read_run_spectra(path: &Path, mobility_slices: usize) -> Result<RunSpectra, S
         }
         #[cfg(not(feature = "timstof"))]
         {
-            let _ = mobility_slices;
+            let _ = measured_slicing;
             return Err(format!(
                 "{}: this andes build has no Bruker .d support; rebuild with `--features timstof`",
                 path.display()
@@ -721,7 +731,7 @@ pub(crate) fn extract_run(quant_dir: &Path, stem: &str) -> Result<(), String> {
         spectra,
         mut ms1,
         scan_k0,
-    } = read_run_spectra(spectrum, read.mobility_slices)?;
+    } = read_run_spectra(spectrum, read.measured_slicing)?;
     model::scan::recentre_ms1_ppm(&mut ms1, read.ms1_shift_ppm);
     if ms1.is_empty() {
         return Err(format!("{}: no MS1 survey scans", spectrum.display()));
@@ -968,7 +978,6 @@ mod tests {
         let out = NomineesOut {
             path: &path,
             spectrum: &spectrum,
-            mobility_slices: 0,
             ms1_shift_ppm: 0.0,
         };
         let sibling = |decoy: bool| Nominee {
@@ -1010,7 +1019,6 @@ mod tests {
         let out = NomineesOut {
             path: &path,
             spectrum: &spectrum,
-            mobility_slices: 3,
             ms1_shift_ppm: -9.25,
         };
         write_nominees_table(&out, &[nominee(rt)], 1.5, Some(4.25), None, true).unwrap();
@@ -1045,7 +1053,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         store(dir.path(), "run01", 12.0);
         let r = run_read(&nominee_path(dir.path(), "run01")).unwrap();
-        assert_eq!(r.mobility_slices, 3);
+        assert!(r.measured_slicing);
         assert_eq!(r.shift_ppm, 1.5);
         assert_eq!(r.spread_ppm, Some(4.25));
         assert_eq!(r.ms1_shift_ppm, -9.25);

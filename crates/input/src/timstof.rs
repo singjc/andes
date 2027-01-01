@@ -3,8 +3,6 @@ pub(crate) mod imcal;
 pub(crate) mod ms1;
 pub(crate) mod ms2;
 pub(crate) mod mzcal;
-#[cfg(test)]
-mod probe;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -27,7 +25,7 @@ use crate::timstof::ms1::{
 };
 use crate::timstof::ms2::{
     has_table, ms2_peaks, push_scans, read_dia_windows, read_frame_rows, read_pasef_precursors,
-    slice_dia_windows, slice_dia_windows_by_width, FrameRow, PasefPrecursor,
+    slice_dia_windows_by_width, FrameRow, PasefPrecursor,
 };
 use crate::timstof::mzcal::{frame_temperatures, read_tdf_mz_models, TdfMzModel, TdfMzModels};
 use crate::{Ms1Link, Spectrum};
@@ -887,9 +885,13 @@ impl TimsTofReader {
         self
     }
 
-    pub fn with_dia_mobility_slices(mut self, n: usize) -> Self {
+    /// Splits each diaPASEF isolation window into mobility slices of two measured ion mobility
+    /// sds (the run's median MS1 mobility-component spread), so each window's slice count comes
+    /// from its own mobility span. A run without MS1 mobility components keeps one spectrum per
+    /// window; ddaPASEF precursors are never split.
+    pub fn with_measured_dia_slices(mut self) -> Self {
         let p = std::mem::take(&mut self.ms2.precursors);
-        if n == 0 && p.iter().any(|q| q.dia) {
+        if p.iter().any(|q| q.dia) {
             if let Some((sd, frames)) = self.ms2.ion_mobility_sd(&p) {
                 let sliced = slice_dia_windows_by_width(p, 2.0 * sd, &self.ms2.im);
                 log::info!(
@@ -904,7 +906,7 @@ impl TimsTofReader {
                 "dia: no MS1 mobility components to measure the ion mobility sd; one spectrum per window"
             );
         }
-        self.ms2.precursors = slice_dia_windows(p, n);
+        self.ms2.precursors = p;
         self
     }
 

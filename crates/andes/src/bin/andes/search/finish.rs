@@ -964,7 +964,6 @@ fn predictor_passes(
             .map(|path| crate::dia::transfer::NomineesOut {
                 path,
                 spectrum: spectrum_path,
-                mobility_slices: cli.dia_mobility_slices,
                 ms1_shift_ppm: runs.run_ms1_shift_ppm(0),
             }),
     )?;

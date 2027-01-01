@@ -50,8 +50,6 @@ pub(super) struct StreamSettings {
     file_is_wiff: bool,
     #[cfg(feature = "thermo")]
     threads: usize,
-    #[cfg(feature = "timstof")]
-    dia_mobility_slices: usize,
 }
 
 impl StreamSettings {
@@ -81,8 +79,6 @@ impl StreamSettings {
             file_is_wiff,
             #[cfg(feature = "thermo")]
             threads: cli.threads,
-            #[cfg(feature = "timstof")]
-            dia_mobility_slices: cli.dia_mobility_slices,
         }
     }
 }
@@ -136,8 +132,6 @@ fn parse_streamed(settings: StreamSettings, tx: SyncSender<Vec<Spectrum>>) -> St
         file_is_wiff,
         #[cfg(feature = "thermo")]
         threads,
-        #[cfg(feature = "timstof")]
-        dia_mobility_slices,
     } = settings;
     if file_is_mzml {
         let mut reader = MzMLReader::new(
@@ -193,7 +187,7 @@ fn parse_streamed(settings: StreamSettings, tx: SyncSender<Vec<Spectrum>>) -> St
         {
             let mut reader = input::TimsTofReader::open(&spectrum_path)
                 .map_err(|e| format!("open Bruker .d: {e}"))?
-                .with_dia_mobility_slices(dia_mobility_slices)
+                .with_measured_dia_slices()
                 .with_run_ms1_capture(capture_ms1)
                 .with_ms1_mobility(true)
                 .with_scan_context_capture(capture_context);

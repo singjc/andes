@@ -130,12 +130,6 @@ fn apply_search(search: SearchCfg, c: &mut ConfigApply<'_>) -> Result<(), String
     set!(c, "dia", dia, search.dia);
     set!(
         c,
-        "dia_mobility_slices",
-        dia_mobility_slices,
-        search.dia_mobility_slices
-    );
-    set!(
-        c,
         "dia_ms1_tol_ppm",
         dia_ms1_tol_ppm,
         search.dia_ms1_tol_ppm

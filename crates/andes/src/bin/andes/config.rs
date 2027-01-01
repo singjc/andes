@@ -71,7 +71,6 @@ pub struct SearchCfg {
     pub fragment_index: Option<String>,
     pub index_cache_dir: Option<PathBuf>,
     pub dia: Option<bool>,
-    pub dia_mobility_slices: Option<usize>,
     pub dia_ms1_tol_ppm: Option<f64>,
     pub open_search_delta: Option<String>,
     pub open_search_top_k: Option<u32>,
