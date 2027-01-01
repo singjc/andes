@@ -663,3 +663,27 @@ What this shows, stated plainly:
 Prediction for the SCIEX seed-7 replicate (written 22:59 UTC, before submission): `vs-ms1-q0-s7` against
 `msd-ms1-q0-s7` on PXD002952 is +3 to +10 % at alpha 0.005. Slots `msd` (`48ee5b71`) and `vs`
 (`9b7086cb`, the same code as `7f4443dd` without the test-only attribute).
+
+### Spill design, traced in the code (branch point `5d2cf6ca`; no code written)
+
+The exact memory cut keeps every result byte-identical: spill each search chunk's PSM queues to
+local disk, and stream them back at the PIN stage. Traced in the code, it needs these changes:
+
+| site | what it does with the queues | change needed |
+|---|---|---|
+| `search/files.rs` (5 `all_queues.extend` sites; DIA uses `score_mass_ordered`, chunks of at most 20,000 spectra, 437 on D1) | holds every chunk's queues | write the chunk to the spill, keep an empty queue |
+| `post_search` (mono correction, chemistry pass, PSM count) | reads or changes queues | skip for DIA, or run per chunk |
+| `pin_tables` | remaps candidates in place | per chunk while streaming |
+| `output::populate_rt_features_per_run` | run-wide fit from rank-1 target anchors, then per-row features | split into a fit pass (anchors and RT span from a first read) and an apply pass |
+| `populate_provenance_features`, `write_pin` rows, `collect_true_charges`, `fact_rows` | per queue | call per chunk; the PIN header and SpecId check come first (the check needs only which spectra emit rows) |
+| `RunStatistics::compute` | aggregates over all queues | add a merge of per-chunk statistics |
+
+- **Codec:** there is no binary serializer in the workspace. A field-by-field codec with an exhaustive
+  destructure (so a new field breaks the build) avoids a new dependency.
+- **Scope:** only the `fact_rows` path, which the DIA bench configuration takes. After it, `queues` are
+  dropped and the compact fact rows are used, so nothing is restored.
+- **Expected peak on D1:** 315 GB down to about 219 GB. The prediction stage (`add_to_pin` of the RT
+  and MS2 predictors on all 518.6 M PIN rows) then sets the peak, at 2,805 s in the profile. Getting
+  near the 155 GB of 1 slice needs that stage to stream as well.
+- **Size:** a structural change across the search-to-PIN pipeline, several days with verification
+  (byte-identical PIN on a small DIA set, then RSS on D6 and D1).
