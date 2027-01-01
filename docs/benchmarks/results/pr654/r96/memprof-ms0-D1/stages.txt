@@ -1,0 +1,125 @@
+COMPLETED|01:28:30|
+1:[    0.1s] INFO  database: Loaded 61802 target proteins from /nfs/research/juan/singj/opendia/pridebench-20261130/fasta/hye_fdrbench.fasta in 0.08 s
+2:[    0.1s] INFO  database: decoy key 6718f31c6d41f078728ff4230f65e54c (the key of these decoys; andes database writes the same decoys for these settings)
+3:[    0.5s] INFO  database: decoy check: 31,274 decoy peptides in 19,347 decoy proteins equalled a target peptide (I = L) and were redrawn; 1,956 still do and are scored as targets; 0.40 s
+4:[    0.5s] INFO  search_index_build: done in 0.42 s
+5:[    0.8s] INFO  imcal: 1/K0 from the instrument TimsCalibration rational model (ModelType 2)
+6:[    0.8s] INFO  imcal: 1/K0 from the instrument TimsCalibration rational model (ModelType 2)
+7:[    0.9s] INFO  timstof: m/z from the instrument calibration in analysis.tdf (MzCalibration, temperature corrected per frame)
+8:[    1.0s] INFO  model: auto-detected activation = CID (MS2 analyzer timsTOF) from /nfs/research/juan/singj/opendia/pridebench-20261130/data/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.d
+10:[    1.0s] INFO  model: hcd_qexactive_tryp (from store)
+11:[    1.0s] INFO  search: --gbdt-max-trees 100: frag-intensity ensemble 300 -> 100 trees (changes predictions; not byte-identical)
+12:[    1.0s] INFO  search: --gbdt-max-trees 100: rich-ion ensemble 300 -> 100 trees (changes predictions; not byte-identical)
+13:[    1.0s] INFO  param_and_scorer: done in 0.07 s
+15:[    1.0s] INFO  search: 10 PSMs per spectrum (--dia)
+16:[    1.0s] INFO  candidate-retrieval: fragment-ion index (out-of-core index, high-resolution fragments at 20 ppm; 100 candidates per spectrum, >= 3 matched b/y ions)
+17:[    1.0s] INFO  search: score mode: strong (ranking + PIN RawScore use StrongScore)
+18:[    1.0s] INFO  run: ──────── andes resolved parameters ────────
+19:[    1.0s] INFO  run: spectra        : /nfs/research/juan/singj/opendia/pridebench-20261130/data/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.d
+20:[    1.0s] INFO  run: model          : hcd_qexactive_tryp [selected from store]
+21:[    1.0s] INFO  run: activation     : CID [detected] (model trained on HCD)
+22:[    1.0s] INFO  run: instrument     : timsTOF MS2 [detected] (model trained on Orbitrap)
+23:[    1.0s] INFO  run: acquisition    : high-resolution MS2 [detected], analyzer timsTOF, collision energy median 37.8 (range 27.8-47.7), isolation width 26.00 Th, from 1000 MS2 scans
+24:[    1.0s] INFO  run: protocol       : Automatic
+25:[    1.0s] INFO  run: enzyme         : Trypsin (Fully termini, <=1 missed cleavages)
+26:[    1.0s] INFO  run: fixed mods     : Carbamidomethyl (C)
+27:[    1.0s] INFO  run: variable mods  : Oxidation (M)
+28:[    1.0s] INFO  run: max var-mods   : 1 per peptide
+29:[    1.0s] INFO  run: peptide length : 7-30
+30:[    1.0s] INFO  run: precursor tol  : PrecursorTolerance { left: Ppm(20.0), right: Ppm(20.0) } (calibration: Off)
+31:[    1.0s] INFO  run: charge range   : 2-4
+32:[    1.0s] INFO  run: isotope errors : -1..=2
+33:[    1.0s] INFO  run: decoy          : Shuffle (prefix XXX_)   chimeric: false
+34:[    1.0s] INFO  run: Using 96 worker threads
+35:[    1.5s] INFO  candidate-index: built and cached 7785354 records → /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/andes-candidx-310e35b64f626061fa38b042ecf45220.bin
+36:[    1.8s] INFO  candidate_index_open: done in 0.66 s
+37:[    1.8s] INFO  candidate-index: out-of-core mmap (base peptides resolved lazily per spectrum)
+38:[    1.8s] INFO  predict: andes-ms2 (activation unknown, instrument unknown, NCE unknown)
+39:[    1.8s] INFO  predict: andesrt RT, andesms2 MS2 (fragment tolerance Ppm(20.0))
+40:[    2.0s] INFO  imcal: 1/K0 from the instrument TimsCalibration rational model (ModelType 2)
+41:[    3.5s] INFO  timstof: dia: ion mobility sd 0.00662 1/K0 (median over 4743 MS1 frames of the per-frame median component sd); slices one sd apart, 8741924 slice spectra
+42:[    3.6s] INFO  timstof: m/z from the instrument calibration in analysis.tdf (MzCalibration, temperature corrected per frame)
+44:[   40.8s] INFO  dia: MS1 m/z offset not measured (too few confident PSMs) (1.0s)
+45:[   43.9s] INFO  fragment-error: not measured (0 of 0 sampled spectra have a target PSM at 0.01 q-value (need 100)); the PIN features keep Ppm(20.0) (3.0s)
+46:[   96.6s] INFO  dia-ms1-mobility: MS1 gate mobility margin 0.1239 1/K0, learned from 4420 anchors (quantile 0.9 of their MS1 peak's distance from the mobility slice)
+47:[   96.6s] INFO  dia-rt-rank: RT prior from 174838 of 8741924 spectra: 4420 anchors at q <= 0.01 (4065 within the trimming band), 40 knots, sigma 1.800 min; the vote cut ranks by votes and RT [52.7s]
+212:[ 2285.2s] INFO  fragment-index: 8741924 spectra searched by precursor mass in chunks of <= 20000 spectra, start width 150 Da, 0 chunk splits into 0 pieces to fit the memory budget
+213:[ 2287.0s] INFO  stream_search: Loaded and scored 8741924 spectra from /nfs/research/juan/singj/opendia/pridebench-20261130/data/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.d in chunks of 5000, done in 228
+214:[ 2287.0s] INFO  chunk_candidate_prep: done in 125.94 s (part of stream_search: fragment-index build or record expansion, summed over chunks)
+215:[ 2288.0s] INFO  finish: Search complete: 6004833 / 8741924 spectra have PSMs (search wall: 2285.20s)
+216:[ 2351.9s] INFO  output: Wrote PIN: /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.pin in 63.89 s
+217:[ 2425.6s] INFO  total: done in 2425.57 s
+218:[ 2506.5s] INFO  predict: andesrt RT for 8887851 of 8887851 peptidoforms in 2.8s
+219:[ 2851.0s] INFO  predict: andesrt RT: file 0: 326546 anchors, median |residual| 1.23 min
+220:[ 2851.0s] INFO  predict: andesrt missing rows 0 of 518603062
+221:[ 2851.0s] INFO  predict: andesms2 MS2 for 16093678 (peptidoform, charge) in 62866 batches, 241.8s
+222:[ 2851.0s] INFO  predict: andesms2 missing rows 0 of 518603062
+223:[ 2851.0s] INFO  predict: added 17 columns to 518603062 PIN rows (8887851 peptidoforms) in 425.25 s wall, 27441.6 s CPU
+224:[ 2857.3s] INFO  dia: run 0: fragment shift 7.71 ppm, spread 3.91 ppm from 1905465 ions
+225:[ 3032.9s] INFO  dia: pool scores: 7 columns on 518603062 PIN rows; run 0 fold 0: q(rank 1, mid MS1) 0.991, q(rank 21+) 0.238, pi0 0.443; run 0 fold 1: q(rank 1, mid MS1) 0.992, q(rank 21+) 0.240, pi0 0.443 [181.90s]
+226:[ 3129.7s] INFO  dia: pass 2: 3795525 charge siblings in a window at a supported charge (z2/3/4 in 1 run), 3795525 predicted
+227:[ 3130.1s] INFO  dia: nomination, run 0: 8436572 rows (49.7 % decoys) at dia_llr > -15
+228:[ 3138.8s] INFO  dia: pass 2: nominated 12232097 precursors [105.68s]
+229:[ 3142.6s] INFO  dia: pass 2 confident targets, run 0: 842 at dia_llr q <= 0.01 (dia_llr >= 49.69)
+230:[ 3159.0s] INFO  dia: pass 2 RT reach, run 0: 442 of 842 confident targets have their pass-1 apex more than 36 cycles from their calibrated RT
+231:[ 3163.0s] INFO  dia: pass 2 geometry, run 0: peak width 12.05 cycles (749 confident profiles), quantity ±10, co-elution ±13, far > 13, MS1 ±24 scans (1.00 MS1 scans per cycle), fragment 19.6 ppm (from spread 3.91 pp
+232:[ 3163.0s] INFO  dia: pass 2 mass errors, run 0: fragment spread 2.75 ppm (from 10078 confident ions), MS1 spread 2.56 ppm (from 840 confident ions, offset +5.54 ppm)
+233:[ 3169.2s] INFO  dia: run 0: 3795525 charge siblings: 0 placed by no 1/K0 calibration (0 slice pairs), 1859039 by their MS1 apex 1/K0, 1936486 by m/z only; 1851129 in another mobility slice than by m/z alone
+234:[ 3207.6s] INFO  dia: pass 2 mixture, run 0: 5188554 target rows with a quantity window in 1843 windows (551235 moved to their identification, 0 to their anchor), 2.1 sweeps per window
+235:[ 3207.6s] INFO  dia: pass 2 apex, run 0: 11143097 of 12232094 rows moved from the first highest-presence cycle, 2154440 traced again at the calibrated RT
+236:[ 3210.2s] INFO  dia: joint model: 749 confident targets with >= 6 fragments, shape width edges 10.41 / 14.66, RT prior sigma 1.796 min, intensity scale 10^0.90 from 749 confident targets, peak width 12.05 cycles, pr
+237:[ 3338.8s] INFO  dia: pass 2 confident targets, run 0: 417737 at dia_llr > 15 (too few at p2_llr q <= 0.01)
+238:[ 3354.4s] INFO  dia: pass 2 RT reach, run 0: 277529 of 417737 confident targets have their pass-1 apex more than 36 cycles from their calibrated RT
+239:[ 3361.1s] INFO  dia: pass 2 geometry, run 0: peak width 12.42 cycles (396293 confident profiles), quantity ±10, co-elution ±14, far > 14, MS1 ±25 scans (1.00 MS1 scans per cycle), fragment 19.6 ppm (from spread 3.91
+240:[ 3361.1s] INFO  dia: pass 2 mass errors, run 0: fragment spread 11.56 ppm (from 4089770 confident ions), MS1 spread 8.52 ppm (from 385545 confident ions, offset +1.07 ppm)
+241:[ 3367.3s] INFO  dia: run 0: 3795525 charge siblings: 0 placed by no 1/K0 calibration (0 slice pairs), 1943416 by their MS1 apex 1/K0, 1852109 by m/z only; 1935125 in another mobility slice than by m/z alone
+242:[ 3407.1s] INFO  dia: pass 2 mixture, run 0: 5180052 target rows with a quantity window in 1843 windows (548068 moved to their identification, 0 to their anchor), 3.4 sweeps per window
+243:[ 3407.1s] INFO  dia: pass 2 apex, run 0: 11037241 of 12232094 rows moved from the first highest-presence cycle, 2135350 traced again at the calibrated RT
+244:[ 3413.4s] INFO  dia: joint model: 396293 confident targets with >= 6 fragments, shape width edges 11.26 / 13.63, RT prior sigma 2.595 min, intensity scale 10^1.83 from 396293 confident targets, peak width 12.42 cycl
+245:[ 3553.7s] INFO  dia: pass 2: stored the nominees for the study [16.70s]
+246:[ 3586.4s] INFO  dia: pass 2: 12232097 nominees (6140525 targets), 12232094 inside a window, /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.dia_pass2.parquet [55
+247:[ 3719.1s] INFO  dia: re-rank RT term: run "LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01": sigma 2.068 min from 1862696 target winners
+248:[ 3781.3s] INFO  dia: kept 57374889 of 518603062 PIN rows, 10 per scan by RawScore + andesms2_spectral_angle [188.73s]
+249:[ 3807.9s] INFO  dia: co-elution columns, run 0: fragment spread not measured, fragments matched within the default 20.0 ppm (apex sums 10.0 ppm)
+250:[ 3838.1s] INFO  dia: added 16 co-elution columns to 57374889 PIN rows (1843 isolation windows, 4744 MS1 scans) in 54.10 s
+251:[ 3853.5s] INFO  rescore: Percolator backend = native (memory sized to the PIN, up to 16.0 GB, spill to /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1)
+252:[ 4002.1s] INFO  rescore: storage budget 16.0 GB, the default cap (--rescore-memory-gb sets another): 57,374,889 PSMs x 109 features need 70.7 GB, so part of them spills to /nfs/research/juan/singj/pr654/r96/memprof-
+253:[ 4339.9s] INFO  dia-rt: LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01: 2425504 anchors, median |error| 1.20 -> 1.16 min [53.40s]
+254:[ 4537.8s] INFO  rescore: storage budget 16.0 GB, the default cap (--rescore-memory-gb sets another): 57,374,889 PSMs x 110 features need 71.2 GB, so part of them spills to /nfs/research/juan/singj/pr654/r96/memprof-
+255:[ 4944.6s] INFO  dia: interference pool, run LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01: 72611 of 9026093 precursors (4492589 decoys), down to the local false share of 50 %, precursor q <= 0.031
+256:[ 4944.7s] INFO  dia: interference removal, run LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01: off, co-eluting pairs share fragments little more than chance (577621 null pairs, hit share 0.227, hit rate 0.0041 
+257:[ 4945.7s] INFO  dia: sequence-neighbour competition, run LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01: off, the neighbour excess does not fade within 20 s (cycle 1.84 s, 936 neighbour pairs, 22 within one cyc
+258:[ 5089.1s] INFO  rescore: Precursor-level q (DIA): 4533504 target and 4492589 decoy precursors, 64091 at q <= 0.01
+259:[ 5124.5s] INFO  dia: study mode: stored /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/q/dia_pass2/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.pin and /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/q/d
+260:[ 5125.9s] INFO  rescore: Percolator produced 29470363 target PSMs [1272.38s]
+261:[ 5235.3s] INFO  output: Wrote protein groups: /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.protein_groups.tsv (60640 groups; 9222 at protein q<=0.01, 10264 at
+262:[ 5239.6s] INFO  output: Wrote filtered TSV: /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.q0p01.tsv (2124745 PSMs at q<=0.01)
+263:[ 5246.1s] INFO  summary: ──────── andes run summary ────────
+264:[ 5246.1s] INFO  summary:   Final precursor tolerance : PrecursorTolerance { left: Ppm(20.0), right: Ppm(20.0) } (calibration: Off)
+265:[ 5246.1s] INFO  summary:   Final fragment tolerance  : 20 ppm (retrieval and match features)
+266:[ 5246.1s] INFO  summary:   Node-score bin width      : 0.5 Da (model rank tables, nominal fragment masses)
+267:[ 5246.1s] INFO  summary:   PSMs kept per spectrum    : 10
+268:[ 5246.1s] INFO  summary:   Spectra with a match      : 6004833
+269:[ 5246.1s] INFO  summary:   Rank-1 PSMs (pre-FDR)     : 3504524 target, 2500309 decoy
+270:[ 5246.1s] INFO  summary: ───────────────────────────────────
+271:[ 5246.1s] INFO  summary: ──────── andes identification summary (Percolator (native engine), q ≤ 0.01) ────────
+272:[ 5246.1s] INFO  summary:   Spectra searched           : 8,741,924
+273:[ 5246.1s] INFO  summary:   Identified PSMs            : 2,124,745  (24.3 % of spectra)
+274:[ 5246.1s] INFO  summary:   Precursors / peptidoforms  : 64,091 / 55,292   sequences: 54,461
+275:[ 5246.1s] INFO  summary:   Protein groups (q ≤ 0.01)  : 9,222
+276:[ 5246.1s] INFO  summary:   Decoys at the cut          : 1,752
+277:[ 5246.1s] INFO  summary:   Precursor mass error (raw) : median +0.0 ppm (IQR +0.0 … +0.0)
+278:[ 5246.1s] INFO  summary:   Missed cleavages           : 0: 95.1 %  1: 4.9 %
+279:[ 5246.1s] INFO  summary:   By charge    spectra       PSMs    rate
+280:[ 5246.1s] INFO  summary:   2+                 0  1,203,300       -
+281:[ 5246.1s] INFO  summary:   3+                 0    852,393       -
+282:[ 5246.1s] INFO  summary:   4+                 0     69,052       -
+283:[ 5246.1s] INFO  summary:   unknown    8,741,924          -       -
+284:[ 5246.1s] INFO  summary:     per-charge rates are not shown: some PSMs sit at a charge other than their spectrum's annotated one (spectra with no annotated charge are searched at every charge in the range; chimeric 
+285:[ 5246.1s] INFO  summary:   Fixed: Carbamidomethyl (C) on 400,939 PSMs (100.0 % of PSMs with a C)
+286:[ 5246.1s] INFO  summary:   Variable modifications on identified PSMs (unmodified: none of them; share of identified PSMs):
+287:[ 5246.1s] INFO  summary:     Oxidation    :    20,549  (1.0 %)
+288:[ 5246.1s] INFO  summary:     (unmodified) : 2,104,196  (99.0 %)
+289:[ 5246.1s] INFO  summary: ───────────────────────────────────────────────────────────────
+290:[ 5248.9s] INFO  output: Wrote statistics: /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.statistics.log
+291:[ 5248.9s] INFO  output: Wrote run report: /nfs/research/juan/singj/pr654/r96/memprof-ms0/D1/LFQ_timsTOFPro_diaPASEF_Condition_A_Sample_Alpha_01.statistics.parquet

@@ -284,3 +284,28 @@ What this does and does not show:
   (`rt_key` in `fragments/index.rs`). A raw count grows with the number of fragments a peptide
   has, so this is consistent with short peptides losing the rank. It is a hypothesis until the
   second trace gives the votes.
+
+## Where ms0's memory goes (profile job 64019277, one D1 run)
+
+The first D1 run of the ms0 arm, rerun alone with the arm's own command line and binary (`msd`,
+sha256 `93e27fbe`), RSS sampled every 20 s. Files: `r96/memprof-ms0-D1/rss.tsv` and `stages.txt`.
+The peak, 315.5 GB, matches the arm's 317 GB, so one run sets the arm's peak (runs go one after another).
+
+| time | RSS | stage (from the search log) |
+|---|---|---|
+| 0 to 60 s | 102 GB | 8.74 M slice spectra loaded |
+| 60 to 2,285 s | 102 to 290 GB, linear | scoring: PSM rows accumulate |
+| 2,285 to 2,364 s | **315.5 GB (peak)** | search ends, pass-1 PIN written (518.6 M rows) |
+| 2,404 s | 125 GB | after the PIN write |
+| 2,500 to 3,780 s | up to 212 GB | RT/MS2 prediction and pool scores on all 518.6 M rows |
+| 3,781 s | | `dia: kept 57,374,889 of 518,603,062 PIN rows` |
+| 3,850 s to end | 44 to 152 GB | Percolator, pass 2, output |
+
+What this shows:
+
+- Memory grows with slice spectra times PSM rows per spectrum (about 86 rows for each spectrum
+  with a PSM), about 370 bytes a row. Peaks per spectrum are not the cost.
+- 89 % of the rows held at the peak are dropped at 3,781 s. Holding them is the memory cost of
+  measured slicing. A row filter that acts while the search streams would cut the peak. The
+  filter needs the pool scores, which are trained on all rows, so this is a design question, not
+  a one-line change. Nothing is changed yet.
