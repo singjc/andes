@@ -42,6 +42,16 @@ matched at baseline FDP 0.450 % (its alpha 0.005): 78,778 -> 79,211 (+0.5 %)
 time pkb-ms14-q0-s7: wall 160.6 min, peak 128.7 GB, cpu_eff 0.54
 time pkb-ms14-q1-s7: wall 175.0 min, peak 128.8 GB, cpu_eff 0.52
 
+## r96/eval-nf/k20-CI-diapasef.json: pkb-ms20-q0 -> pkb-ms20-q1 (CI-diapasef)
+| alpha | baseline N | FDP | treated N | FDP | change | runs |
+|---|---|---|---|---|---|---|
+| 0.005 | 79,425 | 0.482 % | 79,319 | 0.464 % | -0.1 % | 6/6 |
+| 0.01 | 83,481 | 0.987 % | 83,684 | 0.961 % | +0.2 % | 6/6 |
+matched at baseline FDP 0.987 % (its alpha 0.01): outside the treated curve
+matched at baseline FDP 0.482 % (its alpha 0.005): 79,425 -> 79,474 (+0.1 %)
+time pkb-ms20-q0: wall 421.4 min, peak 155.9 GB, cpu_eff 0.53
+time pkb-ms20-q1: wall 449.6 min, peak 155.8 GB, cpu_eff 0.50
+
 ## r96/eval-nf/k20-D1.json: pkb-ms20-q0 -> pkb-ms20-q1 (D1)
 | alpha | baseline N | FDP | treated N | FDP | change | runs |
 |---|---|---|---|---|---|---|

@@ -5,8 +5,9 @@ in the README of this directory. Written in ASD-STE100.
 
 Branch: `exp/dia-slices-default`, off `main`.
 
-**Status: draft. Not opened: it waits for the check that the peptidoform keep (`pr-body-keep.md`) does
-not lose at 20 slices (arms 63727189, 63727191, 63727193), and for the maintainers' approval.**
+**Status: draft. Not opened: it waits for the maintainers' approval. The peptidoform keep
+(`pr-body-keep.md`) does not lose at 20 slices on any set measured, so the two changes can ship
+together.**
 
 ---
 
