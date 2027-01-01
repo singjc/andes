@@ -469,6 +469,9 @@ The change does not ship in this form: it loses on D6 at both slice settings.
 | D1 | +5.1 to +5.7 % | +71 % | +105 % (317 GB) |
 | CI-diapasef | +8.3 % | +69 % | +103 % (317 GB) |
 
+> **Warning (22:57 UTC):** on the new base (`main` `07e0db1d`), ms0 is level with ms20, not better:
+> better on D6, level to slightly worse on D9 and D6h. See "New-base repeat results" below.
+
 Identifications: ms0 matches or beats ms20 everywhere except D6h at seed 42, which seed 7 reverses.
 Cost: on the two sets with the widest mobility windows (D1, CI-diapasef), wall goes up 70 % and
 memory doubles. Against the current default of 1 slice, ms0 is about 3x the identifications on these
