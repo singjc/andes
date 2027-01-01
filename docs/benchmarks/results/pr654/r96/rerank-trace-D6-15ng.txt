@@ -1,0 +1,21 @@
+-rw-r--r-- 1 pst_prd pst_pub 1221362185 Jan  1 16:17 r96/msdtr2-ms20-q0/D6/T20240509_LS_QPT015_4_200_DIA_15_H1E_A_S2-A1_1_4201.pin
+-rw-r--r-- 1 pst_prd pst_pub 9858175621 Jan  1 16:15 r96/msdtr2-ms20-q0/D6/T20240509_LS_QPT015_4_200_DIA_15_H1E_A_S2-A1_1_4201.pin.prererank
+columns: 101, charge columns [2, 3, 4]
+rows 13317580, RawScore 25.654 +- 11.078, spectral angle 0.190 +- 0.130
+scans 157549, scans seen in more than one block 0
+== absent: n 9085, in the pool 3021 (33.3%), survived the re-rank 0
+   len    pool  best-rank<=10(raw+sa)  median best rank: raw+sa  raw  angle
+    7-8     359    15.3%                 36   50   35
+    9-10    761    18.1%                 37   52   31
+   11-12    847    20.4%                 33   44   26
+   13-15    681    27.2%                 24   35   23
+   16-30    373    26.8%                 28   25   29
+    7-30   3021    21.5%                 32   42   28
+== both: n 15864, in the pool 15645 (98.6%), survived the re-rank 15180
+   len    pool  best-rank<=10(raw+sa)  median best rank: raw+sa  raw  angle
+    7-8     684    91.4%                 1   5   1
+    9-10   2189    94.5%                 1   6   1
+   11-12   3671    96.8%                 1   3   1
+   13-15   4841    98.3%                 1   1   1
+   16-30   4260    99.6%                 1   1   1
+    7-30  15645    97.5%                 1   1   1

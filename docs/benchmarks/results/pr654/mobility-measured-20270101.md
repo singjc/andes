@@ -341,3 +341,32 @@ of fragments the form has and the spectrum's own peak density (a binomial tail, 
 and MS Amanda). Both inputs are measured per form and per spectrum, so the rank needs no fitted
 constant. Not built yet. The next step is to check it offline against these traced precursors
 before writing code.
+
+### Third check: the per-scan re-rank (analysis job 64027092)
+
+The trace job hard-linked the 15 ng PIN when the re-rank began (13.3 M pool rows, 157,549 slice
+spectra, 101 columns), before it cut each scan to `--top-n` 10 by z(RawScore) + z(spectral angle)
++ an RT term (`rerank_pin`). Script `scripts/rerank_trace.py` recomputes the first two terms (the
+RT term is left out). Output `r96/rerank-trace-D6-15ng.txt`.
+
+| | absent (n 9,085) | both (n 15,864) |
+|---|---|---|
+| in the 100-row pool | 33.3 % | 98.6 % |
+| in the PIN after the re-rank | 0 | 15,180 |
+| pool members with a best in-scan rank of 10 or better, RT term left out | 21.5 % | 97.5 % |
+| median best in-scan rank: combined / RawScore / spectral angle | 32 / 42 / 28 | 1 / 1 / 1 |
+
+By length, the RawScore rank of the absent pool members is about 50 at 7 to 10 residues and 25
+at 16 or more. Their spectral angle rank is 23 to 35 at every length.
+
+The full pass-1 account of the 9,085 precursors DIA-NN finds and andes does not nominate:
+
+| step | share |
+|---|---|
+| MS1 gate never passes | 6 % |
+| vote cut: enough matches, outranked by 100 forms with more raw votes | 55 % (of gated) |
+| kept by the vote cut, not in the scored pool | about 12 % |
+| in the pool, ranked about 30th of 100 in their scans, cut to 10 | 33 % |
+
+The vote cut is the largest step, and its cause is measured (saturated raw votes). It is the first
+thing to change.
