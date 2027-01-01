@@ -7,6 +7,7 @@ mod collect;
 mod entrapment;
 mod files;
 pub(crate) mod finish;
+mod kept;
 pub(crate) mod novo;
 pub(crate) mod outputs;
 mod rescored;
@@ -206,6 +207,18 @@ pub(crate) fn run(
         spectrum_paths.len(),
         setup::open_mono_dump(&cli, mono_active, &mono_params)?,
     );
+    if spills_pass1_pool(
+        &cli,
+        &params,
+        top_n,
+        &idx,
+        quant.is_some(),
+        mono_active,
+        standalone,
+    ) && !bench_mode
+    {
+        outputs.all_queues = kept::KeptQueues::spilling(&scratch_dir)?;
+    }
     outputs.prefetched = prefetched;
     trace.clock.stage("search");
     let FileOutputs {
@@ -231,7 +244,7 @@ pub(crate) fn run(
     let file_calibrations = setup::file_calibrations(&file_params, &run_ends);
 
     trace.clock.stage(post_search_stage(&cli));
-    let Some((spectra, mut queues, refine_output)) = post_search(
+    let Some((spectra, mut queues, refine_output, spill)) = post_search(
         &PostSearch {
             t_phase,
             xl_snapped,
@@ -294,6 +307,7 @@ pub(crate) fn run(
         file_calibrations,
         spectra,
         queues,
+        spill,
         target_db,
         scratch_dir,
         original_spectrum_paths,
@@ -313,6 +327,39 @@ pub(crate) fn run(
         trace,
     })?;
     Ok(searched)
+}
+
+/// Whether the search holds its pass-1 PSM queues in a spill file: a pooled DIA search (more
+/// rows kept per spectrum than the PIN keeps after the re-rank) whose queues are read only to
+/// write the PIN, its statistics and its fact rows. That is the `fact_rows` condition of
+/// [`finish::write_pin_and_rescore`] (no site claims, no IPF scoring, no quantification
+/// collector, no parquet or TSV output), without the steps that change queues after the search
+/// (monoisotopic correction, the chemistry pass, the de novo decoder, a glyco or cross-link
+/// search).
+fn spills_pass1_pool(
+    cli: &Cli,
+    params: &search::SearchParams,
+    top_n: u32,
+    idx: &search::SearchIndex,
+    has_quant: bool,
+    mono_active: bool,
+    standalone: bool,
+) -> bool {
+    cli.dia
+        && params.top_n_psms_per_spectrum > top_n
+        && !standalone
+        && !mono_active
+        && !params.novo
+        && !has_quant
+        && cli.strategy.chemistry().is_none()
+        && cli.localize.is_none()
+        && cli.output_parquet.is_none()
+        && cli.output_tsv.is_none()
+        && !idx.iter_target_proteins().any(|p| {
+            p.annotation
+                .as_deref()
+                .is_some_and(|a| !a.site_claims.is_empty())
+        })
 }
 
 /// From `pin_tables`: whether refinement candidates were merged, the IPF scoring, the PIN's

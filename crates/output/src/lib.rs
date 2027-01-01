@@ -10,7 +10,7 @@ pub use tsv::{write_tsv, write_tsv_to};
 pub mod pin;
 pub use pin::{
     emitted_row_candidates, emitted_row_evidence, format_spec_id, spec_id_run, write_pin,
-    write_pin_to,
+    write_pin_header, write_pin_rows, write_pin_to,
 };
 
 pub mod statistics;
@@ -29,7 +29,9 @@ pub mod qpx;
 pub use qpx::{omitted_psm_rows, write_qpx};
 
 pub mod rt;
-pub use rt::{populate_rt_features, populate_rt_features_per_run};
+pub use rt::{
+    apply_rt_features, populate_rt_features, populate_rt_features_per_run, RtFit, RtTally,
+};
 
 pub mod provenance;
 pub use fdr::class::{apply_class_fdr, ClassCount, Cutoffs};

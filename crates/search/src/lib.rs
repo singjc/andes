@@ -20,6 +20,7 @@ pub mod params;
 pub mod precursor;
 pub mod psm;
 pub mod sites;
+pub mod spill;
 pub mod tdc;
 
 pub use candidates::enumerate_candidates;

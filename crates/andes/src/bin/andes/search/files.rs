@@ -13,7 +13,7 @@ use search::fragments::index::{
 use search::precursor::monoisotopic::{MonoCorrection, MonoParams};
 use search::engine::OpenSpectrumShortlists;
 use search::params::WindowSearch;
-use search::{PreparedSearch, SearchParams, TopNQueue};
+use search::{PreparedSearch, SearchParams};
 
 use super::calibrate::{
     calibrate_dia_rt, fragment_error_sample, recalibrate_dia_ms1, FragmentErrorMeasurer,
@@ -73,7 +73,7 @@ fn score_mass_ordered(
     mut pending: Vec<Spectrum>,
     span_da: f64,
     all_spectra: &mut Vec<Spectrum>,
-    all_queues: &mut Vec<TopNQueue>,
+    all_queues: &mut super::kept::KeptQueues,
     t_search_start: std::time::Instant,
     keep_peaks: bool,
     mut quant: Option<&mut QuantCollector>,
@@ -135,7 +135,7 @@ fn score_mass_ordered(
             }
             None => prepared.run_chunk(&chunk, offset),
         };
-        all_queues.extend(queues);
+        all_queues.keep(queues)?;
         for mut spec in chunk.into_iter() {
             if let Some(q) = quant.as_deref_mut() {
                 q.on_spectrum(&spec);
@@ -178,7 +178,7 @@ pub(super) struct FileInputs<'a> {
 /// What the search loop accumulates over the input files.
 pub(super) struct FileOutputs {
     pub(super) all_spectra: Vec<Spectrum>,
-    pub(super) all_queues: Vec<TopNQueue>,
+    pub(super) all_queues: super::kept::KeptQueues,
     pub(super) run_ends: Vec<usize>,
     pub(super) dia_ms1: Vec<Vec<model::scan::Ms1Scan>>,
     /// Each DIA run's scan 1/K0 tables (empty without ion mobility).
@@ -199,7 +199,7 @@ impl FileOutputs {
     pub(super) fn new(n_files: usize, mono_dump: Option<MonoDump>) -> Self {
         FileOutputs {
             all_spectra: Vec::new(),
-            all_queues: Vec::new(),
+            all_queues: super::kept::KeptQueues::in_memory(),
             run_ends: Vec::with_capacity(n_files),
             dia_ms1: Vec::new(),
             dia_scan_k0: Vec::new(),
@@ -648,7 +648,7 @@ fn search_open(
     measurer: &mut FragmentErrorMeasurer,
     quant: &mut Option<QuantCollector>,
     all_spectra: &mut Vec<Spectrum>,
-    all_queues: &mut Vec<TopNQueue>,
+    all_queues: &mut super::kept::KeptQueues,
     keep_peaks: bool,
     standalone: bool,
     t_search_start: std::time::Instant,
@@ -695,7 +695,7 @@ fn search_open(
         let offset = all_spectra.len();
         let queues =
             prepared.run_chunk_open(&chunk, offset, &chunk_shortlists, prepared.params);
-        all_queues.extend(queues);
+        all_queues.keep(queues)?;
         for mut spec in chunk.into_iter() {
             if let Some(q) = quant.as_mut() {
                 q.on_spectrum(&spec);
@@ -849,10 +849,10 @@ fn search_linked<'a>(
                 &chunk_link,
                 offset,
             );
-            all_queues.extend(queues);
+            all_queues.keep(queues)?;
         } else if !standalone {
             let queues = prepared.run_chunk(&chunk_spectra, offset);
-            all_queues.extend(queues);
+            all_queues.keep(queues)?;
         }
         file_offset += chunk_spectra.len();
         ms1_linked += chunk_link.ms1_peaks.len();
@@ -917,7 +917,7 @@ fn search_linked<'a>(
             &link,
             base,
         );
-        all_queues.extend(queues);
+        all_queues.keep(queues)?;
         for mut spec in scored.into_iter() {
             if let Some(q) = quant.as_mut() {
                 q.on_spectrum(&spec);
@@ -1218,7 +1218,7 @@ fn search_enumerated<'a>(
             measurer.measure(prepared, chunk.iter(), None, None)?;
             let offset = all_spectra.len();
             let queues = prepared.run_chunk(&chunk, offset);
-            all_queues.extend(queues);
+            all_queues.keep(queues)?;
         }
         for mut spec in chunk.into_iter() {
             if let Some(q) = quant.as_mut() {

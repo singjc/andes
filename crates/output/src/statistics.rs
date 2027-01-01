@@ -138,6 +138,23 @@ impl RunStatistics {
         self.render_with(None)
     }
 
+    /// Adds the counts of `other`, computed with the same settings over other spectra, so the
+    /// statistics of a run computed a chunk at a time equal those computed over the whole run.
+    pub fn absorb(&mut self, other: Self) {
+        self.spectra_with_match += other.spectra_with_match;
+        self.target_psms += other.target_psms;
+        self.decoy_psms += other.decoy_psms;
+        self.unmodified_target_psms += other.unmodified_target_psms;
+        let mut ptm: BTreeMap<String, usize> =
+            std::mem::take(&mut self.ptm_counts).into_iter().collect();
+        for (name, n) in other.ptm_counts {
+            *ptm.entry(name).or_insert(0) += n;
+        }
+        let mut ptm_counts: Vec<(String, usize)> = ptm.into_iter().collect();
+        ptm_counts.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        self.ptm_counts = ptm_counts;
+    }
+
     pub fn render_with(&self, summary: Option<&IdentificationSummary>) -> String {
         let label_w = self
             .ptm_counts

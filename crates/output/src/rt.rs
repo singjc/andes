@@ -30,52 +30,107 @@ pub fn populate_rt_features(
     queues: &mut [TopNQueue],
     candidates: &[Candidate],
 ) {
-    let model = RtIndexModel::seed();
+    let mut tally = RtTally::default();
+    tally.add(spectra, queues, candidates);
+    if let Some(fit) = tally.fit() {
+        apply_rt_features(spectra, queues, candidates, &fit);
+    }
+}
 
-    let anchors: Vec<(f64, f64)> = queues
-        .par_iter()
-        .enumerate()
-        .filter_map(|(spec_idx, queue)| {
-            if queue.is_empty() {
-                return None;
-            }
-            let obs_rt_min = spectra[spec_idx].rt_seconds? / SECONDS_PER_MINUTE;
-            let sorted = queue.clone().into_rank_sorted_vec();
-            for (rank, psm) in iter_ranked_by_rank_score(&sorted) {
-                if rank != 1 {
-                    break;
-                }
-                let cand = &candidates[psm.primary_candidate_idx() as usize];
-                if cand.is_decoy {
-                    continue;
-                }
-                return Some((model.predict_peptide(&cand.peptide), obs_rt_min));
-            }
-            None
-        })
-        .collect();
+/// What the RT features of one run need from all of its spectra: the calibration anchors (the
+/// rank-1 target PSM of each spectrum, in spectrum order) and the span of the observed RTs.
+/// [`RtTally::add`] takes the spectra a slice at a time, so a run read in chunks gives the tally
+/// of the whole run.
+#[derive(Debug, Clone)]
+pub struct RtTally {
+    anchors: Vec<(f64, f64)>,
+    min_rt: f64,
+    max_rt: f64,
+}
 
-    let (slope, intercept) = match calibrate(&anchors) {
-        Some(si) => si,
-        None => return,
-    };
-
-    let mut min_rt = f64::INFINITY;
-    let mut max_rt = f64::NEG_INFINITY;
-    for (spec_idx, queue) in queues.iter().enumerate() {
-        if queue.is_empty() {
-            continue;
+impl Default for RtTally {
+    fn default() -> Self {
+        Self {
+            anchors: Vec::new(),
+            min_rt: f64::INFINITY,
+            max_rt: f64::NEG_INFINITY,
         }
-        if let Some(s) = spectra[spec_idx].rt_seconds {
-            if s.is_finite() {
-                let m = s / SECONDS_PER_MINUTE;
-                min_rt = min_rt.min(m);
-                max_rt = max_rt.max(m);
+    }
+}
+
+/// The calibration of one run's RT features.
+#[derive(Debug, Clone, Copy)]
+pub struct RtFit {
+    slope: f64,
+    intercept: f64,
+    span: f64,
+}
+
+impl RtTally {
+    /// Adds the next spectra of the run (`queues[i]` holds the PSMs of `spectra[i]`).
+    pub fn add(&mut self, spectra: &[Spectrum], queues: &[TopNQueue], candidates: &[Candidate]) {
+        let model = RtIndexModel::seed();
+        self.anchors.par_extend(
+            queues
+                .par_iter()
+                .enumerate()
+                .filter_map(|(spec_idx, queue)| {
+                    if queue.is_empty() {
+                        return None;
+                    }
+                    let obs_rt_min = spectra[spec_idx].rt_seconds? / SECONDS_PER_MINUTE;
+                    let sorted = queue.clone().into_rank_sorted_vec();
+                    for (rank, psm) in iter_ranked_by_rank_score(&sorted) {
+                        if rank != 1 {
+                            break;
+                        }
+                        let cand = &candidates[psm.primary_candidate_idx() as usize];
+                        if cand.is_decoy {
+                            continue;
+                        }
+                        return Some((model.predict_peptide(&cand.peptide), obs_rt_min));
+                    }
+                    None
+                }),
+        );
+        for (spec_idx, queue) in queues.iter().enumerate() {
+            if queue.is_empty() {
+                continue;
+            }
+            if let Some(s) = spectra[spec_idx].rt_seconds {
+                if s.is_finite() {
+                    let m = s / SECONDS_PER_MINUTE;
+                    self.min_rt = self.min_rt.min(m);
+                    self.max_rt = self.max_rt.max(m);
+                }
             }
         }
     }
-    let span = max_rt - min_rt;
 
+    /// The run's calibration, or none when its anchors do not give one.
+    pub fn fit(&self) -> Option<RtFit> {
+        let (slope, intercept) = calibrate(&self.anchors)?;
+        Some(RtFit {
+            slope,
+            intercept,
+            span: self.max_rt - self.min_rt,
+        })
+    }
+}
+
+/// Sets the RT features of the PSMs in `queues` (of `spectra`, index for index) from `fit`.
+pub fn apply_rt_features(
+    spectra: &[Spectrum],
+    queues: &mut [TopNQueue],
+    candidates: &[Candidate],
+    fit: &RtFit,
+) {
+    let model = RtIndexModel::seed();
+    let RtFit {
+        slope,
+        intercept,
+        span,
+    } = *fit;
     queues
         .par_iter_mut()
         .enumerate()

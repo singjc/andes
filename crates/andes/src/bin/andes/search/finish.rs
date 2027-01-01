@@ -669,6 +669,9 @@ pub(super) struct PinAndRescore<'a> {
     pub(super) file_calibrations: Vec<search::FileCalibration>,
     pub(super) spectra: Vec<Spectrum>,
     pub(super) queues: Vec<TopNQueue>,
+    /// The pass-1 spill that holds the PSMs when `queues` are placeholders
+    /// ([`super::kept::KeptQueues::spilling`]).
+    pub(super) spill: Option<super::kept::Spill>,
     pub(super) target_db: model::protein::ProteinDb,
     pub(super) scratch_dir: PathBuf,
     pub(super) original_spectrum_paths: Vec<PathBuf>,
@@ -708,6 +711,7 @@ pub(super) fn write_pin_and_rescore(
         file_calibrations,
         mut spectra,
         mut queues,
+        spill,
         target_db,
         scratch_dir,
         original_spectrum_paths,
@@ -727,57 +731,99 @@ pub(super) fn write_pin_and_rescore(
         mut trace,
     } = state;
     trace.clock.stage("PIN");
-    output::populate_rt_features_per_run(&spectra, &mut queues, &pin_candidates, &run_ends);
-
-    if params.novo {
-        let model = super::novo::load(&cli).map_err(std::io::Error::other)?;
-        super::novo::populate_per_run(&model, &spectra, &mut queues, &pin_candidates, &run_ends)
-            .map_err(std::io::Error::other)?;
-    }
-
-    output::populate_provenance_features(&mut queues, &pin_candidates, &pin_index);
-
-    output::write_pin(
-        &output_pin_path,
-        &spectra,
-        &queues,
-        &pin_candidates,
-        &params,
-        &pin_index,
-    )?;
-    let mut true_charges = collect_true_charges(&cli, &spectra, &queues, &pin_candidates);
-    log::info!(
-        target: "output",
-        "Wrote PIN: {} in {:.2} s",
-        output_pin_path.display(),
-        t_phase.elapsed().as_secs_f64()
-    );
-    crate::memory::mark_stage("PIN written");
-    let run_stats = output::RunStatistics::compute(
-        &queues,
-        &pin_candidates,
-        &params,
-        &scorer.feature_match_tolerance(),
-        &scorer.pin_match_tolerance(),
-        &scorer.node_score_window(),
-        top_n,
-    );
     let has_site_claims = pin_index.iter_target_proteins().any(|p| {
         p.annotation
             .as_deref()
             .is_some_and(|a| !a.site_claims.is_empty())
     });
-    let fact_rows = (cli.dia
-        && !has_site_claims
-        && ipf_scoring.is_none()
-        && quant.is_none()
-        && cli.output_parquet.is_none()
-        && cli.output_tsv.is_none())
-    .then(|| output::fact_rows(&spectra, &queues, &pin_candidates));
-    if fact_rows.is_some() {
-        std::mem::take(&mut queues).into_par_iter().for_each(drop);
-        crate::memory::release_free_memory();
-    }
+    let stats_tolerances = (
+        scorer.feature_match_tolerance(),
+        scorer.pin_match_tolerance(),
+        scorer.node_score_window(),
+    );
+    let (mut true_charges, run_stats, fact_rows) = match spill {
+        Some(spill) => {
+            let out = write_spilled_pin(
+                SpilledPin {
+                    cli: &cli,
+                    spectra: &spectra,
+                    candidates: &pin_candidates,
+                    params: &params,
+                    index: &pin_index,
+                    run_ends: &run_ends,
+                    path: &output_pin_path,
+                    tolerances: &stats_tolerances,
+                    top_n,
+                },
+                spill,
+            )?;
+            log::info!(
+                target: "output",
+                "Wrote PIN: {} in {:.2} s",
+                output_pin_path.display(),
+                t_phase.elapsed().as_secs_f64()
+            );
+            crate::memory::mark_stage("PIN written");
+            std::mem::take(&mut queues).into_par_iter().for_each(drop);
+            crate::memory::release_free_memory();
+            (out.0, out.1, Some(out.2))
+        }
+        None => {
+            output::populate_rt_features_per_run(&spectra, &mut queues, &pin_candidates, &run_ends);
+
+            if params.novo {
+                let model = super::novo::load(&cli).map_err(std::io::Error::other)?;
+                super::novo::populate_per_run(
+                    &model,
+                    &spectra,
+                    &mut queues,
+                    &pin_candidates,
+                    &run_ends,
+                )
+                .map_err(std::io::Error::other)?;
+            }
+
+            output::populate_provenance_features(&mut queues, &pin_candidates, &pin_index);
+
+            output::write_pin(
+                &output_pin_path,
+                &spectra,
+                &queues,
+                &pin_candidates,
+                &params,
+                &pin_index,
+            )?;
+            let true_charges = collect_true_charges(&cli, &spectra, &queues, &pin_candidates);
+            log::info!(
+                target: "output",
+                "Wrote PIN: {} in {:.2} s",
+                output_pin_path.display(),
+                t_phase.elapsed().as_secs_f64()
+            );
+            crate::memory::mark_stage("PIN written");
+            let run_stats = output::RunStatistics::compute(
+                &queues,
+                &pin_candidates,
+                &params,
+                &stats_tolerances.0,
+                &stats_tolerances.1,
+                &stats_tolerances.2,
+                top_n,
+            );
+            let fact_rows = (cli.dia
+                && !has_site_claims
+                && ipf_scoring.is_none()
+                && quant.is_none()
+                && cli.output_parquet.is_none()
+                && cli.output_tsv.is_none())
+            .then(|| output::fact_rows(&spectra, &queues, &pin_candidates));
+            if fact_rows.is_some() {
+                std::mem::take(&mut queues).into_par_iter().for_each(drop);
+                crate::memory::release_free_memory();
+            }
+            (true_charges, run_stats, fact_rows)
+        }
+    };
     log::info!(
         target: "total",
         "done in {:.2} s",
@@ -971,6 +1017,140 @@ fn predictor_passes(
     Ok(Some(pass2))
 }
 
+/// What [`write_spilled_pin`] reads besides the spill.
+struct SpilledPin<'a> {
+    cli: &'a Cli,
+    spectra: &'a [Spectrum],
+    candidates: &'a [search::candidates::Candidate],
+    params: &'a search::SearchParams,
+    index: &'a search::SearchIndex,
+    run_ends: &'a [usize],
+    path: &'a Path,
+    /// The matching, PIN-feature and node-score tolerances of the run statistics.
+    tolerances: &'a (
+        model::tolerance::Tolerance,
+        model::tolerance::Tolerance,
+        model::tolerance::Tolerance,
+    ),
+    top_n: u32,
+}
+
+/// The runs of `run_ends` as spectrum ranges over `n` spectra, as
+/// [`output::populate_rt_features_per_run`] splits them (spectra after the last end form one more
+/// run).
+fn run_spans(run_ends: &[usize], n: usize) -> Vec<(usize, usize)> {
+    let mut spans = Vec::with_capacity(run_ends.len() + 1);
+    let mut start = 0;
+    for &end in run_ends {
+        let end = end.min(n).max(start);
+        spans.push((start, end));
+        start = end;
+    }
+    if start < n {
+        spans.push((start, n));
+    }
+    spans
+}
+
+/// Writes the PIN of a search whose PSM queues are in `spill`, reading it twice: once for each
+/// run's RT calibration and which spectra emit rows, then a chunk at a time to set the RT and
+/// provenance features and write the rows. Returns what the in-memory path computes over all
+/// queues: the true charges, the run statistics and the fact rows. The PIN is the file
+/// [`output::write_pin`] writes from the same queues in memory.
+fn write_spilled_pin(
+    s: SpilledPin<'_>,
+    mut spill: super::kept::Spill,
+) -> Result<(HashMap<String, u8>, output::RunStatistics, output::FactRows), std::io::Error> {
+    let n = s.spectra.len();
+    if spill.queues.len() != n {
+        return Err(std::io::Error::other(format!(
+            "pass-1 spill holds {} spectra, the search {n}",
+            spill.queues.len()
+        )));
+    }
+    let spans = run_spans(s.run_ends, n);
+    let overlaps = |first: usize, len: usize| {
+        spans.iter().enumerate().filter_map(move |(r, &(a, b))| {
+            let (lo, hi) = (a.max(first), b.min(first + len));
+            (lo < hi).then_some((r, lo, hi))
+        })
+    };
+    let mut tallies = vec![output::RtTally::default(); spans.len()];
+    let mut emitting = vec![false; n];
+    spill
+        .queues
+        .for_each_chunk(|first, queues| -> std::io::Result<()> {
+            for (r, lo, hi) in overlaps(first, queues.len()) {
+                tallies[r].add(
+                    &s.spectra[lo..hi],
+                    &queues[lo - first..hi - first],
+                    s.candidates,
+                );
+            }
+            for (i, q) in queues.iter().enumerate() {
+                emitting[first + i] = !q.is_empty();
+            }
+            Ok(())
+        })?;
+    let fits: Vec<Option<output::RtFit>> = tallies.iter().map(output::RtTally::fit).collect();
+    drop(tallies);
+    let (match_tol, pin_tol, node_tol) = s.tolerances;
+    let mut stats = output::RunStatistics::compute(
+        &[],
+        s.candidates,
+        s.params,
+        match_tol,
+        pin_tol,
+        node_tol,
+        s.top_n,
+    );
+    let mut true_charges = HashMap::new();
+    let mut fact_rows: output::FactRows = Vec::with_capacity(n);
+    output::write_atomic(s.path, |tmp| {
+        let mut w = std::io::BufWriter::new(std::fs::File::create(tmp)?);
+        output::write_pin_header(&mut w, s.spectra, &emitting, s.params)?;
+        spill
+            .queues
+            .for_each_chunk(|first, mut queues| -> std::io::Result<()> {
+                for (r, lo, hi) in overlaps(first, queues.len()) {
+                    if let Some(fit) = &fits[r] {
+                        output::apply_rt_features(
+                            &s.spectra[lo..hi],
+                            &mut queues[lo - first..hi - first],
+                            s.candidates,
+                            fit,
+                        );
+                    }
+                }
+                output::populate_provenance_features(&mut queues, s.candidates, s.index);
+                output::write_pin_rows(
+                    &mut w,
+                    s.spectra,
+                    first,
+                    &queues,
+                    s.candidates,
+                    s.params,
+                    s.index,
+                )?;
+                let chunk = &s.spectra[first..first + queues.len()];
+                true_charges.extend(collect_true_charges(s.cli, chunk, &queues, s.candidates));
+                stats.absorb(output::RunStatistics::compute(
+                    &queues,
+                    s.candidates,
+                    s.params,
+                    match_tol,
+                    pin_tol,
+                    node_tol,
+                    s.top_n,
+                ));
+                fact_rows.extend(output::fact_rows(chunk, &queues, s.candidates));
+                Ok(())
+            })?;
+        std::io::Write::flush(&mut w)
+    })?;
+    Ok((true_charges, stats, fact_rows))
+}
+
 fn collect_true_charges(
     cli: &Cli,
     spectra: &[Spectrum],
@@ -991,11 +1171,13 @@ fn collect_true_charges(
         .collect()
 }
 
-/// The spectra, their PSM queues and the chemistry output, as the search leaves them.
+/// The spectra, their PSM queues, the chemistry output and the pass-1 spill (when the queues are
+/// in one), as the search leaves them.
 pub(super) type Searched = (
     Vec<Spectrum>,
     Vec<TopNQueue>,
     Option<search::chemistry::RefinementOutput>,
+    Option<super::kept::Spill>,
 );
 
 /// What the steps after the search read.
@@ -1029,7 +1211,7 @@ pub(super) struct PostSearch<'a> {
 /// What the steps after the search consume.
 pub(super) struct PostSearchOwned {
     pub(super) all_spectra: Vec<Spectrum>,
-    pub(super) all_queues: Vec<TopNQueue>,
+    pub(super) all_queues: super::kept::KeptQueues,
     pub(super) mono_table: Vec<Option<MonoCorrection>>,
     pub(super) mono_dump: Option<MonoDump>,
     pub(super) mono_stats: MonoStats,
@@ -1126,7 +1308,7 @@ pub(super) fn post_search(
     }
 
     let spectra = all_spectra;
-    let queues = all_queues;
+    let (queues, spill) = all_queues.into_parts();
 
     if standalone {
         log::info!(
@@ -1137,7 +1319,10 @@ pub(super) fn post_search(
             search_elapsed.as_secs_f64()
         );
     } else {
-        let non_empty = queues.iter().filter(|q| !q.is_empty()).count();
+        let non_empty = match &spill {
+            Some(s) => s.non_empty,
+            None => queues.iter().filter(|q| !q.is_empty()).count(),
+        };
         log::info!(
             "Search complete: {non_empty} / {} spectra have PSMs (search wall: {:.2}s)",
             spectra.len(),
@@ -1254,5 +1439,5 @@ pub(super) fn post_search(
         None
     };
 
-    Ok(Some((spectra, queues, refine_output)))
+    Ok(Some((spectra, queues, refine_output, spill)))
 }

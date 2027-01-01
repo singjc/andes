@@ -251,6 +251,25 @@ impl TopNQueue {
         self.heap.push(Reverse(m));
     }
 
+    /// A queue of `capacity` with no PSMs and no reserved storage, for a spectrum whose PSMs are
+    /// held elsewhere (in a [`crate::spill::QueueSpill`]).
+    pub fn unallocated(capacity: u32) -> Self {
+        Self {
+            capacity,
+            heap: BinaryHeap::new(),
+        }
+    }
+
+    /// A queue of `capacity` holding `psms`, which must be in the heap-array order
+    /// [`Self::iter_psms`] gave; rebuilding a heap from an array that is already one moves nothing,
+    /// so the queue iterates as the one the PSMs came from.
+    pub fn from_heap_order(capacity: u32, psms: Vec<PsmMatch>) -> Self {
+        Self {
+            capacity,
+            heap: BinaryHeap::from(psms.into_iter().map(Reverse).collect::<Vec<_>>()),
+        }
+    }
+
     pub fn len(&self) -> usize {
         self.heap.len()
     }

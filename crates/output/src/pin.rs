@@ -337,7 +337,36 @@ pub fn write_pin_to<W: Write>(
         max_charge,
         params,
     )?;
+    write_pin_rows(writer, spectra, 0, queues, candidates, params, search_index)
+}
 
+/// Writes the PIN header, after checking that no two spectra that emit rows
+/// (`emitting[i]` for `spectra[i]`) share a SpecId base. With [`write_pin_rows`] over the
+/// spectra in order, this writes the file [`write_pin_to`] writes.
+pub fn write_pin_header<W: Write>(
+    writer: &mut W,
+    spectra: &[Spectrum],
+    emitting: &[bool],
+    params: &SearchParams,
+) -> io::Result<()> {
+    let (min_charge, max_charge) = pin_charge_columns(params);
+    let emitting: Vec<usize> = (0..emitting.len()).filter(|&i| emitting[i]).collect();
+    check_unique_emitting_bases(spectra, &emitting)?;
+    write_header(writer, min_charge, max_charge, params)
+}
+
+/// Writes the PIN rows of the spectra `spectra[first..first + queues.len()]`, whose PSMs are
+/// `queues` (index for index).
+pub fn write_pin_rows<W: Write>(
+    writer: &mut W,
+    spectra: &[Spectrum],
+    first: usize,
+    queues: &[TopNQueue],
+    candidates: &[Candidate],
+    params: &SearchParams,
+    search_index: &SearchIndex,
+) -> io::Result<()> {
+    let (min_charge, max_charge) = pin_charge_columns(params);
     let emitting: Vec<usize> = (0..queues.len())
         .filter(|&i| !queues[i].is_empty())
         .collect();
@@ -348,7 +377,7 @@ pub fn write_pin_to<W: Write>(
                 let mut buf = Vec::with_capacity(4096);
                 write_spectrum_rows(
                     &mut buf,
-                    &spectra[spec_idx],
+                    &spectra[first + spec_idx],
                     &queues[spec_idx],
                     candidates,
                     min_charge,
@@ -388,11 +417,17 @@ fn spec_base(spec: &Spectrum) -> String {
 /// Fails when two emitting spectra share a SpecId base, naming the base of the first spectrum (in
 /// spectrum order) whose base an earlier spectrum already has.
 fn check_unique_spec_bases(spectra: &[Spectrum], queues: &[TopNQueue]) -> io::Result<()> {
-    let mut bases: Vec<(String, usize)> = queues
+    let emitting: Vec<usize> = (0..queues.len())
+        .filter(|&i| !queues[i].is_empty())
+        .collect();
+    check_unique_emitting_bases(spectra, &emitting)
+}
+
+/// [`check_unique_spec_bases`] over the spectra `emitting` (indices, ascending).
+fn check_unique_emitting_bases(spectra: &[Spectrum], emitting: &[usize]) -> io::Result<()> {
+    let mut bases: Vec<(String, usize)> = emitting
         .par_iter()
-        .enumerate()
-        .filter(|(_, q)| !q.is_empty())
-        .map(|(spec_idx, _)| (spec_base(&spectra[spec_idx]), spec_idx))
+        .map(|&spec_idx| (spec_base(&spectra[spec_idx]), spec_idx))
         .collect();
     bases.par_sort_unstable();
     let first_repeat = bases
