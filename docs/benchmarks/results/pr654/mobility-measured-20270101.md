@@ -158,3 +158,18 @@ the rank order alone is probably not the cause. **Next measurement:** instrument
 of these precursors at DIA-NN's RT and 1/K0. Record whether each one passes the MS1 gate, how many
 fragments it matches, and its rank against the cut. That tells which of the three stages drops them
 before anything is changed.
+
+## Holdout baselines against DIA-NN (graders 63886335, 63886336)
+
+Same `pkb` binary as the tuned sets, graded the same way. This is a measurement, not a decision: it
+only places the 20-slice count on data it was not chosen on.
+
+| set | DIA-NN N (measured FDP) | andes 1 slice | andes 20 slices | wall DIA-NN / andes 20 | peak RSS DIA-NN / andes 20 |
+|---|---|---|---|---|---|
+| D9, alpha 0.005 | 43,850 (0.0016) | 45.4 % | **98.0 %** | 15 / 63 min | 26 / 57 GB |
+| D9, alpha 0.01 | 47,737 (0.0026) | 45.4 % | **98.2 %** | | |
+| D6h, alpha 0.005 | 17,665 (0.0007) | no match | no match | 19 / 75 min | 26 / 76 GB |
+
+On D6h DIA-NN's measured FDP (0.0007 and 0.0012) lies below every FDP andes measured, so no matched
+figure exists and none is extrapolated. At each tool's own alpha 0.01, andes 20 slices reports
+22,651 at FDP 0.0103 and DIA-NN 19,743 at 0.0012. Those two numbers are not comparable.
