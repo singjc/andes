@@ -403,3 +403,20 @@ on D6, D9 and D6h first, then D1 and CI-diapasef.
 What would refute it: a gain below +1 % on D6 at ms0. That would mean the pool's re-rank, where
 the missed precursors rank about 30th, takes back what the vote cut lets in. Or it would mean
 that short forms with few ions, all matched by chance, flood the cut.
+
+**Precedent, found after the predictions above were written.** This is not the first change to
+the vote key. The length-fair vote (`exp/dia-fair-vote-default`, `fairvote-pr-draft.md`, README
+line 12) ranked by matched share, votes over possible ions. It gave +1.4 to +4.2 % on the timsTOF
+sets and PXD002952, but -0.2 % on CI-exploris and +43 % wall on PXD002952, so it did not ship. Two
+consequences:
+
+- The predicted +3 to +10 % on D6 is above what the nearest earlier change gave (+2.8 % on D6 at 8
+  slices). The prediction stays as written. The gap between them is what the density term has to
+  earn.
+- The change applies to every `--dia` run, so the shipping test must include CI-exploris,
+  CI-astral, SCIEX and PXD002952, not only the diaPASEF sets. The wall time must be checked on
+  PXD002952, where the fair vote cost +43 %.
+
+The two keys differ here: matched share ignores how dense the spectrum is, so 4 of 6 ions in a
+crowded spectrum scores as well as 4 of 6 in a sparse one. The Poisson evidence of 4 of 6 is
+close to 0 when chance alone gives each ion a vote about half the time.
