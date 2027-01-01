@@ -169,11 +169,14 @@ B=$XR/bin/$LABEL/andes
 R=${R96_ROOT:-/nfs/research/juan/singj/pr654/r96}
 O=$R/$TOOL/$DS
 SC=${TMPDIR:-/tmp}/b96m-$SLURM_JOB_ID; mkdir -p $SC
+# LOCALTMP=1 puts andes' scratch files (--temp-dir) on the node's local disk instead of next to the
+# PIN on NFS: the pass-1 pool spill of a large run is about 190 GB (D1), written once, read twice.
+if [ "${LOCALTMP:-0}" = 1 ]; then TMPF=(--temp-dir $SC/t); else TMPF=(); fi
 test ! -e $O || { echo "exists $O"; exit 1; }
 mkdir -p $O
 CPU=$(lscpu | awk -F: '/Model name/{gsub(/^ +/,"",$2); print $2; exit}')
-printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\nslice_width_tth=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\npred_mobility_margin_milli=%s\nrt_penalty_weight_milli=%s\nseed=%s\n' \
-  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $XTTH $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $GMIL $WMIL $SEEDN > $O/metadata.txt
+printf 'tool=%s\ndataset=%s\njob=%s\nnode=%s\ncpu=%s\ncpus=%s\nmem=%s\nthreads=%s\nruns=%s\nfasta=%s\nlabel=%s\ncommit=%s\nslices=%s\nslice_width_tth=%s\npredict=%s\nfragment_mobility=%s\nms1_gate_ppm=%s\ntop_n=%s\nindex_top_k=%s\nvote_ratio_pct=%s\nframe_merge=%s\nkeep_per_peptide=%s\npred_mobility_margin_milli=%s\nrt_penalty_weight_milli=%s\nseed=%s\nlocal_temp=%s\n' \
+  $TOOL $DS $SLURM_JOB_ID "$(hostname)" "$CPU" ${SLURM_CPUS_PER_TASK:-} ${SLURM_MEM_PER_NODE:-} $T ${#IN[@]} $FA $LABEL $COMMIT $SLICES $XTTH $PREDICT ${#FIM[@]} $MS1P $TOPN $TOPK $RPCT $MERGE $PKEEP $GMIL $WMIL $SEEDN ${LOCALTMP:-0} > $O/metadata.txt
 printf '%s\n' "${IN[@]}" > $O/inputs.txt
 echo "tool $TOOL dataset $DS slices $SLICES predict $PREDICT fragment_mobility ${#FIM[@]} ms1_gate $MS1P runs ${#IN[@]} node $(hostname) cpu $CPU"
 sha256sum $B $FA > $O/hashes.txt
@@ -187,7 +190,7 @@ EOF
 for f in "${IN[@]}"; do
   r=$(basename "$f"); r=${r%.raw}; r=${r%.d}; r=${r%.wiff}; r=${r%.mzML}
   printf '%q ' $B --spectrum "$f" --database $FA "${SPACE[@]}" --dia ${SLICEF[@]+"${SLICEF[@]}"} \
-    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${VLN[@]+"${VLN[@]}"} ${SWID[@]+"${SWID[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} ${RTW[@]+"${RTW[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
+    ${FIM[@]+"${FIM[@]}"} ${GATE[@]+"${GATE[@]}"} ${TOP[@]+"${TOP[@]}"} ${IDXK[@]+"${IDXK[@]}"} ${RATIO[@]+"${RATIO[@]}"} ${FMERGE[@]+"${FMERGE[@]}"} ${KEEPP[@]+"${KEEPP[@]}"} ${VLN[@]+"${VLN[@]}"} ${SWID[@]+"${SWID[@]}"} ${PREDIM[@]+"${PREDIM[@]}"} ${RTW[@]+"${RTW[@]}"} ${TMPF[@]+"${TMPF[@]}"} --decoy-seed $SEEDN --predict $PREDICT --rescore --threads $T --quant-dir $O/q --output-pin $O/$r.pin >> $SC/andes_job.sh
   echo "> $O/$r.search.log 2>&1" >> $SC/andes_job.sh
 done
 for f in "${IN[@]}"; do
