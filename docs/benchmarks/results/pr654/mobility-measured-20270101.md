@@ -252,5 +252,5 @@ middle of one run. That gives about 8.7 million slice spectra a run, against 3.0
 
 The prediction held at its low end: +5 to +12 % predicted, +5.1 to +5.7 % measured. The cost
 prediction (wall +40 to +80 %, peak RSS 250 to 380 GB) also held. The memory is the problem the
-prediction named: 317 GB of a 400 GB node. CI-diapasef, which needed 156 GB at 20 slices on one
-fewer run's worth of data per run, is the next test of whether the rule fits on the node at all.
+prediction named: 317 GB of a 400 GB node. CI-diapasef, which has six runs of the same instrument
+and method and needed 156 GB at 20 slices, is the next test of whether the rule fits on the node.
