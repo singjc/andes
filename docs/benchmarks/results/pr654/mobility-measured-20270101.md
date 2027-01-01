@@ -420,3 +420,30 @@ consequences:
 The two keys differ here: matched share ignores how dense the spectrum is, so 4 of 6 ions in a
 crowded spectrum scores as well as 4 of 6 in a sparse one. The Poisson evidence of 4 of 6 is
 close to 0 when chance alone gives each ion a vote about half the time.
+
+## Vote evidence: first results (binary `vs`, sha256 `372d720e`, commit `9b7086cb`)
+
+Arms 64028492 to 64028511, graded by `harvest-vs.sh`; JSONs in `r96/eval-vs/`, reader
+`scripts/vsread.py`. Each cell is `vs` at the `msd` arm's own measured FDP, against `msd`.
+
+| set | 0 slices (ms0), alpha 0.005 / 0.01 | 1 slice, alpha 0.005 | cost (wall, RSS) |
+|---|---|---|---|
+| D6 | **-3.8 % / -2.4 %** | **-3.7 %** | -1 to +7 %, -1 % |
+| D9 | -2.7 % / -1.4 % | +4.2 % (+4.6 % at 0.001) | -5 to 0 %, +2 to +9 % |
+| D6h | +1.3 % / (no match) | +1.7 % | +4 to +8 %, +4 to +5 % |
+| D8a | not run: its input `evshare-20261126/...A1_1_7546.d` no longer exists | | |
+
+**The prediction is refuted.** It said +3 to +10 % on D6 at ms0, and D6 is -3.8 %. The reasoning
+error is in the chance model, not in the trace. The trace showed that raw votes saturate. It did
+not show that a uniform peak density over the whole span is the right chance rate. Peaks are far
+denser at low m/z, where a short peptide's ions lie. So a uniform rate underestimates a short
+form's chance votes and overstates its evidence. That is the opposite bias, not no bias. This is a
+hypothesis until the pool check below measures it.
+
+Before acting on the losses, as the benchmark rules require:
+
+- seed-7 replicates of both arms on D6 and D9 at ms0, and of `vs` on D6h (`msd-ms0-q0-s7` exists);
+- a pool check: the D6 15 ng run at 1 slice with both binaries, the PIN hard-linked before the
+  re-rank, comparing the 100-row pools by peptide length and decoy share.
+
+The change does not ship in this form: it loses on D6 at both slice settings.
