@@ -1109,7 +1109,11 @@ impl<'a> PreparedSearch<'a> {
             );
             let relabel =
                 |v: &mut [Candidate]| relabel_collision_decoys_with(v, &self.target_bare_seqs);
-            fi.materialise(&sel, self.idx, params, &relabel)
+            let cands = fi.materialise(&sel, self.idx, params, &relabel);
+            if params.dia {
+                super::trace::trace_spectrum(spec, dia_windows, &gate, &cands);
+            }
+            cands
         } else {
             let key = mmap_window_key(spec, params);
             self.expand_mmap_window_candidates(params, &key, record_cache.as_ref())

@@ -13,6 +13,7 @@ mod queries;
 mod run;
 mod setup;
 mod shortlist;
+mod trace;
 mod slices;
 mod stream;
 
