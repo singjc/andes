@@ -709,3 +709,31 @@ and `vs-ms0-q0`; `vsmz-ms1-q0` on PXD002952, against `msd-ms1-q0` and `vs-ms1-q0
 | wall within +5 % of vs | one sort and one binary search per spectrum |
 
 If vsmz does not beat vs on diaPASEF, the uniform-rate explanation is refuted too.
+
+## Exact pool spill: predictions for the cluster pair (written 00:00 UTC 2 Jan, before any cluster run)
+
+Branch `exp/dia-pool-spill` (off the ship commit `5d2cf6ca`). The search writes each finished chunk
+of pass-1 PSM queues to one scratch file and keeps an empty queue. The PIN stage reads the file twice:
+first the per-run RT tallies and which spectra emit rows, then per chunk the RT fit, provenance
+features, PIN rows, true charges, run statistics and fact rows. It engages only on the `fact_rows`
+path (DIA, pooled, no quant collector, chemistry, `--localize`, parquet, TSV or site claims). A DIA
+run whose only quant flag is `--quant-dir` has no quant collector (`QuantSettings::from_cli`), so the
+bench configuration takes this path.
+
+The first local test showed a gap in the design: site evidence (the diagnostic-ion and neutral-loss
+marks of variable mods such as Oxidation) is set on every PSM, not only with site claims, so a
+codec that refused it failed on the first chunk. The spill now stores it, with each mark's
+modification written as an index into a table of the records seen.
+
+Arms: `shiplt-msx-q0` (slot `ship`) and `spill-msx-q0` (slot `spill`), both `LOCALTMP=1` (scratch on
+the node's local disk, so the about 190 GB D1 spill file does not go to NFS), on D6 and D1.
+
+| prediction | basis |
+|---|---|
+| PIN files byte-identical between the arms, on both sets; so the graded results are the same | the codec keeps every field by its bits and each queue's heap order |
+| D1 peak RSS 315 GB down to 205 to 230 GB | the profile: the search grows 102 to 290 GB from PSM rows, and the prediction stage then peaks at about 212 GB |
+| D6 peak RSS 78 GB down by 20 to 45 % | same mechanism; no D6 memory profile, so this range is wide |
+| wall within +5 % on both sets | the write overlaps the search; two reads of the file on local disk |
+| `shiplt` PINs byte-identical to the stored `ship-msx-q0` D6 PINs | `--temp-dir` holds only scratch files |
+
+If the PINs differ, the spill does not ship, whatever the memory.
