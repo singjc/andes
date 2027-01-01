@@ -447,3 +447,31 @@ Before acting on the losses, as the benchmark rules require:
   re-rank, comparing the 100-row pools by peptide length and decoy share.
 
 The change does not ship in this form: it loses on D6 at both slice settings.
+
+## CI-diapasef, measured slicing (arms 63883060/61, harvester grader)
+
+| CI-diapasef (6 runs) | ms20 | ms0 |
+|---|---|---|
+| alpha 0.005 | 79,425 at FDP 0.0048 | 86,058 at 0.0048 |
+| ms0 at ms20's FDP | | **+8.3 %** (alpha 0.01: ms0's curve ends at FDP 0.0097, no match) |
+| at DIA-NN's measured FDP | | 89.7 / 91.8 % of DIA-NN |
+| wall | 422 min | 714 min (+69 %) |
+| peak RSS | 156 GB | 317 GB (+103 %, 83 GB under the node) |
+| CPU efficiency | 0.53 | 0.46 |
+
+**Measured slicing against 20 slices, all sets:**
+
+| set | ms0 vs ms20 | wall | peak RSS |
+|---|---|---|---|
+| D6 | +1.4 % | +5 to 12 % | +5 to 12 % |
+| D9 (holdout) | +3.5 % | +5 to 12 % | +5 to 12 % |
+| D6h (holdout) | seed 42: -8.9 %, seed 7: +3.9 % | +5 to 12 % | +5 to 12 % |
+| D1 | +5.1 to +5.7 % | +71 % | +105 % (317 GB) |
+| CI-diapasef | +8.3 % | +69 % | +103 % (317 GB) |
+
+Identifications: ms0 matches or beats ms20 everywhere except D6h at seed 42, which seed 7 reverses.
+Cost: on the two sets with the widest mobility windows (D1, CI-diapasef), wall goes up 70 % and
+memory doubles. Against the current default of 1 slice, ms0 is about 3x the identifications on these
+sets. The memory profile shows that the doubling is the 100-row pass-1 pool held through the
+search. So cutting that pool's memory is what makes ms0 affordable. The slice rule itself does
+not need to change.
