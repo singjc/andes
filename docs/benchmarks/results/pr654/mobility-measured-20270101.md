@@ -577,3 +577,21 @@ Predictions for the new-base repeat (written 21:27 UTC, before submission):
 | D6h: ship vs main07-ms20 within -9 to +4 %, sign not predicted | old base: seed 42 -8.9 %, seed 7 +3.9 % |
 | D6h: ship vs main07 (1 slice) above +50 % | D6 and D9 on the new base: +78 and +111 % |
 | peak RSS ship / main07-ms20: 1.05 to 1.15 | old base, narrow-window sets |
+
+### Scoping the memory cut (no code changed)
+
+What a pool row is: `search::PsmMatch`, about 350 bytes (the 260-byte `PsmFeatures`: 48 f32, 14 u32 and a
+few small fields; plus the candidate list, scores and options). That matches the measured 362 bytes
+a row on D1 ((290 - 102) GB / 518.6 M rows).
+
+Three options, checked against the code on `5d2cf6ca`:
+
+| option | effect on results | memory effect on D1 | why |
+|---|---|---|---|
+| compact DIA row (drop features DIA never fills) | none | about -14 % of row memory | only about 12 of the 63 features are constant on a DIA run (the p1_ columns of the D6 ship PIN: isolation efficiency, precursor KL and SNR, refinement and variant flags); the rest vary and are PIN columns |
+| cut rows while the search streams | changes the kept rows | large | not exact: the re-rank key is z(RawScore) + z(predicted MS2 angle) + an RT term, and the MS2 angle is predicted only after the PIN is written. The RT term has no lower bound, so no streaming rule can prove a row will be cut |
+| spill finished queues to disk in the search, stream them back at the PIN stage | none | peak 315 to about 212 GB (the next stage, prediction and pool scores on all rows, then sets the peak) | about eight consumers take `&queues` after the search (RT features per run, provenance, `write_pin`, true charges, `RunStatistics`, fact rows, the predictor passes). The RT features per run need a fit over the run, so the spill needs two reads |
+
+So the only exact cut that matters is the spill. It also needs the prediction stage to stream, to get
+below about 200 GB. That is a refactor of the pass-1 output stage, not a parameter. No code is changed
+until the new-base repeat is read.
