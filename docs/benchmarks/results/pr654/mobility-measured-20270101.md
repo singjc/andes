@@ -213,3 +213,24 @@ the seed spread at the strict match, and it is not a D6h effect. The rule used f
 slices applies unchanged: the second seed did not lose, so D6h passes.
 
 Prediction scorecard so far: D6 held, D9 held, D6h held on the second seed after failing on the first.
+
+### What the code says about the short-peptide loss, and the measurement that decides it
+
+The fragment index stores every singly charged b and y ion of a form (`by_ions_from_masses`):
+`2 (n - 1)` ions, 16 for a 9-mer and 48 for a 25-mer. A spectrum keeps its `FRAGMENT_INDEX_TOP_K` =
+100 best forms by vote count with at least `FRAGMENT_INDEX_MIN_MATCHED` = 3 matches, and then the 100
+re-ranked rows are cut to `--top-n` for the PIN. A short peptide has fewer ions to match, so it is
+exposed at three steps: the three-match floor, the top-100 vote cut, and the top-n re-rank. It is
+exposed at a fourth as well, the MS1 gate, because short z = 2 precursors sit at low m/z where the
+survey scan is crowded.
+
+The fair vote only changed the order of the cut. It gave D6 +2.8 % at 8 slices, much less than the
+loss measured here, so the order alone is not the cause. Which step drops these precursors is not
+known yet, and nothing will be changed until it is measured:
+
+- **Measurement:** take a sample of the `pass1_absent` DIA-NN precursors on one D6 run. For each, in
+  the slice spectra at DIA-NN's RT and 1/K0, record four things: whether the MS1 gate accepts its
+  m/z, how many fragments it matches, its vote rank against the top-100 cut, and its re-rank
+  position against top-n.
+- **Reading:** the step that drops most of them is the one to fix. The fix has to come from the data
+  at that step, not from a new cut value.
