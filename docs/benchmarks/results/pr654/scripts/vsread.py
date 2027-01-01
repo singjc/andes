@@ -3,7 +3,9 @@ sys.path.insert(0, '/home/singjc/Documents/github/andes-pr654bench/docs/benchmar
 from nfread import curve, at_fdp
 
 PAIRS = [('msd-ms1-q0', 'vs-ms1-q0'), ('msd-ms0-q0', 'vs-ms0-q0'), ('msd-ms0-q0-s7', 'vs-ms0-q0-s7'),
-         ('main07-ms1-q0', 'ship-msx-q0'), ('msd-ms0-q0', 'ship-msx-q0'), ('main07-ms20-q0', 'ship-msx-q0')]
+         ('main07-ms1-q0', 'ship-msx-q0'), ('msd-ms0-q0', 'ship-msx-q0'), ('main07-ms20-q0', 'ship-msx-q0'),
+         ('msd-ms1-q0-s7', 'vs-ms1-q0-s7'), ('msd-ms0-q0', 'vsmz-ms0-q0'), ('vs-ms0-q0', 'vsmz-ms0-q0'),
+         ('msd-ms1-q0', 'vsmz-ms1-q0'), ('vs-ms1-q0', 'vsmz-ms1-q0')]
 for f in sys.argv[1:]:
     arms = {a['label']: a for a in json.load(open(f))}
     print('==', f.split('/')[-1], list(arms))
