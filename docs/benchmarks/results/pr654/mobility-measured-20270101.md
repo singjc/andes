@@ -973,3 +973,32 @@ Local checks on `05f79c72`: clippy clean; andes, output and search tests pass (`
 | CPU | 3,644 % | 3,695 % |
 
 - **Predictions held:** identical outputs; peak 56 to 62 GB; wall within +5 %.
+
+### Both cuts together: D1 result (arm 64173174; compare jobs 64243930, 64243933)
+
+| D1 | `shiplt-msx-q0` | `lowmem-msx-q0` |
+|---|---|---|
+| PINs | | 6 of 6 identical |
+| `dia_quant` / protein group tables | | byte-identical / identical as written (11,574 rows) |
+| peak RSS | 336.6 GB | **222.3 GB (-33.9 %)** |
+| wall | 5:12:05 | 5:25:08 (+4.2 %) |
+| CPU | 4,381 % | 4,257 % |
+
+- **Prediction "D1 peak at most 221 GB": narrowly wrong** (222.3 GB, 1.2 GB above the pool spill
+  alone). The bound took the pool-spill arm's peak as fixed; a second arm of the same code varies by
+  about that much. The PIN stage still sets the D1 peak.
+- **Predictions held:** identical outputs; wall within +5 %.
+
+## Memory verdict (measured slicing, ship commit `5d2cf6ca`)
+
+| set | ship peak | both exact cuts | wall | what sets the new peak |
+|---|---|---|---|---|
+| D6 | 81.6 GB | 59.6 GB (-26.9 %) | -0.2 % | not profiled |
+| D9 | 66.4 GB | 55.3 GB (-16.7 %, study spill alone) | -0.3 % | not profiled |
+| D6h | 81.9 GB | 60.3 GB (-26.4 %, study spill alone) | +3.4 % | not profiled |
+| D1 | 336.6 GB | 222.3 GB (-33.9 %) | +4.2 % | the PIN stage (prediction and pool scores on all pass-1 rows) |
+
+Both cuts are exact (byte-identical PINs and study tables on every set checked), add no flag and no
+constant, and cost at most about +4 % wall. Against main's 1 slice the memory cost of measured slicing
+falls from 2.9 to 4.6x to about 2 to 3x (main07-ms1: 17.9 GB on D6, 155 GB on D1 from the old profile).
+The next exact cut would be streaming the PIN stage, which sets D1's peak.
