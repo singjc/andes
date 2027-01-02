@@ -8,7 +8,9 @@
 # content.
 unset PYTHONPATH
 R=/nfs/research/juan/singj/pr654/r96
-python3 - "$R/$1/$3/study.pg.parquet" "$R/$2/$3/study.pg.parquet" <<'EOF'
+# The base anaconda3 python carries pandas and pyarrow (as in grade96.sbatch).
+PY=/hps/software/users/juan/pride/anaconda3/bin/python3
+$PY - "$R/$1/$3/study.pg.parquet" "$R/$2/$3/study.pg.parquet" <<'EOF'
 import sys
 import pyarrow.parquet as pq
 a, b = (pq.read_table(p) for p in sys.argv[1:3])
