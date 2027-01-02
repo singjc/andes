@@ -802,3 +802,32 @@ base arm's FDP for alpha 0.005 and 0.01 ("no match" where the other curve does n
 Checks on it: clippy clean, all andes test targets pass (`--no-fail-fast`, 1,468 tests, 0
 failures, 1,271 in the bin), and the pooled fixture PIN and pass-2 parquet are byte-identical to
 the ship build's again. The cluster numbers above and below are from `cbe13bc3`.
+
+### Where the ship's D6 memory goes (profile job 64148222, `jobprof.sbatch`)
+
+The stored `shiplt-msx-q0` D6 job, rerun with its own script and binary, summed andes RSS and the
+running step sampled every 10 s (`r96/jobprof-shiplt-D6/rss.tsv`). The rerun's whole-job peak is
+83.2 GB (the arm's was 81.6 GB).
+
+| step | peak RSS | when |
+|---|---|---|
+| search (4 runs, one after another) | 33.0 GB | 1,174 s |
+| quant extract | 37.9 GB | 1,926 s |
+| **quant finalize** | **79.1 GB** | 3,942 s: learned-score round 0 of the third run's pass-2 table |
+
+The finalize logs of the stored arms show why:
+
+| | `main07-ms1-q0` (1 slice) | `ship-msx-q0` (measured) | ratio |
+|---|---|---|---|
+| cross-run keys over 4 runs | 8,045,320 | 47,090,436 | 5.9x |
+| pass-2 table rows per run (own and transferred nominees) | 2,011,330 | 11,772,609 | 5.9x |
+| arm peak RSS | 17.9 GB | 82.1 GB | 4.6x |
+| arm wall | 24:20 | 1:15:09 | 3.1x |
+
+- With cross-run transfer, every run's pass-2 table holds the nominees of all runs. The per-scan
+  cut keeps 10 rows a scan, and measured slicing makes many more (slice) scans, so the nominee union
+  grows 5.9x. Finalize trains the learned score on that table, and that sets the D6 peak.
+- So on D6 the memory and most of the wall cost of measured slicing are in the pass-2 table, not in
+  the pass-1 pool. The exact spill cannot touch them. An exact cut there would need the learned-score
+  training to stream or spill its table; any cut to the nominee count changes results and needs the
+  usual benchmark.
