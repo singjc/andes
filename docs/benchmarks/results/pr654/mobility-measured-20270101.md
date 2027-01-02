@@ -943,3 +943,18 @@ Per-stage peaks from each run's statistics log (process peak so far):
   a shared cluster vary by a few percent (the two D6 ship arms: 1:15:09 and 1:16:18).
 - **Prediction "the same cut on D9 and D6h": held** (-16.7 % and -26.4 %). D9 gains less: its ship
   peak was already lower (66 GB).
+
+## Both exact memory cuts together: predictions (written 06:40 UTC, before the runs)
+
+Branch `exp/dia-measured-lowmem` (fork), commit `05f79c726d46cd395958b4320ece0333ed918036`: the
+pool spill (`06e7bf05`) with the study spill cherry-picked on top. The two touch separate code (the
+search and PIN stage; the study finalize). Build 64173172 (slot `lowmem`, `WARM=spill`); arms
+`lowmem-msx-q0`, `LOCALTMP=1` like the spill pair: D6 64173173, D1 64173174. Compared with
+`shiplt-msx-q0`.
+
+| prediction | basis |
+|---|---|
+| all PINs, `dia_quant` and protein group tables identical to `shiplt`'s | each cut is exact alone |
+| D6 peak 56 to 62 GB (the study spill alone gave 58.7 GB) | the pool spill did not move D6's peak |
+| D1 peak at most 221 GB (the pool spill alone gave 221.1 GB), at least 205 GB | the PIN stage's 211 GB stays |
+| wall within +5 % of `shiplt` on both | +4.3 % (D1, pool spill) and +2.4 % (D6, study spill) alone |
