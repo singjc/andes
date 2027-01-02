@@ -772,3 +772,24 @@ If the PINs differ, the spill does not ship, whatever the memory.
   in its PIN stage, and the arm's 81 GB peak comes from a later process in the job (quant extract
   or finalize), which the spill does not touch. The spill cut the search stage's own peak by 16 %.
 - The D1 pair decides the spill, because on D1 the search process sets the peak.
+
+### m/z-binned chance rate: diaPASEF results (seed 42; arms 64124787, 64124789, 64124790)
+
+Matched paired entrapment FDP, from `vsread.py` on `vsmz-<DS>.json`; the two numbers are at the
+base arm's FDP for alpha 0.005 and 0.01 ("no match" where the other curve does not reach that FDP).
+
+| set | vsmz vs vs | vsmz vs msd | vs vs msd (same grading) | vsmz cost vs msd (wall, RSS) |
+|---|---|---|---|---|
+| D6 | -3.0 / -2.3 % | -7.2 / -4.6 % | -3.8 / -2.4 % | +1.9 %, +0.2 % |
+| D9 (holdout) | +0.7 % / no match | -1.1 % / no match (-4.0 % at alpha 0.001) | -2.7 / -1.4 % | +0.3 %, -0.1 % |
+| D6h (holdout) | -2.6 / -0.5 % | +0.9 % / no match (+2.4 % at alpha 0.001) | +1.3 % / no match | +3.5 %, +1.3 % |
+
+- **Prediction "vsmz > vs by +1 to +4 % on diaPASEF": refuted.** It is lower on D6 and D6h, and
+  +0.7 % on D9.
+- **Prediction "vsmz vs msd between -1 and +3 %": refuted on D6 (-7.2 %) and D9 (-4.0 % at alpha
+  0.001).**
+- So the uniform chance rate was not why the vote-evidence rank loses on diaPASEF. The written test
+  ("if vsmz does not beat vs on diaPASEF, the uniform-rate explanation is refuted too") has failed.
+- **Seed noise:** on D6h, `vs` against `msd` is +1.3 % at seed 42 here and was -9.7 / -2.7 % at
+  seed 7. Single-seed differences of a few percent on D6h are inside that spread.
+- Nothing ships from this. The SCIEX arm (64124791) is still running.
