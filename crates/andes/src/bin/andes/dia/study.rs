@@ -62,6 +62,7 @@ use output::dia::quantities::{write_dia_quant, DiaQuantRow};
 use output::MemLimit;
 use rayon::prelude::*;
 
+mod held;
 mod normalisation;
 mod shared_ions;
 pub(crate) use normalisation::normalise;
@@ -927,8 +928,11 @@ pub(crate) fn finalize(
         t0.elapsed().as_secs_f64()
     );
 
-    let mut all_targets = std::collections::HashMap::new();
-    let mut all_decoys = std::collections::HashMap::new();
+    let mut held_psms = a
+        .database
+        .as_ref()
+        .map(|_| held::HeldPsms::create(&memory.spill_dir))
+        .transpose()?;
     let mut reported: Vec<Reported> = Vec::new();
     for (r, s) in stems.iter().enumerate() {
         let t_run = std::time::Instant::now();
@@ -990,9 +994,8 @@ pub(crate) fn finalize(
             rows.iter().filter(|r| r.row.quantity_ms1.is_some()).count()
         );
         reported.extend(rows);
-        if a.database.is_some() {
-            all_targets.extend(map.into_iter().map(|(id, p)| (format!("{s}\t{id}"), p)));
-            all_decoys.extend(decoys.into_iter().map(|(id, p)| (format!("{s}\t{id}"), p)));
+        if let Some(h) = held_psms.as_mut() {
+            h.push(s, map, decoys)?;
         }
     }
     drop(keys);
@@ -1024,7 +1027,8 @@ pub(crate) fn finalize(
         QUANT_ARMS.map(QuantArm::column).join(", ")
     );
     drop(quant_rows);
-    if let Some(database) = &a.database {
+    if let (Some(database), Some(h)) = (&a.database, held_psms) {
+        let (all_targets, all_decoys) = h.into_maps()?;
         write_protein_groups(a, database, stems, all_targets, &all_decoys)?;
     }
     log::info!(
