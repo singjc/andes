@@ -896,3 +896,33 @@ structure test pass. Build 64157460 (slot `studysp`, `WARM=ship`). Arms `studysp
   before it is read as the method's cost.
 - vsmz is not better than vs on SCIEX either (within -0.3 to +2.6 %), and it is worse on diaPASEF.
   So vsmz is closed: it does not ship.
+
+### Spill: D1 result (jobs 64129738 and 64129740, compare job 64169017)
+
+| | `shiplt-msx-q0` | `spill-msx-q0` |
+|---|---|---|
+| PINs (3 per-run + 3 study), byte comparison | | **6 of 6 identical** |
+| peak RSS, whole arm | 336.6 GB | **221.1 GB (-34.3 %)** |
+| wall | 5:12:05 | 5:25:22 (+4.3 %) |
+| CPU | 4,381 % | 4,293 % |
+
+Per-stage peaks from each run's statistics log (process peak so far):
+
+| run | stage | shiplt | spill |
+|---|---|---|---|
+| Condition A | search | 293.5 GB (2,326 s) | 103.3 GB (2,529 s) |
+| Condition A | PIN (prediction, pool scores) | 319.6 GB (1,670 s) | 210.9 GB (1,745 s) |
+| Condition B | search | 294.6 GB (2,354 s) | 103.7 GB (2,524 s) |
+| Condition B | PIN | 321.0 GB (1,598 s) | 210.6 GB (1,828 s) |
+| Ecoli | search | 177.0 GB (1,500 s) | 65.7 GB (1,664 s) |
+| Ecoli | PIN | 191.1 GB (954 s) | 131.3 GB (1,108 s) |
+
+- **Exact:** confirmed on D1, as on D6 and the local fixture.
+- **Prediction "D1 peak 315 GB down to 205 to 230 GB": held** (221.1 GB; the shiplt arm itself
+  peaked at 336.6 GB, above the 315.5 GB profile).
+- **Prediction "wall within +5 %": held on D1** (+4.3 %). The search stage is 7 to 11 % slower (the
+  write, and two reads at the PIN stage); the rescore stage is not slower.
+- The search stage's peak fell 63 to 65 %. The PIN stage (RT and MS2 prediction and pool scores on
+  all pass-1 rows) now sets the peak, as the design said. Getting lower needs that stage to stream.
+- **Verdict:** the spill is exact and cuts the D1 peak by a third at +4 % wall. It does nothing for
+  D6, whose peak is in finalize (see the study spill).
