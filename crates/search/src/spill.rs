@@ -587,12 +587,11 @@ struct Reader<'a>(&'a [u8]);
 
 impl Reader<'_> {
     fn take<const N: usize>(&mut self) -> io::Result<[u8; N]> {
-        if self.0.len() < N {
+        let Some((a, b)) = self.0.split_first_chunk::<N>() else {
             return Err(io::Error::other("queue spill: truncated queue"));
-        }
-        let (a, b) = self.0.split_at(N);
+        };
         self.0 = b;
-        Ok(a.try_into().expect("split at N"))
+        Ok(*a)
     }
 
     fn u8(&mut self) -> io::Result<u8> {

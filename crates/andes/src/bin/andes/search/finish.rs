@@ -741,89 +741,32 @@ pub(super) fn write_pin_and_rescore(
         scorer.pin_match_tolerance(),
         scorer.node_score_window(),
     );
+    let stage = PinStage {
+        cli: &cli,
+        spectra: &spectra,
+        candidates: &pin_candidates,
+        params: &params,
+        index: &pin_index,
+        run_ends: &run_ends,
+        path: &output_pin_path,
+        tolerances: &stats_tolerances,
+        top_n,
+        t_phase,
+    };
     let (mut true_charges, run_stats, fact_rows) = match spill {
         Some(spill) => {
-            let out = write_spilled_pin(
-                SpilledPin {
-                    cli: &cli,
-                    spectra: &spectra,
-                    candidates: &pin_candidates,
-                    params: &params,
-                    index: &pin_index,
-                    run_ends: &run_ends,
-                    path: &output_pin_path,
-                    tolerances: &stats_tolerances,
-                    top_n,
-                },
-                spill,
-            )?;
-            log::info!(
-                target: "output",
-                "Wrote PIN: {} in {:.2} s",
-                output_pin_path.display(),
-                t_phase.elapsed().as_secs_f64()
-            );
-            crate::memory::mark_stage("PIN written");
-            std::mem::take(&mut queues).into_par_iter().for_each(drop);
-            crate::memory::release_free_memory();
-            (out.0, out.1, Some(out.2))
+            let (true_charges, run_stats, fact_rows) = write_spilled_pin(stage, spill)?;
+            (true_charges, run_stats, Some(fact_rows))
         }
         None => {
-            output::populate_rt_features_per_run(&spectra, &mut queues, &pin_candidates, &run_ends);
-
-            if params.novo {
-                let model = super::novo::load(&cli).map_err(std::io::Error::other)?;
-                super::novo::populate_per_run(
-                    &model,
-                    &spectra,
-                    &mut queues,
-                    &pin_candidates,
-                    &run_ends,
-                )
-                .map_err(std::io::Error::other)?;
-            }
-
-            output::populate_provenance_features(&mut queues, &pin_candidates, &pin_index);
-
-            output::write_pin(
-                &output_pin_path,
-                &spectra,
-                &queues,
-                &pin_candidates,
-                &params,
-                &pin_index,
-            )?;
-            let true_charges = collect_true_charges(&cli, &spectra, &queues, &pin_candidates);
-            log::info!(
-                target: "output",
-                "Wrote PIN: {} in {:.2} s",
-                output_pin_path.display(),
-                t_phase.elapsed().as_secs_f64()
-            );
-            crate::memory::mark_stage("PIN written");
-            let run_stats = output::RunStatistics::compute(
-                &queues,
-                &pin_candidates,
-                &params,
-                &stats_tolerances.0,
-                &stats_tolerances.1,
-                &stats_tolerances.2,
-                top_n,
-            );
-            let fact_rows = (cli.dia
-                && !has_site_claims
-                && ipf_scoring.is_none()
-                && quant.is_none()
-                && cli.output_parquet.is_none()
-                && cli.output_tsv.is_none())
-            .then(|| output::fact_rows(&spectra, &queues, &pin_candidates));
-            if fact_rows.is_some() {
-                std::mem::take(&mut queues).into_par_iter().for_each(drop);
-                crate::memory::release_free_memory();
-            }
-            (true_charges, run_stats, fact_rows)
+            let keeps_fact_rows = !has_site_claims && ipf_scoring.is_none() && quant.is_none();
+            write_pin_in_memory(stage, &mut queues, keeps_fact_rows)?
         }
     };
+    if fact_rows.is_some() {
+        std::mem::take(&mut queues).into_par_iter().for_each(drop);
+        crate::memory::release_free_memory();
+    }
     log::info!(
         target: "total",
         "done in {:.2} s",
@@ -1017,8 +960,8 @@ fn predictor_passes(
     Ok(Some(pass2))
 }
 
-/// What [`write_spilled_pin`] reads besides the spill.
-struct SpilledPin<'a> {
+/// What the PIN stage reads besides the PSM queues (in memory or in a spill).
+struct PinStage<'a> {
     cli: &'a Cli,
     spectra: &'a [Spectrum],
     candidates: &'a [search::candidates::Candidate],
@@ -1033,7 +976,63 @@ struct SpilledPin<'a> {
         model::tolerance::Tolerance,
     ),
     top_n: u32,
+    /// When the stage's phase started, for the log.
+    t_phase: std::time::Instant,
 }
+
+impl PinStage<'_> {
+    fn log_written(&self) {
+        log::info!(
+            target: "output",
+            "Wrote PIN: {} in {:.2} s",
+            self.path.display(),
+            self.t_phase.elapsed().as_secs_f64()
+        );
+        crate::memory::mark_stage("PIN written");
+    }
+}
+
+/// The PIN stage from the queues in memory: the RT, de novo and provenance features, the PIN,
+/// the true charges, the run statistics and, for a DIA run that `keeps_fact_rows` allows (no site
+/// claims, IPF scoring or quantification) and that writes no parquet or TSV, the fact rows.
+fn write_pin_in_memory(
+    s: PinStage<'_>,
+    queues: &mut [TopNQueue],
+    keeps_fact_rows: bool,
+) -> Result<PinFacts, std::io::Error> {
+    output::populate_rt_features_per_run(s.spectra, queues, s.candidates, s.run_ends);
+    if s.params.novo {
+        let model = super::novo::load(s.cli).map_err(std::io::Error::other)?;
+        super::novo::populate_per_run(&model, s.spectra, queues, s.candidates, s.run_ends)
+            .map_err(std::io::Error::other)?;
+    }
+    output::populate_provenance_features(queues, s.candidates, s.index);
+    output::write_pin(s.path, s.spectra, queues, s.candidates, s.params, s.index)?;
+    let true_charges = collect_true_charges(s.cli, s.spectra, queues, s.candidates);
+    s.log_written();
+    let (match_tol, pin_tol, node_tol) = s.tolerances;
+    let run_stats = output::RunStatistics::compute(
+        queues,
+        s.candidates,
+        s.params,
+        match_tol,
+        pin_tol,
+        node_tol,
+        s.top_n,
+    );
+    let cli = s.cli;
+    let fact_rows =
+        (cli.dia && keeps_fact_rows && cli.output_parquet.is_none() && cli.output_tsv.is_none())
+            .then(|| output::fact_rows(s.spectra, queues, s.candidates));
+    Ok((true_charges, run_stats, fact_rows))
+}
+
+/// The true charges, the run statistics and the fact rows (when kept) of the PIN stage.
+type PinFacts = (
+    HashMap<String, u8>,
+    output::RunStatistics,
+    Option<output::FactRows>,
+);
 
 /// The runs of `run_ends` as spectrum ranges over `n` spectra, as
 /// [`output::populate_rt_features_per_run`] splits them (spectra after the last end form one more
@@ -1058,7 +1057,7 @@ fn run_spans(run_ends: &[usize], n: usize) -> Vec<(usize, usize)> {
 /// queues: the true charges, the run statistics and the fact rows. The PIN is the file
 /// [`output::write_pin`] writes from the same queues in memory.
 fn write_spilled_pin(
-    s: SpilledPin<'_>,
+    s: PinStage<'_>,
     mut spill: super::kept::Spill,
 ) -> Result<(HashMap<String, u8>, output::RunStatistics, output::FactRows), std::io::Error> {
     let n = s.spectra.len();
@@ -1148,6 +1147,7 @@ fn write_spilled_pin(
             })?;
         std::io::Write::flush(&mut w)
     })?;
+    s.log_written();
     Ok((true_charges, stats, fact_rows))
 }
 

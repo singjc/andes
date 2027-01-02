@@ -203,22 +203,7 @@ pub(crate) fn run(
         t_search_start,
         xl_ms3_capture,
     };
-    let mut outputs = FileOutputs::new(
-        spectrum_paths.len(),
-        setup::open_mono_dump(&cli, mono_active, &mono_params)?,
-    );
-    if spills_pass1_pool(
-        &cli,
-        &params,
-        top_n,
-        &idx,
-        quant.is_some(),
-        mono_active,
-        standalone,
-    ) && !bench_mode
-    {
-        outputs.all_queues = kept::KeptQueues::spilling(&scratch_dir)?;
-    }
+    let mut outputs = file_outputs(&file_inputs, top_n, &idx, quant.is_some(), &scratch_dir)?;
     outputs.prefetched = prefetched;
     trace.clock.stage("search");
     let FileOutputs {
@@ -329,26 +314,44 @@ pub(crate) fn run(
     Ok(searched)
 }
 
+/// The search's outputs before the first file, with the pass-1 queues in a spill file when
+/// [`spills_pass1_pool`] holds.
+fn file_outputs(
+    f: &FileInputs<'_>,
+    top_n: u32,
+    idx: &search::SearchIndex,
+    has_quant: bool,
+    scratch_dir: &Path,
+) -> Result<FileOutputs, Box<dyn std::error::Error>> {
+    let mut outputs = FileOutputs::new(
+        f.spectrum_paths.len(),
+        setup::open_mono_dump(f.cli, f.mono_active, f.mono_params)?,
+    );
+    if spills_pass1_pool(f, top_n, idx, has_quant) {
+        outputs.all_queues = kept::KeptQueues::spilling(scratch_dir)?;
+    }
+    Ok(outputs)
+}
+
 /// Whether the search holds its pass-1 PSM queues in a spill file: a pooled DIA search (more
 /// rows kept per spectrum than the PIN keeps after the re-rank) whose queues are read only to
 /// write the PIN, its statistics and its fact rows. That is the `fact_rows` condition of
 /// [`finish::write_pin_and_rescore`] (no site claims, no IPF scoring, no quantification
 /// collector, no parquet or TSV output), without the steps that change queues after the search
 /// (monoisotopic correction, the chemistry pass, the de novo decoder, a glyco or cross-link
-/// search).
+/// search), and not in bench mode (`--max-spectra`).
 fn spills_pass1_pool(
-    cli: &Cli,
-    params: &search::SearchParams,
+    f: &FileInputs<'_>,
     top_n: u32,
     idx: &search::SearchIndex,
     has_quant: bool,
-    mono_active: bool,
-    standalone: bool,
 ) -> bool {
+    let (cli, params) = (f.cli, f.params);
     cli.dia
+        && !f.bench_mode
         && params.top_n_psms_per_spectrum > top_n
-        && !standalone
-        && !mono_active
+        && !f.standalone
+        && !f.mono_active
         && !params.novo
         && !has_quant
         && cli.strategy.chemistry().is_none()
