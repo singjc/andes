@@ -751,3 +751,24 @@ If the PINs differ, the spill does not ship, whatever the memory.
   `f3585e50`): `shiplt-msx-q0` D6 64129736 and D1 64129738 (slot `ship`, `5d2cf6ca`);
   `spill-msx-q0` D6 64129737 and D1 64129740. PIN comparison: `spillcmp.sbatch` (`8f0495d1`),
   output `r96/eval/spillcmp-<DS>.txt`.
+
+### Spill: D6 result (jobs 64129736 and 64129737, compare job 64141885)
+
+| | `shiplt-msx-q0` | `spill-msx-q0` |
+|---|---|---|
+| PINs (4 per-run + 4 study), byte comparison | | **16 of 16 identical** (spill against shiplt, and shiplt against the stored `ship-msx-q0`) |
+| spill engaged | | yes, in all 4 runs (`kept: pass-1 PSM queues spill to /tmp/b96m-64129737/t/...`) |
+| wall | 1:16:18 | 1:15:58 (-0.4 %) |
+| CPU | 3,644 % | 3,653 % |
+| peak RSS, whole arm | 81.6 GB | 81.2 GB (-0.5 %) |
+| run 4201 (largest), search stage peak | 23.9 GB | 20.2 GB (-16 %) |
+| run 4201, PIN stage peak (prediction and pool scores) | 33.5 GB | 33.5 GB |
+
+- **Exact:** confirmed on D6. The `--temp-dir` check also holds (`shiplt` equals `ship-msx-q0`).
+- **Prediction wrong:** I predicted the D6 arm peak would drop 20 to 45 %. It dropped 0.5 %.
+  **Reasoning error:** I took the shape of the D1 profile (the search's pool sets the peak) and
+  applied it to D6 without checking which process sets D6's peak. On D6 the pool is small (5.7 to
+  14.4 M pass-1 rows a run, against 518.6 M on D1). Each search process peaks at 33.5 GB or less,
+  in its PIN stage, and the arm's 81 GB peak comes from a later process in the job (quant extract
+  or finalize), which the spill does not touch. The spill cut the search stage's own peak by 16 %.
+- The D1 pair decides the spill, because on D1 the search process sets the peak.
