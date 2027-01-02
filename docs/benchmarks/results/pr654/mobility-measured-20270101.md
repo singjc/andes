@@ -882,3 +882,17 @@ structure test pass. Build 64157460 (slot `studysp`, `WARM=ship`). Arms `studysp
   the m/z-binned chance rate did not fix that. So it does not ship as a general rule. A rule limited
   to data without a mobility dimension would need its own holdout there first (the CI Exploris and
   Astral sets gave +1.3 / +0.8 % and +0.0 / +0.1 %).
+
+### m/z-binned chance rate: SCIEX result (arm 64124791)
+
+| pair on PXD002952 (seed 42) | alpha 0.001 | alpha 0.005 | alpha 0.01 | wall, RSS |
+|---|---|---|---|---|
+| vsmz vs msd | +9.8 % | +8.6 % | no match | +25.1 %, +21.5 % |
+| vsmz vs vs | +2.6 % | -0.3 % | +0.2 % | +14.6 %, +2.4 % |
+
+- **Prediction "vsmz vs msd +4 to +10 %": held** (+8.6 to +9.8 %).
+- **Prediction "wall within +5 % of vs": wrong** (+14.6 %). One sort and one binary search per
+  spectrum should not cost that; single-arm wall on a shared cluster varies, so this needs a repeat
+  before it is read as the method's cost.
+- vsmz is not better than vs on SCIEX either (within -0.3 to +2.6 %), and it is worse on diaPASEF.
+  So vsmz is closed: it does not ship.
