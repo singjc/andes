@@ -958,3 +958,18 @@ search and PIN stage; the study finalize). Build 64173172 (slot `lowmem`, `WARM=
 | D6 peak 56 to 62 GB (the study spill alone gave 58.7 GB) | the pool spill did not move D6's peak |
 | D1 peak at most 221 GB (the pool spill alone gave 221.1 GB), at least 205 GB | the PIN stage's 211 GB stays |
 | wall within +5 % of `shiplt` on both | +4.3 % (D1, pool spill) and +2.4 % (D6, study spill) alone |
+
+### Both cuts together: D6 result (arm 64173173; compare jobs 64187171, 64187172)
+
+Local checks on `05f79c72`: clippy clean; andes, output and search tests pass (`--no-fail-fast`,
+2,391 tests, 0 failures).
+
+| D6 | `shiplt-msx-q0` | `lowmem-msx-q0` |
+|---|---|---|
+| PINs | | 8 of 8 identical |
+| `dia_quant` / protein group tables | | byte-identical / identical as written (3,212 rows) |
+| peak RSS | 81.6 GB | **59.6 GB (-26.9 %)** |
+| wall | 1:16:18 | 1:16:11 (-0.2 %) |
+| CPU | 3,644 % | 3,695 % |
+
+- **Predictions held:** identical outputs; peak 56 to 62 GB; wall within +5 %.
