@@ -793,3 +793,12 @@ base arm's FDP for alpha 0.005 and 0.01 ("no match" where the other curve does n
 - **Seed noise:** on D6h, `vs` against `msd` is +1.3 % at seed 42 here and was -9.7 / -2.7 % at
   seed 7. Single-seed differences of a few percent on D6h are inside that spread.
 - Nothing ships from this. The SCIEX arm (64124791) is still running.
+
+### Spill: branch tip after the structure checks
+
+`06e7bf050602e1cc572ab9b2b5ebcb10534c06fb` (fork `exp/dia-pool-spill`) follows the measured
+`cbe13bc3`. It only moves code, to keep `search::run` and `write_pin_and_rescore` under the
+250-line structure budget, and replaces one `expect` in the spill reader with `split_first_chunk`.
+Checks on it: clippy clean, all andes test targets pass (`--no-fail-fast`, 1,468 tests, 0
+failures, 1,271 in the bin), and the pooled fixture PIN and pass-2 parquet are byte-identical to
+the ship build's again. The cluster numbers above and below are from `cbe13bc3`.
