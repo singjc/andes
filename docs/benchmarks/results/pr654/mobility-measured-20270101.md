@@ -926,3 +926,20 @@ Per-stage peaks from each run's statistics log (process peak so far):
   all pass-1 rows) now sets the peak, as the design said. Getting lower needs that stage to stream.
 - **Verdict:** the spill is exact and cuts the D1 peak by a third at +4 % wall. It does nothing for
   D6, whose peak is in finalize (see the study spill).
+
+### Study spill: results (arms 64157461, 64157466, 64157467; against the stored `ship-msx-q0`)
+
+| set | PINs identical | `dia_quant` table | protein group table (pgcmp) | peak RSS ship -> study spill | wall ship -> study spill | CPU |
+|---|---|---|---|---|---|---|
+| D6 | 8 of 8 | byte-identical | identical as written (3,212 rows) | 82.1 -> **58.7 GB (-28.6 %)** | 1:15:09 -> 1:16:59 (+2.4 %) | 3,709 -> 3,689 % |
+| D9 (holdout) | 6 of 6 | byte-identical | identical as written (6,497 rows) | 66.4 -> **55.3 GB (-16.7 %)** | 1:08:26 -> 1:08:12 (-0.3 %) | 3,604 -> 3,642 % |
+| D6h (holdout) | 8 of 8 | byte-identical | identical as written (3,195 rows) | 81.9 -> **60.3 GB (-26.4 %)** | 1:17:22 -> 1:20:01 (+3.4 %) | 3,744 -> 3,724 % |
+
+- **Exact:** confirmed on all three sets.
+- **Prediction "D6 peak 48 to 56 GB": narrowly wrong** (58.7 GB). The estimate took each held run
+  as 10 GB from the rise of the per-run peaks; the new peak's stage is not profiled, so what sets
+  the remaining 58.7 GB is not known yet.
+- **Prediction "D6 wall within +3 %": held** (+2.4 %); D6h is +3.4 %, just outside it. Single arms on
+  a shared cluster vary by a few percent (the two D6 ship arms: 1:15:09 and 1:16:18).
+- **Prediction "the same cut on D9 and D6h": held** (-16.7 % and -26.4 %). D9 gains less: its ship
+  peak was already lower (66 GB).
