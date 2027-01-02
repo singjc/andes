@@ -737,3 +737,17 @@ the node's local disk, so the about 190 GB D1 spill file does not go to NFS), on
 | `shiplt` PINs byte-identical to the stored `ship-msx-q0` D6 PINs | `--temp-dir` holds only scratch files |
 
 If the PINs differ, the spill does not ship, whatever the memory.
+
+### Spill: local check and cluster jobs
+
+- **Local, pooled (Astral slice fixture, `--dia --predict rt,ms2`, 8 threads):** the spill engaged
+  (`kept: pass-1 PSM queues spill to ...`), and the PIN is byte-identical to the ship build's
+  (1,501 lines, sha256 `a46d8230e1f983e7`). The pass-2 parquet is byte-identical. The statistics log
+  differs only in paths, command line and stage timings. The scratch file is removed at exit. Limit:
+  this slice has only 5 RT anchors, so the RT fit is not exercised here. The two arms overlapped on
+  one machine, so their wall times are not compared. RSS 460 MB (ship) and 435 MB (spill).
+- **Branch commit:** `cbe13bc341f15f6c0d219d22e3065cfac1fb498a` on fork `exp/dia-pool-spill`.
+- **Cluster:** build 64128089 (slot `spill`, `WARM=ship`). Arms, all `LOCALTMP=1` (harness
+  `f3585e50`): `shiplt-msx-q0` D6 64129736 and D1 64129738 (slot `ship`, `5d2cf6ca`);
+  `spill-msx-q0` D6 64129737 and D1 64129740. PIN comparison: `spillcmp.sbatch` (`8f0495d1`),
+  output `r96/eval/spillcmp-<DS>.txt`.
