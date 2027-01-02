@@ -999,6 +999,7 @@ Local checks on `05f79c72`: clippy clean; andes, output and search tests pass (`
 | D1 | 336.6 GB | 222.3 GB (-33.9 %) | +4.2 % | the PIN stage (prediction and pool scores on all pass-1 rows) |
 
 Both cuts are exact (byte-identical PINs and study tables on every set checked), add no flag and no
-constant, and cost at most about +4 % wall. Against main's 1 slice the memory cost of measured slicing
-falls from 2.9 to 4.6x to about 2 to 3x (main07-ms1: 17.9 GB on D6, 155 GB on D1 from the old profile).
+constant, and cost at most about +4 % wall. Against main's 1 slice, the peak of measured slicing
+falls from 4.6x to 3.3x on D6 (17.9 GB for main07-ms1) and from about 2.2x to 1.4x on D1 (155 GB for
+1 slice, from the earlier profile; ratios computed against that figure, not a paired arm).
 The next exact cut would be streaming the PIN stage, which sets D1's peak.
