@@ -831,3 +831,26 @@ The finalize logs of the stored arms show why:
   the pass-1 pool. The exact spill cannot touch them. An exact cut there would need the learned-score
   training to stream or spill its table; any cut to the nominee count changes results and needs the
   usual benchmark.
+
+### The finalize peak is the finished runs' rescoring maps (profile 64148222); predictions (written 04:15 UTC, before any code)
+
+The finalize RSS, aligned with its log: each run's peak is its learned-score round 0, and the peaks
+rise by about 10 GB a run: 48, 59, 70 and 79 GB. The floor between runs rises the same way. The loop
+keeps each finished run's Percolator results, a `HashMap<String, PercolatorPsm>` of all 11.77 M
+precursors (three strings and four floats a row, and a fourth string as the key), for protein
+inference at the end. Inference itself, with all four runs' maps, peaks at only about 50 GB.
+
+`study.pg.parquet` of two runs of the same binary (`shiplt-msx-q0` and `ship-msx-q0`, pgcmp job
+64156093) differs only in its `creation_date` and `uuid` metadata; the table is identical as
+written, row order included. So the study's output does not depend on hash-map order.
+
+Change (exact, no new flag): the loop writes each finished run's target and decoy maps, with the
+same `run<TAB>id` keys, field by field (floats as bits) to one scratch file in the study's spill
+directory, and reads them back after the last run, before protein inference.
+
+| prediction | basis |
+|---|---|
+| `study.pg.parquet` and `study.dia_quant.parquet` tables identical to `shiplt`'s (pgcmp; metadata aside); all PINs identical | same maps, same insertion order |
+| D6 arm peak RSS 81.6 GB down to 48 to 56 GB | run 4's peak without the 3 held runs (about 79 - 3 x 10) and inference at about 50 GB |
+| D6 wall within +3 % | writes and reads about 4 x 3 GB |
+| the same cut on D9 and D6h (multi-run studies, finalize-bound) | same mechanism |
