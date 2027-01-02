@@ -854,3 +854,14 @@ directory, and reads them back after the last run, before protein inference.
 | D6 arm peak RSS 81.6 GB down to 48 to 56 GB | run 4's peak without the 3 held runs (about 79 - 3 x 10) and inference at about 50 GB |
 | D6 wall within +3 % | writes and reads about 4 x 3 GB |
 | the same cut on D9 and D6h (multi-run studies, finalize-bound) | same mechanism |
+
+### Study spill: commit and jobs
+
+Branch `exp/dia-study-spill` (fork), commit `f4c6b653b2326315a5e80e06a5141da718909365`, off the ship
+commit `5d2cf6ca` (so it pairs with `ship-msx-q0` as a single change). New module
+`dia/study/held.rs` (`HeldPsms`: `create`, `push`, `into_maps`; exhaustive destructure of
+`PercolatorPsm`, floats as bits; the scratch file goes with it). Clippy clean; its test and the
+structure test pass. Build 64157460 (slot `studysp`, `WARM=ship`). Arms `studysp-msx-q0`, without
+`LOCALTMP`, like the stored `ship-msx-q0` arms: D6 64157461, D9 64157466, D6h 64157467. Checks:
+`spillcmp` (PINs) and `cmp` of `study.dia_quant.parquet`, `pgcmp` of `study.pg.parquet`, against
+`ship-msx-q0`.
