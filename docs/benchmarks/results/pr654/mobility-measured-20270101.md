@@ -865,3 +865,20 @@ structure test pass. Build 64157460 (slot `studysp`, `WARM=ship`). Arms `studysp
 `LOCALTMP`, like the stored `ship-msx-q0` arms: D6 64157461, D9 64157466, D6h 64157467. Checks:
 `spillcmp` (PINs) and `cmp` of `study.dia_quant.parquet`, `pgcmp` of `study.pg.parquet`, against
 `ship-msx-q0`.
+
+### Vote-evidence rank on SCIEX, seed 7 (arms 64118212 and 64118213)
+
+| | `msd-ms1-q0-s7` | `vs-ms1-q0-s7` |
+|---|---|---|
+| precursors at alpha 0.005 (FDP) | 44,371 (0.0048) | 48,118 (0.0043) |
+| at the msd arm's FDP 0.0048 | | 48,485: **+9.3 %** |
+| alpha 0.001 and 0.01 | | no matched point (the vs curve does not reach those FDPs) |
+| wall, RSS, CPU efficiency | 269 min, 64 GB, 0.33 | 331 min (+23.1 %), 77 GB (+21.8 %), 0.32 |
+
+- **Prediction (+3 to +10 %): held.** Seed 42 gave +7.2 / +8.4 %, so the SCIEX gain repeats on a
+  second seed.
+- The cost is higher at this seed: +23 % wall and +22 % RSS, against +9.1 % and +18.6 % at seed 42.
+- The rank still loses on diaPASEF (D6 -2.4 %, D9 -1.0 / -0.7 %, D6h -9.7 / -2.7 % at seed 7), and
+  the m/z-binned chance rate did not fix that. So it does not ship as a general rule. A rule limited
+  to data without a mobility dimension would need its own holdout there first (the CI Exploris and
+  Astral sets gave +1.3 / +0.8 % and +0.0 / +0.1 %).
